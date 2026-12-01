@@ -2,8 +2,8 @@ from datetime import date, timedelta
 
 from sqlalchemy import Engine, select
 
-from api.db import transaction
-from api.tables import income, loans, people, workspace_settings
+from api.shared.db import transaction
+from api.shared.tables import income, loans, people, workspace_settings
 
 SAMPLE_PERSON_ID = "sample-person"
 SAMPLE_PERSON_EMAIL = "team@sample-business.ng"

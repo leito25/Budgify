@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   aggregateWorkspace,
   getReportTotals,
-} from "../../src/domain/aggregates";
-import { generateSchedule } from "../../src/domain/schedule";
+} from "../../shared/domain/aggregates";
+import { generateSchedule } from "../../shared/domain/schedule";
 import { makeLoan } from "../fixtures/loans";
-import type { Payment } from "../../src/domain/types";
+import type { Payment } from "../../shared/domain/types";
 
 describe("workspace aggregates", () => {
   const loan = makeLoan({ firstDueDate: "2026-01-01" });

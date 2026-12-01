@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   calculateCashflow,
   calculateMonthlyObligations,
-} from "../../src/domain/cashflow";
+} from "../../shared/domain/cashflow";
 import { makeLoan } from "../fixtures/loans";
-import type { IncomeEntry } from "../../src/domain/types";
+import type { IncomeEntry } from "../../shared/domain/types";
 
 const income: IncomeEntry[] = [
   {

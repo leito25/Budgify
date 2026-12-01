@@ -3,11 +3,11 @@ import uuid
 from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import delete
 
-from api.auth import CurrentPerson
-from api.db import transaction
-from api.queries import find_income, load_people
-from api.schemas import IncomeIn, IncomeOut, income_out
-from api.tables import income
+from api.shared.auth import CurrentPerson
+from api.shared.db import transaction
+from api.shared.queries import find_income, load_people
+from api.shared.schemas import IncomeIn, IncomeOut, income_out
+from api.shared.tables import income
 
 router = APIRouter(prefix="/api/income")
 

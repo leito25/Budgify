@@ -14,8 +14,8 @@ import uvicorn
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from api.app import create_app
-from api.db import create_sqlite_engine
-from api.settings import Settings
+from api.shared.db import create_sqlite_engine
+from api.shared.settings import Settings
 from api.testing import TestVerifier, router
 
 FIXED_DAY = date(2026, 11, 23)

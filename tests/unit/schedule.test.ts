@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { addMonthsClamped, generateSchedule } from "../../src/domain/schedule";
+import {
+  addMonthsClamped,
+  generateSchedule,
+} from "../../shared/domain/schedule";
 import { makeLoan } from "../fixtures/loans";
 
 describe("installment schedules", () => {

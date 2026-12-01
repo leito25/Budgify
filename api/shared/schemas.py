@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 from sqlalchemy import Row
 
-from api.auth import Person
+from api.shared.auth import Person
 
 MAX_MINOR = 10**15
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]

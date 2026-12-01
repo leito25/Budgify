@@ -2,8 +2,8 @@ from typing import Any
 
 from sqlalchemy import Connection, Row, select
 
-from api.schemas import People, PersonRef
-from api.tables import income, loans, payments, people
+from api.shared.schemas import People, PersonRef
+from api.shared.tables import income, loans, payments, people
 
 
 def load_people(connection: Connection) -> People:

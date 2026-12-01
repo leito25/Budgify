@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { resolveTheme, useResolvedTheme } from "../../src/theme/theme";
-import { createInitialState } from "../../src/storage/seed";
+import { resolveTheme, useResolvedTheme } from "../../shared/theme/theme";
+import { createInitialState } from "../../shared/storage/seed";
 
 /** A device setting that tests can flip, like the operating system's dark mode. */
 function stubDevice(dark: boolean) {

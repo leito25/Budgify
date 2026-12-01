@@ -7,7 +7,7 @@ const checks = [
     ? [
         [
           "Prettier",
-          'npx prettier --check "src/**/*.{ts,tsx,css}" "tests/**/*.{ts,tsx}" "*.ts" index.html',
+          'npx prettier --check "src/**/*.{ts,tsx,css}" "shared/**/*.{ts,tsx,css}" "tests/**/*.{ts,tsx}" "*.ts" index.html',
         ],
       ]
     : []),

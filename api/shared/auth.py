@@ -8,8 +8,8 @@ from jwt import PyJWKClient
 from sqlalchemy import Connection, Engine, select
 from sqlalchemy.exc import IntegrityError
 
-from api.db import transaction
-from api.tables import people
+from api.shared.db import transaction
+from api.shared.tables import people
 
 SIGNING_ALGORITHMS = ["ES256", "RS256"]
 AUDIENCE = "authenticated"

@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
-import { IndexedDbStorageBackend } from "../../src/storage/db";
+import { IndexedDbStorageBackend } from "../../shared/storage/db";
 import {
   RecoveryRequiredError,
   StorageRepository,
   StorageWriteError,
   type StorageBackend,
-} from "../../src/storage/repository";
-import { MemoryStorageBackend } from "../../src/storage/fallback";
-import { createInitialState, resetState } from "../../src/storage/seed";
-import type { AppState } from "../../src/storage/model";
+} from "../../shared/storage/repository";
+import { MemoryStorageBackend } from "../../shared/storage/fallback";
+import { createInitialState, resetState } from "../../shared/storage/seed";
+import type { AppState } from "../../shared/storage/model";
 import { makeLoan, testPerson } from "../fixtures/loans";
 
 class TestBackend implements StorageBackend {

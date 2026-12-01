@@ -4,7 +4,7 @@ import {
   monthlyToApr,
   monthlyToEffectiveAnnual,
   rateToMonthly,
-} from "../../src/domain/rates";
+} from "../../shared/domain/rates";
 
 describe("rate conversions", () => {
   it("converts monthly, effective annual, and nominal APR rates", () => {

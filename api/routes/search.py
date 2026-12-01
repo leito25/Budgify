@@ -2,9 +2,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
-from api.auth import CurrentPerson
-from api.db import transaction
-from api.schemas import SearchResult
+from api.shared.auth import CurrentPerson
+from api.shared.db import transaction
+from api.shared.schemas import SearchResult
 from api.search import search_workspace
 
 router = APIRouter(prefix="/api")

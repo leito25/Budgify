@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAmortizationCsv } from "../../src/domain/reports";
+import { buildAmortizationCsv } from "../../shared/domain/reports";
 import { makeLoan } from "../fixtures/loans";
 
 describe("amortization reports", () => {

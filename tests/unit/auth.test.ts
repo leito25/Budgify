@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadConfig, ConfigError } from "../../src/auth/config";
-import { SessionManager, SignedOutError } from "../../src/auth/session";
+import { loadConfig, ConfigError } from "../../shared/auth/config";
+import { SessionManager, SignedOutError } from "../../shared/auth/session";
 import {
   AuthConnectionError,
   InvalidCredentialsError,
-} from "../../src/auth/supabase-auth";
+} from "../../shared/auth/supabase-auth";
 
 const config = {
   supabaseUrl: "https://test.supabase.invalid",

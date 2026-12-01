@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
-from api.auth import Claims, InvalidTokenError
+from api.shared.auth import Claims, InvalidTokenError
 
 TEST_PASSWORD = "test-password"
 TEST_PEOPLE: dict[str, Claims] = {

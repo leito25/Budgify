@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiClient, ApiError } from "../../src/api/client";
-import { SignedOutError } from "../../src/auth/session";
+import { ApiClient, ApiError } from "../../shared/api/client";
+import { SignedOutError } from "../../shared/auth/session";
 
 function answer(status: number, body?: unknown) {
   return Promise.resolve(

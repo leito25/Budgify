@@ -58,6 +58,11 @@ A search box in the top bar finds loans and income entries. Tables support searc
 - The web app is built with React, TypeScript, and Vite. Financial and game rules are deterministic domain logic, separate from the UI; translations and local persistence are handled in dedicated layers. The backend is FastAPI with SQLAlchemy Core, with Postgres on Supabase in production and SQLite in tests. See [TechStack.md](./TechStack.md) for stack details.
 - The shipped product is one web service on Render's free plan: FastAPI serves the built frontend and the API, and migrations run at startup. The static GitHub Pages build is no longer the product, because sign-in and Small Business need the API. Electron and Capacitor wrapping instructions are documented, but working desktop or native wrapper configurations are not included, and a wrapped app would still need the hosted service.
 
+## Code layout
+
+- Reusable code lives in a shared top-level folder on each side, and feature areas import from it, never the reverse. Frontend: `shared/` holds domain logic (including editor currency and workspace updates), storage, the API client, Supabase auth and session, i18n, theme, search, tables, dialogs, form fields with their error messages, and the global styles and fonts. Backend: `api/shared/` holds sign-in checks, the database, tables, schemas, queries and settings.
+- Feature areas are `src/` (the app shell, sign-in screen and Financial Quest engine) and `api/routes/` with its search and sample-data modules. Code in `shared/` and `api/shared/` never imports from them. Layout tests (`tests/unit/layout.test.ts`, `tests/api/test_layout.py`) enforce this.
+
 ## Out of scope
 
 Budgify does not provide roles or permissions, sign-up, password reset, Google or magic-link sign-in, live updates between people, moving local browser data to the server, bank connections, live interest rates, historical or per-transaction exchange rates, real payment processing or memberships, partial payments, manual loan-status editing, AI chat, or external notifications. Exchange rates are not updated continuously. Native Electron and Capacitor applications are not shipped.

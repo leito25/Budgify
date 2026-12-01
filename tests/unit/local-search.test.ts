@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { searchLocal } from "../../src/search/local-search";
-import { createInitialState } from "../../src/storage/seed";
+import { searchLocal } from "../../shared/search/local-search";
+import { createInitialState } from "../../shared/storage/seed";
 
 const workspace = createInitialState("2026-11-23").workspaces.personal;
 

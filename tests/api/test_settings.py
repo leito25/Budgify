@@ -1,6 +1,6 @@
 import pytest
 
-from api.settings import MissingSettingsError, Settings
+from api.shared.settings import MissingSettingsError, Settings
 
 VALUES = {
     "DATABASE_URL": "postgresql://user:pass@host:5432/postgres",

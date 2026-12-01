@@ -4,11 +4,18 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 
-from api.auth import CurrentPerson
-from api.db import transaction
-from api.queries import find_loan, find_payment, load_people
-from api.schemas import LoanIn, LoanOut, PaymentIn, PaymentOut, loan_out, payment_out
-from api.tables import loans, payments
+from api.shared.auth import CurrentPerson
+from api.shared.db import transaction
+from api.shared.queries import find_loan, find_payment, load_people
+from api.shared.schemas import (
+    LoanIn,
+    LoanOut,
+    PaymentIn,
+    PaymentOut,
+    loan_out,
+    payment_out,
+)
+from api.shared.tables import loans, payments
 
 router = APIRouter(prefix="/api/loans")
 

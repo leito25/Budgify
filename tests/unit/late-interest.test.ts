@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   estimateLateInterest,
   settleInstallment,
-} from "../../src/domain/late-interest";
-import type { Installment } from "../../src/domain/types";
+} from "../../shared/domain/late-interest";
+import type { Installment } from "../../shared/domain/types";
 
 const installment: Installment = {
   index: 1,

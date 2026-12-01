@@ -1,6 +1,6 @@
 from sqlalchemy import Connection
 
-from api.tables import metadata
+from api.shared.tables import metadata
 
 
 def upgrade(connection: Connection) -> None:

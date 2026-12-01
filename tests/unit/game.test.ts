@@ -4,7 +4,7 @@ import {
   createGameProgress,
   createGameScenario,
   getGameScore,
-} from "../../src/domain/game/engine";
+} from "../../src/quest/engine";
 
 describe("Financial Quest", () => {
   it("uses a deterministic 6–12 month scenario with three challenges per mode", () => {

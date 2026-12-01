@@ -3,7 +3,7 @@ import {
   cacheExchangeRate,
   fetchExchangeRate,
   getCachedExchangeRate,
-} from "../../src/domain/exchange-rates";
+} from "../../shared/domain/exchange-rates";
 
 describe("exchange rates", () => {
   it("accepts a valid live rate", async () => {

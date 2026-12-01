@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
-import type { Language, TranslationKey } from "../i18n";
-import { AuthConnectionError, InvalidCredentialsError } from "./supabase-auth";
+import type { Language, TranslationKey } from "../../shared/i18n";
+import {
+  AuthConnectionError,
+  InvalidCredentialsError,
+} from "../../shared/auth/supabase-auth";
 
 interface SignInScreenProps {
   language: Language;

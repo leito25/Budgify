@@ -4,7 +4,7 @@ from sqlalchemy import Engine, func, select
 
 from api.migrations import migrate
 from api.sample_data import SAMPLE_PERSON_EMAIL, ensure_sample_data
-from api.tables import income, loans, people
+from api.shared.tables import income, loans, people
 
 NOW = "2026-11-23T12:00:00+00:00"
 

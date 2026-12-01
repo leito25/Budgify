@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateIncome, validateLoan } from "../../src/domain/validation";
+import { validateIncome, validateLoan } from "../../shared/domain/validation";
 
 describe("domain validation", () => {
   const validLoan = {

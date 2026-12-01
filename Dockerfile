@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
+COPY shared ./shared
 RUN npx vite build
 
 FROM python:3.15-slim

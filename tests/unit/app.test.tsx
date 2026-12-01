@@ -9,11 +9,14 @@ import {
   within,
 } from "@testing-library/react";
 import App from "../../src/App";
-import type { Region, WorkspaceMode } from "../../src/domain/types";
-import { CURRENT_SCHEMA_VERSION, type AppState } from "../../src/storage/model";
-import { createInitialState } from "../../src/storage/seed";
-import { LocalStorageBackend } from "../../src/storage/fallback";
-import { StorageRepository } from "../../src/storage/repository";
+import type { Region, WorkspaceMode } from "../../shared/domain/types";
+import {
+  CURRENT_SCHEMA_VERSION,
+  type AppState,
+} from "../../shared/storage/model";
+import { createInitialState } from "../../shared/storage/seed";
+import { LocalStorageBackend } from "../../shared/storage/fallback";
+import { StorageRepository } from "../../shared/storage/repository";
 import { seedSession, stubFetch, TEST_PASSWORD } from "./fake-backend";
 
 Object.defineProperty(HTMLDialogElement.prototype, "showModal", {

@@ -6,8 +6,8 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from sqlalchemy import Engine, select
 
-from api.auth import InvalidTokenError, SupabaseVerifier
-from api.tables import people
+from api.shared.auth import InvalidTokenError, SupabaseVerifier
+from api.shared.tables import people
 
 ISSUER = "https://test.supabase.invalid/auth/v1"
 KEY = ec.generate_private_key(ec.SECP256R1())

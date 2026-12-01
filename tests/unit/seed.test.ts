@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createInitialState, resetState } from "../../src/storage/seed";
-import { aggregateWorkspace } from "../../src/domain/aggregates";
+import { createInitialState, resetState } from "../../shared/storage/seed";
+import { aggregateWorkspace } from "../../shared/domain/aggregates";
 
 describe("seed data", () => {
   it("creates Personal sample data only, with useful relative dates", () => {

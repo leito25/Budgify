@@ -4,9 +4,9 @@ from datetime import date
 from dotenv import load_dotenv
 
 from api.app import create_app
-from api.auth import SupabaseVerifier
-from api.db import create_db_engine
-from api.settings import Settings
+from api.shared.auth import SupabaseVerifier
+from api.shared.db import create_db_engine
+from api.shared.settings import Settings
 
 load_dotenv()
 _settings = Settings.from_environment(os.environ)

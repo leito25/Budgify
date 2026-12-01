@@ -6,7 +6,7 @@ import {
   distributeMinorUnits,
   roundHalfUp,
   toMinorUnits,
-} from "../../src/domain/money";
+} from "../../shared/domain/money";
 
 describe("money", () => {
   it("rejects non-finite rounding values and formats both supported currencies", () => {

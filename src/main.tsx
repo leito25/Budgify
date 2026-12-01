@@ -1,12 +1,12 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
-import "./styles/tokens.css";
-import "./styles/global.css";
-import "./styles/auth.css";
-import "./styles/search.css";
-import "./styles/menu.css";
-import "./styles/print.css";
+import "../shared/styles/tokens.css";
+import "../shared/styles/global.css";
+import "./auth/auth.css";
+import "../shared/styles/search.css";
+import "../shared/styles/menu.css";
+import "../shared/styles/print.css";
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

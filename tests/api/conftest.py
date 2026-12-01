@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 
 from api.app import create_app
-from api.db import create_sqlite_engine
-from api.settings import Settings
+from api.shared.db import create_sqlite_engine
+from api.shared.settings import Settings
 from api.testing import TestVerifier, access_token, router
 
 FIXED_DAY = date(2026, 11, 23)

@@ -1,7 +1,7 @@
 from sqlalchemy import Connection, func, select
 
-from api.schemas import SearchResult
-from api.tables import income, loans
+from api.shared.schemas import SearchResult
+from api.shared.tables import income, loans
 
 MAX_RESULTS = 20
 # "!" rather than a backslash: its meaning does not depend on how the database

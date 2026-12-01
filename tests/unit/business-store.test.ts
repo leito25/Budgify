@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { BusinessStore } from "../../src/api/business-store";
-import type { ApiClient } from "../../src/api/client";
-import type { IncomeEntry, Loan, Payment } from "../../src/domain/types";
+import { BusinessStore } from "../../shared/api/business-store";
+import type { ApiClient } from "../../shared/api/client";
+import type { IncomeEntry, Loan, Payment } from "../../shared/domain/types";
 import { makeLoan } from "../fixtures/loans";
 
 const ana = { id: "p1", name: "Ana Test", email: "ana@budgify.ng" };

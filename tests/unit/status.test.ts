@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   deriveInstallmentStatus,
   deriveLoanStatus,
-} from "../../src/domain/status";
-import { generateSchedule } from "../../src/domain/schedule";
-import type { Payment } from "../../src/domain/types";
+} from "../../shared/domain/status";
+import { generateSchedule } from "../../shared/domain/schedule";
+import type { Payment } from "../../shared/domain/types";
 import { makeLoan } from "../fixtures/loans";
 
 describe("derived payment and loan status", () => {

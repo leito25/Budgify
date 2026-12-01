@@ -3,5 +3,6 @@
     "backendPort": 62343,
     "headersTimeout": 0,
     "bodyTimeout": 0
-  }
+  },
+  "python.terminal.useEnvFile": true
 }

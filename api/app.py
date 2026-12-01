@@ -10,10 +10,10 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 
 from api import routes
-from api.auth import TokenVerifier
+from api.shared.auth import TokenVerifier
 from api.migrations import migrate
 from api.sample_data import ensure_sample_data
-from api.settings import Settings
+from api.shared.settings import Settings
 
 DIST_DIR = Path(__file__).resolve().parent.parent / "dist"
 

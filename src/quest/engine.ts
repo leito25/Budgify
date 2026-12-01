@@ -1,4 +1,4 @@
-import type { GameProgress, WorkspaceMode } from "../types";
+import type { GameProgress, WorkspaceMode } from "../../shared/domain/types";
 
 export interface GameScenario {
   mode: WorkspaceMode;

@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
-from api.auth import CurrentPerson
-from api.schemas import MeOut
+from api.shared.auth import CurrentPerson
+from api.shared.schemas import MeOut
 
 router = APIRouter(prefix="/api")
 

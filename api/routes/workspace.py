@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Request
 from sqlalchemy import select
 
-from api.auth import CurrentPerson
-from api.db import transaction
-from api.queries import load_people
-from api.schemas import WorkspaceOut, income_out, loan_out, payment_out
-from api.tables import income, loans, payments, workspace_settings
+from api.shared.auth import CurrentPerson
+from api.shared.db import transaction
+from api.shared.queries import load_people
+from api.shared.schemas import WorkspaceOut, income_out, loan_out, payment_out
+from api.shared.tables import income, loans, payments, workspace_settings
 
 router = APIRouter(prefix="/api")
 

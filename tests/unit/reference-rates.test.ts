@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isReferenceRateStale,
   referenceRates,
-} from "../../src/data/reference-rates";
+} from "../../shared/data/reference-rates";
 
 describe("bundled reference rates", () => {
   it("includes dated, sourced regional presets and the verification disclaimer", () => {

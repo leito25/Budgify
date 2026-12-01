@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { en } from "../../src/i18n/en";
-import { es } from "../../src/i18n/es";
-import { formatLocaleDate, translate } from "../../src/i18n";
+import { en } from "../../shared/i18n/en";
+import { es } from "../../shared/i18n/es";
+import { formatLocaleDate, translate } from "../../shared/i18n";
 
 describe("translations", () => {
   it("keeps English and Spanish keys in sync", () => {

@@ -3,47 +3,60 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
-  cloneElement,
   type FormEvent,
-  type ReactElement,
-  type ReactNode,
 } from "react";
-import { ApiClient } from "./api/client";
-import { BusinessStore } from "./api/business-store";
-import { useBusinessData, withBusinessData } from "./api/use-business-data";
-import { loadConfig } from "./auth/config";
-import { UserMenu } from "./components/UserMenu";
-import { useResolvedTheme } from "./theme/theme";
-import { SearchBox } from "./search/SearchBox";
-import { searchLocal, type SearchResult } from "./search/local-search";
-import { searchRemote } from "./search/remote-search";
+import { ApiClient } from "../shared/api/client";
+import { BusinessStore } from "../shared/api/business-store";
+import {
+  useBusinessData,
+  withBusinessData,
+} from "../shared/api/use-business-data";
+import { loadConfig } from "../shared/auth/config";
+import { UserMenu } from "../shared/components/UserMenu";
+import { useResolvedTheme } from "../shared/theme/theme";
+import { SearchBox } from "../shared/search/SearchBox";
+import { searchLocal, type SearchResult } from "../shared/search/local-search";
+import { searchRemote } from "../shared/search/remote-search";
 import { SignInScreen } from "./auth/SignInScreen";
-import { SessionManager } from "./auth/session";
-import type { Session } from "./auth/supabase-auth";
-import { AuditNote, personLabel } from "./components/AuditNote";
-import { DataTable, type DataColumn } from "./components/DataTable";
-import { aggregateWorkspace } from "./domain/aggregates";
-import { canCreateActiveLoan } from "./domain/business-limit";
+import { SessionManager } from "../shared/auth/session";
+import type { Session } from "../shared/auth/supabase-auth";
+import { AuditNote, personLabel } from "../shared/components/AuditNote";
+import { DataTable, type DataColumn } from "../shared/components/DataTable";
+import {
+  editorAmount,
+  editorCurrency,
+  exchangeRateFor,
+  formatDisplayMoney,
+  formatEditorMoney,
+  minorUnitsFromEditorInput,
+} from "../shared/domain/editor-currency";
+import {
+  removeById,
+  updateActiveWorkspace,
+  upsertById,
+} from "../shared/domain/workspace-updates";
+import { errorText } from "../shared/errors";
+import { useLiveExchangeRate } from "../shared/hooks/use-live-exchange-rate";
+import { makeId } from "../shared/ids";
+import { Dialog } from "../shared/ui/Dialog";
+import { Field } from "../shared/ui/Field";
+import { statusBadge } from "../shared/ui/status-badge";
+import { validationMessage } from "../shared/ui/validation-message";
+import { aggregateWorkspace } from "../shared/domain/aggregates";
+import { canCreateActiveLoan } from "../shared/domain/business-limit";
 import {
   createGameProgress,
   createGameScenario,
   applyGameChoice,
   getGameScore,
-} from "./domain/game/engine";
-import { settleInstallment } from "./domain/late-interest";
-import { formatMoney, toMinorUnits, decimalPlaces } from "./domain/money";
-import { convertMinorUnits } from "./domain/money";
-import {
-  cacheExchangeRate,
-  fetchExchangeRate,
-  getCachedExchangeRate,
-} from "./domain/exchange-rates";
-import { buildAmortizationCsv } from "./domain/reports";
-import { rateToMonthly } from "./domain/rates";
-import { generateSchedule } from "./domain/schedule";
-import { deriveLoanStatus } from "./domain/status";
+} from "./quest/engine";
+import { settleInstallment } from "../shared/domain/late-interest";
+import { decimalPlaces } from "../shared/domain/money";
+import { buildAmortizationCsv } from "../shared/domain/reports";
+import { rateToMonthly } from "../shared/domain/rates";
+import { generateSchedule } from "../shared/domain/schedule";
+import { deriveLoanStatus } from "../shared/domain/status";
 import type {
   Audit,
   Currency,
@@ -54,25 +67,25 @@ import type {
   Region,
   Workspace,
   WorkspaceMode,
-} from "./domain/types";
-import { referenceRates } from "./data/reference-rates";
+} from "../shared/domain/types";
+import { referenceRates } from "../shared/data/reference-rates";
 import {
   formatLocaleDate,
   localeFor,
   translate,
   type Language,
   type TranslationKey,
-} from "./i18n";
-import type { ValidationIssue } from "./domain/validation";
-import { validateIncome, validateLoan } from "./domain/validation";
-import { createInitialState, resetState } from "./storage/seed";
-import type { AppState, Theme } from "./storage/model";
+} from "../shared/i18n";
+import type { ValidationIssue } from "../shared/domain/validation";
+import { validateIncome, validateLoan } from "../shared/domain/validation";
+import { createInitialState, resetState } from "../shared/storage/seed";
+import type { AppState, Theme } from "../shared/storage/model";
 import {
   createBrowserRepository,
   RecoveryRequiredError,
   StorageRepository,
   type StorageMode,
-} from "./storage/repository";
+} from "../shared/storage/repository";
 
 type ViewName =
   "dashboard" | "loans" | "income" | "calendar" | "quest" | "reports";
@@ -130,223 +143,6 @@ function getViewFromHash(): ViewName {
   return parseHash().view;
 }
 
-function amountFromMinor(amountMinor: number, currency: Currency): string {
-  return (amountMinor / 10 ** decimalPlaces(currency)).toFixed(
-    decimalPlaces(currency),
-  );
-}
-
-function exchangeRateFor(state: AppState, workspace: Workspace): number | null {
-  return getCachedExchangeRate(
-    state.exchangeRateCache,
-    workspace.baseCurrency,
-    workspace.displayCurrency,
-  );
-}
-
-function formatDisplayMoney(
-  amountMinor: number,
-  state: AppState,
-  workspace: Workspace,
-  locale: string,
-): string {
-  const rate = exchangeRateFor(state, workspace);
-  if (workspace.baseCurrency === workspace.displayCurrency || rate === null) {
-    return formatMoney(amountMinor, workspace.baseCurrency, locale);
-  }
-  return formatMoney(
-    convertMinorUnits(
-      amountMinor,
-      workspace.baseCurrency,
-      workspace.displayCurrency,
-      rate,
-    ),
-    workspace.displayCurrency,
-    locale,
-  );
-}
-
-function editorCurrency(state: AppState, workspace: Workspace) {
-  const rate = exchangeRateFor(state, workspace);
-  return {
-    base: workspace.baseCurrency,
-    currency:
-      rate === null ? workspace.baseCurrency : workspace.displayCurrency,
-    rate: rate ?? 1,
-  };
-}
-
-type EditorCurrency = ReturnType<typeof editorCurrency>;
-
-function editorAmount(amountMinor: number, conversion: EditorCurrency): string {
-  return amountFromMinor(
-    convertMinorUnits(
-      amountMinor,
-      conversion.base,
-      conversion.currency,
-      conversion.rate,
-    ),
-    conversion.currency,
-  );
-}
-
-function formatEditorMoney(
-  amountMinor: number,
-  conversion: EditorCurrency,
-  language: Language,
-): string {
-  return formatMoney(
-    convertMinorUnits(
-      amountMinor,
-      conversion.base,
-      conversion.currency,
-      conversion.rate,
-    ),
-    conversion.currency,
-    localeFor(language, conversion.currency),
-  );
-}
-
-function minorUnitsFromEditorInput(
-  value: string,
-  conversion: EditorCurrency,
-): number {
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return 0;
-  return convertMinorUnits(
-    toMinorUnits(amount, conversion.currency),
-    conversion.currency,
-    conversion.base,
-    1 / conversion.rate,
-  );
-}
-
-function useLiveExchangeRate(
-  repository: StorageRepository | null,
-  baseCurrency: Currency | null,
-  displayCurrency: Currency | null,
-  setState: (next: AppState) => void,
-  setError: (message: string) => void,
-): void {
-  useEffect(() => {
-    if (!repository || !baseCurrency || !displayCurrency) return;
-    if (baseCurrency === displayCurrency) return;
-    let active = true;
-    void fetchExchangeRate(baseCurrency, displayCurrency).then((rate) => {
-      if (!active || rate === null) return;
-      void repository
-        .update((current) => ({
-          ...current,
-          exchangeRateCache: cacheExchangeRate(
-            current.exchangeRateCache,
-            baseCurrency,
-            displayCurrency,
-            rate,
-          ),
-        }))
-        .then(setState)
-        .catch((caught) =>
-          setError(caught instanceof Error ? caught.message : String(caught)),
-        );
-    });
-    return () => {
-      active = false;
-    };
-  }, [repository, baseCurrency, displayCurrency, setState, setError]);
-}
-
-function makeId(): string {
-  return crypto.randomUUID();
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function Dialog({
-  title,
-  onClose,
-  children,
-  footer,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-  footer?: ReactNode;
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const previousFocus =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-      dialog
-        .querySelector<HTMLElement>("[data-dialog-autofocus]")
-        ?.focus({ preventScroll: true });
-    }
-    return () => {
-      if (dialog?.open) dialog.close();
-      previousFocus?.focus();
-    };
-  }, []);
-
-  return (
-    <dialog
-      ref={(node) => {
-        dialogRef.current = node;
-      }}
-      className="dialog"
-      aria-labelledby="dialog-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
-      <div className="dialog-heading">
-        <h2 id="dialog-title">{title}</h2>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Close dialog"
-          onClick={onClose}
-        >
-          ×
-        </button>
-      </div>
-      <div className="dialog-body">{children}</div>
-      {footer && <div className="dialog-actions">{footer}</div>}
-    </dialog>
-  );
-}
-
-function statusBadge(status: LoanStatus, label: string) {
-  const css =
-    status === "Overdue"
-      ? "overdue"
-      : status === "Paid"
-        ? "paid"
-        : status === "In grace"
-          ? "grace"
-          : "active";
-  const symbol =
-    status === "Overdue"
-      ? "!"
-      : status === "Paid"
-        ? "✓"
-        : status === "In grace"
-          ? "◷"
-          : "•";
-  return (
-    <span className={`status-badge ${css}`}>
-      <span aria-hidden="true">{symbol}</span>
-      {label}
-    </span>
-  );
-}
-
 function StorageBanner({
   storageMode,
   t,
@@ -364,28 +160,6 @@ function StorageBanner({
       )}
     </div>
   );
-}
-
-function validationMessage(
-  issue: ValidationIssue,
-  t: (key: TranslationKey) => string,
-): string {
-  switch (issue.code) {
-    case "required":
-      return t("common.required");
-    case "invalid_date":
-      return t("common.invalidDate");
-    case "must_be_positive":
-      return t("common.mustBePositive");
-    case "must_be_positive_integer":
-      return t("common.invalidTerm");
-    case "must_be_nonnegative":
-      return t("common.invalidRate");
-    case "invalid_value":
-      return t("common.invalidRate");
-    case "derived_only":
-      return t("common.status");
-  }
 }
 
 /** Small Business records show who added them, and who changed them if someone else did. */
@@ -1415,37 +1189,6 @@ function LoanEditor({
   );
 }
 
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: ReactElement<{ id?: string; "aria-describedby"?: string }>;
-}) {
-  const id = children.props.id;
-  const control =
-    error && id
-      ? cloneElement(children, { "aria-describedby": `${id}-error` })
-      : children;
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {control}
-      {error && (
-        <span
-          id={id ? `${id}-error` : undefined}
-          className="field-error"
-          role="alert"
-        >
-          {error}
-        </span>
-      )}
-    </div>
-  );
-}
-
 function IncomeEditor({
   entry,
   state,
@@ -1874,32 +1617,21 @@ export default function App() {
           : await remoteStore.createLoan(loan);
         business.change((data) => ({
           ...data,
-          loans: existing
-            ? data.loans.map((item) => (item.id === saved.id ? saved : item))
-            : [...data.loans, saved],
+          loans: upsertById(data.loans, saved),
         }));
       });
     }
-    return persist((current) => {
-      const activeWorkspace = current.workspaces[current.activeMode];
-      const record = existing
-        ? { ...loan, id: existing.id, createdAt: existing.createdAt }
-        : { ...loan, id: makeId() };
-      return {
-        ...current,
-        workspaces: {
-          ...current.workspaces,
-          [current.activeMode]: {
-            ...activeWorkspace,
-            loans: existing
-              ? activeWorkspace.loans.map((item) =>
-                  item.id === existing.id ? record : item,
-                )
-              : [...activeWorkspace.loans, record],
-          },
-        },
-      };
-    });
+    return persist((current) =>
+      updateActiveWorkspace(current, (activeWorkspace) => ({
+        ...activeWorkspace,
+        loans: upsertById(
+          activeWorkspace.loans,
+          existing
+            ? { ...loan, id: existing.id, createdAt: existing.createdAt }
+            : { ...loan, id: makeId() },
+        ),
+      })),
+    );
   }
 
   async function deleteLoan(loan: Loan) {
@@ -1917,7 +1649,7 @@ export default function App() {
         await remoteStore.deleteLoan(loan.id);
         business.change((data) => ({
           ...data,
-          loans: data.loans.filter((item) => item.id !== loan.id),
+          loans: removeById(data.loans, loan.id),
           payments: data.payments.filter(
             (payment) => payment.loanId !== loan.id,
           ),
@@ -1925,22 +1657,15 @@ export default function App() {
       });
       return;
     }
-    await persist((current) => {
-      const currentWorkspace = current.workspaces[current.activeMode];
-      return {
-        ...current,
-        workspaces: {
-          ...current.workspaces,
-          [current.activeMode]: {
-            ...currentWorkspace,
-            loans: currentWorkspace.loans.filter((item) => item.id !== loan.id),
-            payments: currentWorkspace.payments.filter(
-              (payment) => payment.loanId !== loan.id,
-            ),
-          },
-        },
-      };
-    });
+    await persist((current) =>
+      updateActiveWorkspace(current, (currentWorkspace) => ({
+        ...currentWorkspace,
+        loans: removeById(currentWorkspace.loans, loan.id),
+        payments: currentWorkspace.payments.filter(
+          (payment) => payment.loanId !== loan.id,
+        ),
+      })),
+    );
   }
 
   async function saveIncome(entry: IncomeEntry): Promise<boolean> {
@@ -1952,32 +1677,16 @@ export default function App() {
           : await remoteStore.createIncome(entry);
         business.change((data) => ({
           ...data,
-          income: existing
-            ? data.income.map((item) => (item.id === saved.id ? saved : item))
-            : [...data.income, saved],
+          income: upsertById(data.income, saved),
         }));
       });
     }
-    return persist((current) => {
-      const activeWorkspace = current.workspaces[current.activeMode];
-      const exists = activeWorkspace.income.some(
-        (item) => item.id === entry.id,
-      );
-      return {
-        ...current,
-        workspaces: {
-          ...current.workspaces,
-          [current.activeMode]: {
-            ...activeWorkspace,
-            income: exists
-              ? activeWorkspace.income.map((item) =>
-                  item.id === entry.id ? entry : item,
-                )
-              : [...activeWorkspace.income, entry],
-          },
-        },
-      };
-    });
+    return persist((current) =>
+      updateActiveWorkspace(current, (activeWorkspace) => ({
+        ...activeWorkspace,
+        income: upsertById(activeWorkspace.income, entry),
+      })),
+    );
   }
 
   async function deleteIncome(entry: IncomeEntry) {
@@ -1987,23 +1696,17 @@ export default function App() {
         await remoteStore.deleteIncome(entry.id);
         business.change((data) => ({
           ...data,
-          income: data.income.filter((item) => item.id !== entry.id),
+          income: removeById(data.income, entry.id),
         }));
       });
       return;
     }
-    await persist((current) => ({
-      ...current,
-      workspaces: {
-        ...current.workspaces,
-        [current.activeMode]: {
-          ...current.workspaces[current.activeMode],
-          income: current.workspaces[current.activeMode].income.filter(
-            (item) => item.id !== entry.id,
-          ),
-        },
-      },
-    }));
+    await persist((current) =>
+      updateActiveWorkspace(current, (activeWorkspace) => ({
+        ...activeWorkspace,
+        income: removeById(activeWorkspace.income, entry.id),
+      })),
+    );
   }
 
   async function markPaid(loanId: string, installmentIndex: number) {

@@ -7,9 +7,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { translate } from "../../src/i18n";
-import { SearchBox } from "../../src/search/SearchBox";
-import type { SearchResult } from "../../src/search/local-search";
+import { translate } from "../../shared/i18n";
+import { SearchBox } from "../../shared/search/SearchBox";
+import type { SearchResult } from "../../shared/search/local-search";
 
 afterEach(cleanup);
 

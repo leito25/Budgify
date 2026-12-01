@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCreateActiveLoan } from "../../src/domain/business-limit";
+import { canCreateActiveLoan } from "../../shared/domain/business-limit";
 import { makeLoan } from "../fixtures/loans";
 
 describe("active-loan limit", () => {

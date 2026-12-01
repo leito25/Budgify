@@ -1,4 +1,4 @@
-import type { Loan, PersonRef } from "../../src/domain/types";
+import type { Loan, PersonRef } from "../../shared/domain/types";
 
 export const testPerson: PersonRef = {
   id: "person-1",

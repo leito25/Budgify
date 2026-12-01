@@ -2,9 +2,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { translate } from "../../src/i18n";
-import { UserMenu, initialsFor } from "../../src/components/UserMenu";
-import type { Theme } from "../../src/storage/model";
+import { translate } from "../../shared/i18n";
+import { UserMenu, initialsFor } from "../../shared/components/UserMenu";
+import type { Theme } from "../../shared/storage/model";
 
 afterEach(cleanup);
 
