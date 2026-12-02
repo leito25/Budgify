@@ -58,7 +58,7 @@ The browser page and the API apply the same rules to every value. The API never 
 ## Sample data
 
 - A new local or seeded database starts with settings and a short history filled in for a fictional person who fits the sample data, with a made-up `.ng` email address, so the page is not empty in demos.
-- `npm run seed` restores those sample settings and their history for the sample person only, and puts the Small Business sample records back if none remain. It does not touch the settings of real accounts unless `--email <address>` names an account that has already signed in.
+- `npm run seed` restores those sample settings and their history for the sample person only, and puts the Small Business sample records back if none remain. It does not touch the settings of real accounts unless `--email <address>` names an account that has already signed in. Even then, an account that already has settings is refused unless `--force` is added, which replaces its settings and history.
 - `npm run empty`, and the steps in `docs/Status.md` for clearing sample data in Supabase, remove loans, income entries and payments and leave all settings and history intact.
 - Resetting the Personal workspace in the browser does not affect settings, because they are not stored there.
 

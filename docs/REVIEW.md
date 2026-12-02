@@ -25,6 +25,7 @@ An Important finding must be fixed before the change merges. A finding is Import
 - Find every shared in-flight promise, queue and cache (token refresh, queued saves, rate lookups). Verify each result is dropped when the state that started it has changed, such as a sign-out or sign-in during a refresh, and that no later caller reuses it.
 - For check-then-write on shared data, verify a concurrent loser gets the intended error (for example a 409 on a unique-key conflict), not a 500 or a silent no-op.
 - Verify sign-in, theme changes, resets, CRUD, and other saves have regression coverage for immediate follow-up actions.
+- For a form that saves, verify the response never overwrites what the person typed while the save was pending: the draft is replaced only if it still equals what was submitted. Check by typing during a slow save, not only by reading the handler.
 
 ## Nits
 
