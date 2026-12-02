@@ -607,20 +607,23 @@ describe("app workflows", () => {
   it("plays a quest scenario through to the end", async () => {
     await signIn();
     await navigate("Financial Quest");
+    // Scoped to the scenario, so each query stays quick as the page grows.
+    const scenario = () =>
+      within(document.querySelector<HTMLElement>(".quest-card")!);
     fireEvent.click(
-      screen.getByRole("button", { name: "Pay down high-interest debt" }),
+      scenario().getByRole("button", { name: "Pay down high-interest debt" }),
     );
     await screen.findByText("Month 2 of 6");
     fireEvent.click(screen.getByRole("button", { name: "Restart scenario" }));
     await screen.findByText("Month 1 of 6");
     for (let month = 2; month <= 6; month += 1) {
       fireEvent.click(
-        screen.getByRole("button", { name: "Build an emergency buffer" }),
+        scenario().getByRole("button", { name: "Build an emergency buffer" }),
       );
       await screen.findByText(`Month ${month} of 6`);
     }
     fireEvent.click(
-      screen.getByRole("button", { name: "Build an emergency buffer" }),
+      scenario().getByRole("button", { name: "Build an emergency buffer" }),
     );
     await screen.findByRole("heading", { name: "Financial Quest", level: 2 });
   });

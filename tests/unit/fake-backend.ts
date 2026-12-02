@@ -46,6 +46,14 @@ function sampleLoan(
   };
 }
 
+const CORRECT_OPTIONS = ["b", "a", "c", "c", "b", "c", "b", "c", "a", "c"];
+
+interface FakeChallenge {
+  wrongAttempts: number;
+  finished: boolean;
+  revealed: boolean;
+}
+
 function json(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
     status,
@@ -92,6 +100,12 @@ export class FakeBackend {
   };
   history: Json[] = [];
   failProfileLoad = false;
+
+  challenges: FakeChallenge[] = CORRECT_OPTIONS.map(() => ({
+    wrongAttempts: 0,
+    finished: false,
+    revealed: false,
+  }));
   failWrites = false;
   requests: string[] = [];
   private counter = 0;
@@ -143,6 +157,7 @@ export class FakeBackend {
         payments: this.payments,
         income: this.income,
       });
+    if (collection === "challenges") return this.challenge(id, body);
     if (collection === "search") return json(200, this.search(path));
     if (collection === "profile") return this.routeProfile(method, id, body);
     if (collection === "loans" && child === "payments") {
@@ -181,6 +196,49 @@ export class FakeBackend {
       changes,
     });
     return json(200, this.profile);
+  }
+
+  private challengeEntry(index: number) {
+    const state = this.challenges[index];
+    return {
+      number: index + 1,
+      ...state,
+      correctOption: state.finished ? CORRECT_OPTIONS[index] : null,
+      explanationKey: state.finished
+        ? `quest.mastery.${index + 1}.explanation`
+        : null,
+    };
+  }
+
+  /** The same two-attempt rule as the real API, with the same answers. */
+  private challenge(id: string | undefined, body: Json): Response {
+    if (id === undefined)
+      return json(200, {
+        challenges: this.challenges.map((_, index) =>
+          this.challengeEntry(index),
+        ),
+      });
+    const index = Number(id) - 1;
+    const next = this.challenges.findIndex((entry) => !entry.finished);
+    if (index !== next && !this.challenges[index]?.finished)
+      return json(409, { detail: "Finish the earlier challenges first." });
+    const state = this.challenges[index];
+    let result = "finished";
+    if (!state.finished) {
+      if (body.option === CORRECT_OPTIONS[index]) {
+        state.finished = true;
+        result = "correct";
+      } else {
+        state.wrongAttempts += 1;
+        result = "wrong";
+        if (state.wrongAttempts >= 2) {
+          state.finished = true;
+          state.revealed = true;
+          result = "revealed";
+        }
+      }
+    }
+    return json(200, { result, challenge: this.challengeEntry(index) });
   }
 
   private write(

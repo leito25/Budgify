@@ -2,11 +2,14 @@ import json
 from typing import Any
 
 from sqlalchemy import Connection, Engine, Row, func, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 
 from api.shared.db import transaction
 from api.shared.schemas import PROFILE_FIELDS, People, PersonRef, ProfileIn
 from api.shared.tables import (
+    challenge_progress,
     income,
     loans,
     payments,
@@ -126,3 +129,57 @@ def list_history(
         .offset(offset)
     ).all()
     return list(rows), total
+
+
+def load_challenge_rows(connection: Connection, person_id: str) -> list[Row[Any]]:
+    return list(
+        connection.execute(
+            select(challenge_progress)
+            .where(challenge_progress.c.person_id == person_id)
+            .order_by(challenge_progress.c.challenge_number)
+        ).all()
+    )
+
+
+def lock_challenge_row(connection: Connection, person_id: str, number: int) -> Row[Any]:
+    """Create the row if missing, then lock it so two answers can't both count."""
+    insert = {"sqlite": sqlite_insert, "postgresql": postgres_insert}[
+        connection.dialect.name
+    ]
+    connection.execute(
+        insert(challenge_progress)
+        .values(
+            person_id=person_id,
+            challenge_number=number,
+            wrong_attempts=0,
+            finished=False,
+            revealed=False,
+            is_sample=False,
+        )
+        .on_conflict_do_nothing()
+    )
+    row = connection.execute(
+        select(challenge_progress)
+        .where(
+            challenge_progress.c.person_id == person_id,
+            challenge_progress.c.challenge_number == number,
+        )
+        .with_for_update()
+    ).one()
+    return row
+
+
+def save_challenge_row(
+    connection: Connection,
+    person_id: str,
+    number: int,
+    values: dict[str, Any],
+) -> None:
+    connection.execute(
+        challenge_progress.update()
+        .where(
+            challenge_progress.c.person_id == person_id,
+            challenge_progress.c.challenge_number == number,
+        )
+        .values(**values)
+    )

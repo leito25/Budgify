@@ -15,7 +15,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
 ## Shared Small Business workspace
 
 - All signed-in people work on one Small Business workspace. Its loans, income entries and payments live in a Postgres database on Supabase and are read and written through the app's own API.
-- The Personal workspace's loans, income and payments stay local to the browser, as before. They do not use the API and are not shared. Only the person's settings and their history use the API; see [personal-settings.md](./personal-settings.md).
+- The Personal workspace's loans, income and payments stay local to the browser, as before. They do not use the API and are not shared. Only the person's settings and their history use the API (see [personal-settings.md](./personal-settings.md)), and so does each person's Money Mastery challenge progress, which is stored in the database in both workspaces and is never shared (see [financial-quest.md](./financial-quest.md)).
 - Changes by one person show for the others the next time the page loads or the data is refreshed. There is no live update. If two people edit the same record, the last save wins.
 - Supabase starts with the Small Business sample data. The data in a browser's local storage is not moved to Supabase.
 

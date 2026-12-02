@@ -6,6 +6,7 @@ SHARED = API / "shared"
 FEATURE_MODULES = (
     "api.routes",
     "api.search",
+    "api.challenges",
     "api.sample_data",
     "api.maintenance",
     "api.app",
@@ -44,6 +45,7 @@ def test_routes_use_shared_modules_and_not_each_other():
         if is_module(name, "api")
         and not is_module(name, "api.shared")
         and not is_module(name, "api.search")
+        and not is_module(name, "api.challenges")
     ]
     assert offenders == []
 

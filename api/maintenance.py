@@ -5,9 +5,11 @@
 
 `seed` puts the sample settings and history back for the sample person, and the
 Small Business sample records if none remain. With --email, the sample settings
-go to that account instead, which must have signed in before. An account that
-already has settings is left alone unless --force replaces them. `empty` deletes
-loans, payments and income only: settings and their history are never touched.
+go to that account instead, which must have signed in before, and that account
+also gets sample Money Mastery progress if it has none. An account that already
+has settings is left alone unless --force replaces them. `empty` deletes loans,
+payments, income and sample Money Mastery progress only: settings and their
+history, and real challenge progress, are never touched.
 """
 
 import argparse
@@ -25,10 +27,18 @@ from api.sample_data import (
     SAMPLE_PERSON_ID,
     restore_sample_profile,
     restore_sample_records,
+    seed_sample_progress,
 )
 from api.shared.db import create_db_engine, transaction
 from api.shared.settings import Settings
-from api.shared.tables import income, loans, payments, people, profiles
+from api.shared.tables import (
+    challenge_progress,
+    income,
+    loans,
+    payments,
+    people,
+    profiles,
+)
 
 
 class UnknownAccountError(Exception):
@@ -77,14 +87,19 @@ def seed(
         )
     restore_sample_records(engine, today, now)
     restore_sample_profile(engine, person_id)
+    if email:
+        seed_sample_progress(engine, [email], now)
 
 
 def empty(engine: Engine) -> None:
-    """Delete the Small Business records, and nothing else."""
+    """Delete the Small Business records and sample challenge progress, nothing else."""
     migrate(engine)
     with transaction(engine) as connection:
         for table in (payments, loans, income):
             connection.execute(delete(table))
+        connection.execute(
+            delete(challenge_progress).where(challenge_progress.c.is_sample)
+        )
 
 
 def main(argv: Sequence[str] | None = None) -> int:

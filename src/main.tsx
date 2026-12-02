@@ -7,6 +7,7 @@ import "./auth/auth.css";
 import "./settings/settings.css";
 import "../shared/styles/search.css";
 import "../shared/styles/menu.css";
+import "./quest/quest.css";
 import "../shared/styles/print.css";
 
 createRoot(document.getElementById("root")!).render(

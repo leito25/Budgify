@@ -340,3 +340,28 @@ def history_entry_out(row: Row[Any]) -> HistoryEntryOut:
         changed_at=row.changed_at,
         changes=json.loads(row.changes),
     )
+
+
+class ChallengeEntry(ApiModel):
+    number: int
+    wrong_attempts: int
+    finished: bool
+    revealed: bool
+    # Only for a finished challenge, so the answer is never given early.
+    correct_option: str | None = None
+    explanation_key: str | None = None
+
+
+class ChallengeProgressOut(ApiModel):
+    challenges: list[ChallengeEntry]
+    finished_count: int
+    next_challenge: int | None
+
+
+class AnswerIn(ApiModel):
+    option: Literal["a", "b", "c", "d"]
+
+
+class AnswerOut(ApiModel):
+    result: Literal["correct", "wrong", "revealed", "finished"]
+    challenge: ChallengeEntry

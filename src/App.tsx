@@ -5,11 +5,15 @@ import {
   useMemo,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { ApiClient } from "../shared/api/client";
 import { BusinessStore } from "../shared/api/business-store";
 import { ProfileStore } from "../shared/api/profile-store";
 import { useProfile, useProfileHistory } from "../shared/api/use-profile";
+
+import { ChallengeStore } from "../shared/api/challenge-store";
+import { useChallengeProgress } from "../shared/api/use-challenge-progress";
 import {
   useBusinessData,
   withBusinessData,
@@ -23,6 +27,9 @@ import { searchLocal, type SearchResult } from "../shared/search/local-search";
 import { searchRemote } from "../shared/search/remote-search";
 import { SignInScreen } from "./auth/SignInScreen";
 import { SettingsPage } from "./settings/SettingsPage";
+
+import { ChallengePanel } from "./quest/ChallengePanel";
+import { ScoreWidget } from "./quest/ScoreWidget";
 import { SessionManager } from "../shared/auth/session";
 import type { Session } from "../shared/auth/supabase-auth";
 import { AuditNote, personLabel } from "../shared/components/AuditNote";
@@ -462,12 +469,14 @@ function Dashboard({
   userName,
   t,
   go,
+  mastery,
 }: {
   state: AppState;
   workspace: Workspace;
   userName: string | null;
   t: (key: TranslationKey) => string;
   go: (view: ViewName) => void;
+  mastery: ReactNode;
 }) {
   const shownCurrency = editorCurrency(state, workspace).currency;
   const locale = localeFor(state.language, workspace.displayCurrency);
@@ -778,6 +787,7 @@ function Dashboard({
             )}
           </div>
         </section>
+        {mastery}
         <section className="quest-promo">
           <span aria-hidden="true" className="quest-icon">
             ✧
@@ -1454,6 +1464,13 @@ export default function App() {
     profile.loaded ? personId : null,
     String(profile.revision),
   );
+
+  const challengeStore = useMemo(
+    () => (apiClient ? new ChallengeStore(apiClient) : null),
+    [apiClient],
+  );
+  const challenges = useChallengeProgress(challengeStore, session !== null);
+  const [masteryChallenge, setMasteryChallenge] = useState<number | null>(null);
   const business = useBusinessData(
     businessStore,
     session !== null &&
@@ -2015,6 +2032,17 @@ export default function App() {
             userName={activeSession.user.name}
             t={t}
             go={(next) => void go(next)}
+            mastery={
+              <ScoreWidget
+                state={challenges.state}
+                t={t}
+                onRetry={challenges.reload}
+                onOpen={(number) => {
+                  setMasteryChallenge(number);
+                  void go("quest");
+                }}
+              />
+            }
           />
         )}
         {(view === "loans" || view === "income") && (
@@ -2046,6 +2074,17 @@ export default function App() {
             onChoice={(choice) => void chooseGame(choice)}
             onRestart={() => void restartGame()}
             t={t}
+          />
+        )}
+        {view === "quest" && (
+          <ChallengePanel
+            state={challenges.state}
+            saving={challenges.saving}
+            selected={masteryChallenge}
+            t={t}
+            onSelect={setMasteryChallenge}
+            onAnswer={challenges.answer}
+            onRetry={challenges.reload}
           />
         )}
         {view === "reports" && (

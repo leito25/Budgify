@@ -5,8 +5,10 @@ from sqlalchemy import Connection, Engine, delete, select
 
 from api.shared.db import transaction
 from api.shared.tables import (
+    challenge_progress,
     income,
     loans,
+    payments,
     people,
     profile_history,
     profiles,
@@ -201,3 +203,74 @@ def restore_sample_records(engine: Engine, today: date, now: str) -> bool:
             return False
         _write_sample_records(connection, today, now)
     return True
+
+
+SAMPLE_FINISHED_CHALLENGES = 3
+SAMPLE_ID_PATTERN = "business-%"
+
+
+def _has_progress(connection: Connection, person_id: str) -> bool:
+    return (
+        connection.execute(
+            select(challenge_progress.c.person_id).where(
+                challenge_progress.c.person_id == person_id
+            )
+        ).first()
+        is not None
+    )
+
+
+def seed_sample_progress(
+    engine: Engine, emails: list[str], now: str
+) -> tuple[list[str], list[str]]:
+    """Give each known person a few finished challenges. Returns (seeded, skipped).
+
+    A person who already has any progress is skipped, so real progress is never touched.
+    """
+    seeded: list[str] = []
+    skipped: list[str] = []
+    with transaction(engine) as connection:
+        for email in emails:
+            person_id = connection.execute(
+                select(people.c.id).where(people.c.email == email)
+            ).scalar()
+            if person_id is None or _has_progress(connection, person_id):
+                skipped.append(email)
+                continue
+            connection.execute(
+                challenge_progress.insert(),
+                [
+                    {
+                        "person_id": person_id,
+                        "challenge_number": number,
+                        "wrong_attempts": 0,
+                        "finished": True,
+                        "revealed": False,
+                        "finished_at": now,
+                        "is_sample": True,
+                    }
+                    for number in range(1, SAMPLE_FINISHED_CHALLENGES + 1)
+                ],
+            )
+            seeded.append(email)
+    return seeded, skipped
+
+
+def empty_sample_data(engine: Engine) -> dict[str, int]:
+    """Remove sample progress and the sample loans and income. Real rows stay."""
+    removed: dict[str, int] = {}
+    with transaction(engine) as connection:
+        sample_loans = select(loans.c.id).where(loans.c.id.like(SAMPLE_ID_PATTERN))
+        removed["payments"] = connection.execute(
+            payments.delete().where(payments.c.loan_id.in_(sample_loans))
+        ).rowcount
+        removed["loans"] = connection.execute(
+            loans.delete().where(loans.c.id.like(SAMPLE_ID_PATTERN))
+        ).rowcount
+        removed["income"] = connection.execute(
+            income.delete().where(income.c.id.like(SAMPLE_ID_PATTERN))
+        ).rowcount
+        removed["challenge_progress"] = connection.execute(
+            challenge_progress.delete().where(challenge_progress.c.is_sample)
+        ).rowcount
+    return removed

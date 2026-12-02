@@ -2,13 +2,18 @@ from collections.abc import Callable
 
 from sqlalchemy import Column, Connection, Engine, MetaData, String, Table, select
 
-from api.migrations import m0001_create_tables, m0002_create_profiles
+from api.migrations import (
+    m0001_create_tables,
+    m0002_create_challenge_progress,
+    m0002_create_profiles,
+)
 
 Migration = Callable[[Connection], None]
 
 MIGRATIONS: list[tuple[str, Migration]] = [
     ("m0001_create_tables", m0001_create_tables.upgrade),
     ("m0002_create_profiles", m0002_create_profiles.upgrade),
+    ("m0002_create_challenge_progress", m0002_create_challenge_progress.upgrade),
 ]
 
 _applied = Table(
