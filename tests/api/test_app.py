@@ -9,6 +9,8 @@ PROTECTED = [
     ("get", "/api/me"),
     ("get", "/api/workspace"),
     ("get", "/api/search?q=a"),
+    ("get", "/api/business-settings"),
+    ("put", "/api/business-settings"),
     ("post", "/api/loans"),
     ("put", "/api/loans/x"),
     ("delete", "/api/loans/x"),

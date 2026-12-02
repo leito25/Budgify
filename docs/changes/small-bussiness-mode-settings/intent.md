@@ -31,7 +31,7 @@ The Settings item appears in the user menu only while the Small Business workspa
 ## Decisions
 
 - **Existing databases:** The team's existing Supabase database and local database copies do not receive the fictional company defaults, so a made-up name can never end up on real invoices. Until someone saves a company name, the page prompts for one and shows no prior editor.
-- **Seed and empty:** `npm run seed` restores the fictional company's settings. `npm run empty` (and the steps in `docs/STATUS.md` for clearing sample data in Supabase) leave the settings intact, as they represent business configuration rather than transactional records.
+- **Clearing data:** The repository has no `seed` or `empty` commands. Only a brand new database gets the fictional company, and clearing loans and income (including the steps in `docs/Status.md` for Supabase) leaves the settings intact, as they represent business configuration rather than transactional records.
 
 - **User list:** The list shows the people who have signed in to the shared workspace, by name or by email when they have no name. The backend records each signed-in person the first time they use the API. The list is read-only; people are still added in Supabase's dashboard, and no secret service key is introduced.
 - **Audit log:** Each save records who made it, when, and every changed field with its old and new value, in the database. This change has no screen for browsing the log; the Settings page shows only who last changed the settings and when.

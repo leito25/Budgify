@@ -1,0 +1,81 @@
+.settings-form {
+  display: grid;
+  max-width: 760px;
+  gap: 16px;
+}
+
+.settings-group {
+  display: grid;
+  min-width: 0;
+  gap: 13px;
+  margin: 0;
+  border: 0;
+}
+
+.settings-group legend,
+.settings-group h2 {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.settings-group .mono,
+.settings-group input.mono {
+  font-family: "JetBrains Mono", monospace;
+}
+
+.field textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--control-background);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.settings-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.settings-button,
+.auth-card .settings-button {
+  background: var(--sea-green);
+  color: var(--ink-on-brand);
+}
+
+.settings-button:disabled {
+  opacity: 0.7;
+}
+
+.settings-failure {
+  color: var(--ink-danger);
+  font-weight: 600;
+}
+
+.settings-people {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 6px;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.settings-form .field-error::before,
+.settings-failure::before {
+  content: "⚠ ";
+}
+
+@media (max-width: 720px) {
+  .settings-form {
+    max-width: none;
+  }
+}

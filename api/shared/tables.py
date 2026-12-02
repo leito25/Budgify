@@ -81,3 +81,31 @@ income = Table(
     Column("frequency", String, nullable=False),
     *_audit_columns(),
 )
+
+business_settings = Table(
+    "business_settings",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("company_name", Text, nullable=False),
+    Column("address", Text, nullable=False),
+    Column("email", Text, nullable=False),
+    Column("phone", Text, nullable=False),
+    Column("tax_rate", Float, nullable=False),
+    Column("tax_label", Text, nullable=False),
+    Column("payment_terms", Integer, nullable=False),
+    Column("quote_prefix", String, nullable=False),
+    Column("invoice_prefix", String, nullable=False),
+    Column("changed_by", String, ForeignKey("people.id")),
+    Column("changed_at", String),
+)
+
+business_settings_changes = Table(
+    "business_settings_changes",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("changed_by", String, ForeignKey("people.id"), nullable=False),
+    Column("changed_at", String, nullable=False),
+    Column("field", String, nullable=False),
+    Column("old_value", Text, nullable=False),
+    Column("new_value", Text, nullable=False),
+)

@@ -11,20 +11,22 @@ afterEach(cleanup);
 const t = (key: Parameters<typeof translate>[1]) => translate("en", key);
 const ana = { id: "1", email: "ana@budgify.ng", name: "Ana Test" };
 
-function setup(theme: Theme = "light", user = ana) {
+function setup(theme: Theme = "light", user = ana, withSettings = false) {
   const onTheme = vi.fn();
   const onSignOut = vi.fn();
+  const onSettings = vi.fn();
   render(
     <UserMenu
       user={user}
       theme={theme}
       onTheme={onTheme}
       onSignOut={onSignOut}
+      onSettings={withSettings ? onSettings : undefined}
       t={t}
     />,
   );
   const button = screen.getByRole("button", { name: "Account menu" });
-  return { button, onTheme, onSignOut, user: userEvent.setup() };
+  return { button, onTheme, onSignOut, onSettings, user: userEvent.setup() };
 }
 
 describe("initials", () => {
@@ -121,6 +123,52 @@ describe("user menu", () => {
     const { button, user } = setup();
     await user.click(button);
     await user.click(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+describe("user menu Settings item", () => {
+  it("is absent without onSettings and present with it, before Sign out", async () => {
+    const without = setup();
+    await without.user.click(without.button);
+    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
+    cleanup();
+
+    const { button, user } = setup("light", ana, true);
+    await user.click(button);
+    const names = screen
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent);
+    expect(names).toEqual(["Settings", "Sign out"]);
+  });
+
+  it("is reached with the arrow keys", async () => {
+    const { button, user } = setup("light", ana, true);
+    await user.click(button);
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitem", { name: "Settings" }),
+    );
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitem", { name: "Sign out" }),
+    );
+  });
+
+  it.each([["{Enter}"], [" "]])("opens settings with %j", async (key) => {
+    const { button, onSettings, user } = setup("light", ana, true);
+    await user.click(button);
+    screen.getByRole("menuitem", { name: "Settings" }).focus();
+    await user.keyboard(key);
+    expect(onSettings).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("opens settings with a click and closes the menu", async () => {
+    const { button, onSettings, user } = setup("light", ana, true);
+    await user.click(button);
+    await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+    expect(onSettings).toHaveBeenCalledOnce();
     expect(screen.queryByRole("menu")).toBeNull();
   });
 });

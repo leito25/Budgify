@@ -1,5 +1,27 @@
 import type { TranslationKey } from "../i18n";
 import type { ValidationIssue } from "../domain/validation";
+import type { SettingsIssue } from "../domain/business-settings";
+
+/** The message for a settings rule that was broken, in plain words. */
+export function settingsMessage(
+  issue: SettingsIssue,
+  t: (key: TranslationKey) => string,
+): string {
+  switch (issue.code) {
+    case "required":
+      return t("settings.error.companyName");
+    case "too_long":
+      return t("settings.error.tooLong").replace("{max}", String(issue.max));
+    case "tax_rate_range":
+      return t("settings.error.taxRate");
+    case "payment_terms_range":
+      return t("settings.error.paymentTerms");
+    case "prefix_format":
+      return t("settings.error.prefix");
+    case "prefix_clash":
+      return t("settings.error.prefixClash");
+  }
+}
 
 export function validationMessage(
   issue: ValidationIssue,

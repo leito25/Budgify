@@ -23,6 +23,8 @@ interface UserMenuProps {
   theme: Theme;
   onTheme: (theme: Theme) => void;
   onSignOut: () => void;
+  /** When given, the menu has a Settings item. */
+  onSettings?: () => void;
   t: (key: TranslationKey) => string;
 }
 
@@ -31,6 +33,7 @@ export function UserMenu({
   theme,
   onTheme,
   onSignOut,
+  onSettings,
   t,
 }: UserMenuProps) {
   const menuId = useId();
@@ -119,6 +122,19 @@ export function UserMenu({
               </button>
             ))}
           </div>
+          {onSettings && (
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              onClick={() => {
+                setOpen(false);
+                onSettings();
+              }}
+            >
+              {t("menu.settings")}
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"

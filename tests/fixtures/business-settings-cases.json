@@ -1,0 +1,242 @@
+{
+  "base": {
+    "companyName": "Casa Norte",
+    "address": "1 Test Street\nSuite 2",
+    "email": "hello@casa-norte.ng",
+    "phone": "+000 000 0000",
+    "taxRate": 19,
+    "taxLabel": "IVA",
+    "paymentTerms": 30,
+    "quotePrefix": "QUO-",
+    "invoicePrefix": "INV-"
+  },
+  "cases": [
+    { "name": "base values are valid", "set": {}, "invalidField": null },
+    { "name": "tax rate at 0", "set": { "taxRate": 0 }, "invalidField": null },
+    {
+      "name": "tax rate at 100",
+      "set": { "taxRate": 100 },
+      "invalidField": null
+    },
+    {
+      "name": "tax rate with decimals",
+      "set": { "taxRate": 7.5 },
+      "invalidField": null
+    },
+    {
+      "name": "payment terms at 0",
+      "set": { "paymentTerms": 0 },
+      "invalidField": null
+    },
+    {
+      "name": "payment terms at 365",
+      "set": { "paymentTerms": 365 },
+      "invalidField": null
+    },
+    {
+      "name": "prefix of one character",
+      "set": { "quotePrefix": "Q", "invoicePrefix": "I" },
+      "invalidField": null
+    },
+    {
+      "name": "prefix of ten characters",
+      "set": { "quotePrefix": "QQQQQQQQQQ", "invoicePrefix": "IIIIIIIIII" },
+      "invalidField": null
+    },
+    {
+      "name": "mixed case prefixes",
+      "set": { "quotePrefix": "Quo-1", "invoicePrefix": "iNv-2" },
+      "invalidField": null
+    },
+    {
+      "name": "blank optional fields",
+      "set": { "address": "", "email": "", "phone": "", "taxLabel": "" },
+      "invalidField": null
+    },
+    {
+      "name": "optional fields left out",
+      "remove": ["address", "email", "phone", "taxLabel"],
+      "invalidField": null
+    },
+    {
+      "name": "tax rate below 0",
+      "set": { "taxRate": -1 },
+      "invalidField": "taxRate"
+    },
+    {
+      "name": "tax rate above 100",
+      "set": { "taxRate": 150 },
+      "invalidField": "taxRate"
+    },
+    {
+      "name": "tax rate as text",
+      "set": { "taxRate": "abc" },
+      "invalidField": "taxRate"
+    },
+    {
+      "name": "tax rate as infinity text",
+      "set": { "taxRate": "Infinity" },
+      "invalidField": "taxRate"
+    },
+    {
+      "name": "tax rate missing",
+      "remove": ["taxRate"],
+      "invalidField": "taxRate"
+    },
+    {
+      "name": "payment terms below 0",
+      "set": { "paymentTerms": -1 },
+      "invalidField": "paymentTerms"
+    },
+    {
+      "name": "payment terms above 365",
+      "set": { "paymentTerms": 400 },
+      "invalidField": "paymentTerms"
+    },
+    {
+      "name": "payment terms not whole",
+      "set": { "paymentTerms": 30.5 },
+      "invalidField": "paymentTerms"
+    },
+    {
+      "name": "payment terms as text",
+      "set": { "paymentTerms": "abc" },
+      "invalidField": "paymentTerms"
+    },
+    {
+      "name": "payment terms missing",
+      "remove": ["paymentTerms"],
+      "invalidField": "paymentTerms"
+    },
+    {
+      "name": "quote prefix empty",
+      "set": { "quotePrefix": "" },
+      "invalidField": "quotePrefix"
+    },
+    {
+      "name": "quote prefix of eleven characters",
+      "set": { "quotePrefix": "QQQQQQQQQQQ" },
+      "invalidField": "quotePrefix"
+    },
+    {
+      "name": "quote prefix with underscore",
+      "set": { "quotePrefix": "QUO_" },
+      "invalidField": "quotePrefix"
+    },
+    {
+      "name": "quote prefix with space",
+      "set": { "quotePrefix": "QUO 1" },
+      "invalidField": "quotePrefix"
+    },
+    {
+      "name": "quote prefix with non-ASCII letter",
+      "set": { "quotePrefix": "COTIZACIÓN" },
+      "invalidField": "quotePrefix"
+    },
+    {
+      "name": "quote prefix missing",
+      "remove": ["quotePrefix"],
+      "invalidField": "quotePrefix"
+    },
+    {
+      "name": "invoice prefix empty",
+      "set": { "invoicePrefix": "" },
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "invoice prefix of eleven characters",
+      "set": { "invoicePrefix": "IIIIIIIIIII" },
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "invoice prefix with underscore",
+      "set": { "invoicePrefix": "INV_" },
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "invoice prefix with space",
+      "set": { "invoicePrefix": "INV 1" },
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "invoice prefix with non-ASCII letter",
+      "set": { "invoicePrefix": "FACTURÁ" },
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "invoice prefix missing",
+      "remove": ["invoicePrefix"],
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "prefixes equal apart from case",
+      "set": { "quotePrefix": "INV-", "invoicePrefix": "inv-" },
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "quote prefix starts the invoice prefix",
+      "set": { "quotePrefix": "INV", "invoicePrefix": "INV-" },
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "invoice prefix starts the quote prefix",
+      "set": { "quotePrefix": "INV-", "invoicePrefix": "INV" },
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "invoice prefix extends the quote prefix",
+      "set": { "quotePrefix": "INV-", "invoicePrefix": "INV-2" },
+      "invalidField": "invoicePrefix"
+    },
+    {
+      "name": "company name blank",
+      "set": { "companyName": "" },
+      "invalidField": "companyName"
+    },
+    {
+      "name": "company name only spaces",
+      "set": { "companyName": "   " },
+      "invalidField": "companyName"
+    },
+    {
+      "name": "company name missing",
+      "remove": ["companyName"],
+      "invalidField": "companyName"
+    },
+    {
+      "name": "company name at 120 characters",
+      "set": { "companyName": "{x120}" },
+      "invalidField": null
+    },
+    {
+      "name": "company name over 120 characters",
+      "set": { "companyName": "{x121}" },
+      "invalidField": "companyName"
+    },
+    {
+      "name": "address over 500 characters",
+      "set": { "address": "{x501}" },
+      "invalidField": "address"
+    },
+    {
+      "name": "email over 254 characters",
+      "set": { "email": "{x255}" },
+      "invalidField": "email"
+    },
+    {
+      "name": "phone over 40 characters",
+      "set": { "phone": "{x41}" },
+      "invalidField": "phone"
+    },
+    {
+      "name": "tax label at 20 characters",
+      "set": { "taxLabel": "{x20}" },
+      "invalidField": null
+    },
+    {
+      "name": "tax label over 20 characters",
+      "set": { "taxLabel": "{x21}" },
+      "invalidField": "taxLabel"
+    }
+  ]
+}

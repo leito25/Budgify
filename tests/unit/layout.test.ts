@@ -27,7 +27,7 @@ function isInside(path: string, dir: string): boolean {
 
 describe("frontend layout", () => {
   it("keeps reusable code in shared/ and only the app shell and features in src/", () => {
-    const allowed = ["App.tsx", "auth", "main.tsx", "quest"];
+    const allowed = ["App.tsx", "auth", "main.tsx", "quest", "settings"];
     expect(readdirSync(srcDir).sort()).toEqual(allowed);
   });
 

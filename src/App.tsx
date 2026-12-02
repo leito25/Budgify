@@ -8,6 +8,7 @@ import {
 } from "react";
 import { ApiClient } from "../shared/api/client";
 import { BusinessStore } from "../shared/api/business-store";
+import { BusinessSettingsStore } from "../shared/api/business-settings-store";
 import {
   useBusinessData,
   withBusinessData,
@@ -19,6 +20,7 @@ import { SearchBox } from "../shared/search/SearchBox";
 import { searchLocal, type SearchResult } from "../shared/search/local-search";
 import { searchRemote } from "../shared/search/remote-search";
 import { SignInScreen } from "./auth/SignInScreen";
+import { SettingsPage } from "./settings/SettingsPage";
 import { SessionManager } from "../shared/auth/session";
 import type { Session } from "../shared/auth/supabase-auth";
 import { AuditNote, personLabel } from "../shared/components/AuditNote";
@@ -88,7 +90,13 @@ import {
 } from "../shared/storage/repository";
 
 type ViewName =
-  "dashboard" | "loans" | "income" | "calendar" | "quest" | "reports";
+  | "dashboard"
+  | "loans"
+  | "income"
+  | "calendar"
+  | "quest"
+  | "reports"
+  | "settings";
 type LoanDraftFields = {
   name: string;
   description: string;
@@ -132,7 +140,9 @@ function todayDate(): string {
 function parseHash(): { view: ViewName; highlight?: string } {
   const [route, ...rest] = window.location.hash.slice(1).split("/");
   const known =
-    navigation.some((item) => item.view === route) || route === "reports";
+    navigation.some((item) => item.view === route) ||
+    route === "reports" ||
+    route === "settings";
   return {
     view: known ? (route as ViewName) : "dashboard",
     highlight: known && rest.length > 0 ? rest.join("/") : undefined,
@@ -1431,6 +1441,10 @@ export default function App() {
     () => (apiClient ? new BusinessStore(apiClient) : null),
     [apiClient],
   );
+  const settingsStore = useMemo(
+    () => (apiClient ? new BusinessSettingsStore(apiClient) : null),
+    [apiClient],
+  );
   const business = useBusinessData(
     businessStore,
     session !== null &&
@@ -1491,6 +1505,12 @@ export default function App() {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
+
+  // Settings belong to Small Business, so Personal never stays on that page.
+  const leaveSettings = view === "settings" && state?.activeMode === "personal";
+  useEffect(() => {
+    if (leaveSettings) window.location.hash = "dashboard";
+  }, [leaveSettings]);
 
   const language = state?.language ?? "en";
   const t = (key: TranslationKey) => translate(language, key);
@@ -2103,6 +2123,12 @@ export default function App() {
     );
   }
 
+  function renderPage() {
+    if (view === "settings" && settingsStore && !leaveSettings)
+      return <SettingsPage store={settingsStore} language={language} t={t} />;
+    return renderContent();
+  }
+
   function renderHeader() {
     if (!state) return null;
     return (
@@ -2112,8 +2138,10 @@ export default function App() {
           <span>
             /{" "}
             {t(
-              navigation.find((item) => item.view === view)?.label ??
-                "nav.dashboard",
+              view === "settings"
+                ? "menu.settings"
+                : (navigation.find((item) => item.view === view)?.label ??
+                    "nav.dashboard"),
             )}
           </span>
         </a>
@@ -2170,6 +2198,11 @@ export default function App() {
             theme={state.theme}
             onTheme={(next) => void updateTheme(next)}
             onSignOut={signOut}
+            onSettings={
+              state.activeMode === "business"
+                ? () => void go("settings")
+                : undefined
+            }
             t={t}
           />
         </div>
@@ -2213,7 +2246,7 @@ export default function App() {
       </aside>
       <main className="main-content">
         {renderHeader()}
-        <div className="content-wrap">{renderContent()}</div>
+        <div className="content-wrap">{renderPage()}</div>
       </main>
       {renderDialogs()}
     </div>

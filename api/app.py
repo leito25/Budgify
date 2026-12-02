@@ -5,7 +5,9 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
 
@@ -30,6 +32,15 @@ def include_routes(app: FastAPI) -> None:
             app.include_router(router)
 
 
+def refuse_invalid_request(_request: Request, error: Exception) -> JSONResponse:
+    """Name each field at fault, without echoing input (which may be infinity)."""
+    assert isinstance(error, RequestValidationError)
+    problems = [
+        {"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in error.errors()
+    ]
+    return JSONResponse({"detail": problems}, status_code=422)
+
+
 def create_app(
     settings: Settings,
     verifier: TokenVerifier,
@@ -46,6 +57,7 @@ def create_app(
         yield
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
+    app.add_exception_handler(RequestValidationError, refuse_invalid_request)
     app.state.settings = settings
     app.state.verifier = verifier
     app.state.engine = engine

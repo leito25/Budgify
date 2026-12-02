@@ -96,6 +96,44 @@ describe("api client", () => {
     expect(onSignedOut).not.toHaveBeenCalled();
   });
 
+  it("reads the API's field errors, without the Pydantic prefix", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        answer(422, {
+          detail: [
+            { loc: ["body", "taxRate"], msg: "Input should be at most 100" },
+            {
+              loc: ["body", "invoicePrefix"],
+              msg: "Value error, Prefixes clash.",
+            },
+          ],
+        }),
+      ),
+    );
+    await expect(
+      makeClient().client.request("PUT", "/api/business-settings", {}),
+    ).rejects.toMatchObject({
+      status: 422,
+      message: "The server answered 422.",
+      fieldErrors: {
+        taxRate: "Input should be at most 100",
+        invoicePrefix: "Prefixes clash.",
+      },
+    });
+  });
+
+  it("has no field errors for other failures", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => answer(500, { detail: "Down." })),
+    );
+    const failure = await makeClient()
+      .client.request("GET", "/api/x")
+      .catch((error: ApiError) => error);
+    expect((failure as ApiError).fieldErrors).toEqual({});
+  });
+
   it("sends no body or content type when there is none", async () => {
     const fetchMock = vi.fn(() => answer(200, {}));
     vi.stubGlobal("fetch", fetchMock);

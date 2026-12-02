@@ -14,17 +14,17 @@ Loans, income entries and future business documents need the small business's ow
 
 ## Fields
 
-| Field          | Required | Rule                                               |
-| -------------- | -------- | -------------------------------------------------- |
-| Company name   | Yes      | Not blank.                                         |
-| Address        | No       | One multi-line free-text field.                    |
-| Email          | No       |                                                    |
-| Phone          | No       |                                                    |
-| Tax rate       | Yes      | A number from `0` to `100`, shown as a percentage. |
-| Tax label      | No       | Free text, such as "IVA" or "VAT".                 |
-| Payment terms  | Yes      | A whole number of days from `0` to `365`.          |
-| Quote prefix   | Yes      | `1` to `10` characters.                            |
-| Invoice prefix | Yes      | `1` to `10` characters.                            |
+| Field          | Required | Rule                                                   |
+| -------------- | -------- | ------------------------------------------------------ |
+| Company name   | Yes      | Not blank. Up to 120 characters.                       |
+| Address        | No       | One multi-line free-text field, up to 500 characters.  |
+| Email          | No       | Up to 254 characters.                                  |
+| Phone          | No       | Up to 40 characters.                                   |
+| Tax rate       | Yes      | A number from `0` to `100`, shown as a percentage.     |
+| Tax label      | No       | Free text up to 20 characters, such as "IVA" or "VAT". |
+| Payment terms  | Yes      | A whole number of days from `0` to `365`.              |
+| Quote prefix   | Yes      | `1` to `10` characters.                                |
+| Invoice prefix | Yes      | `1` to `10` characters.                                |
 
 - Prefixes use only ASCII letters (`A-Z`, `a-z`), digits (`0-9`) and hyphens (`-`). They are kept exactly as typed, so `Inv-` stays `Inv-`.
 - The quote and invoice prefixes must differ when letter case is ignored, and neither may start with the other, so a quote and an invoice can never share a number. `INV-` and `inv-` clash, and so do `INV` and `INV-`.
@@ -65,7 +65,7 @@ Loans, income entries and future business documents need the small business's ow
 
 - A new database starts with settings for a fictional small business that fits the sample data. Its last editor is the sample person with a made-up `.ng` email.
 - An existing database, including the team's Supabase database and local copies, does not get the fictional company. Its company details are blank, with these defaults: tax rate `0`, payment terms `30` days, quote prefix `QUO-` and invoice prefix `INV-`. Until someone saves a company name, the page asks for one and shows no last editor.
-- `npm run seed` restores the fictional company's settings. `npm run empty` and the steps in `Status.md` for clearing sample data in Supabase leave the settings, the people list and the change record as they are, because they are business configuration, not transactional records.
+- Only a brand new database gets the fictional company. Clearing loans and income, including the steps in `Status.md` for clearing sample data in Supabase, leaves the settings, the people list and the change record as they are, because they are business configuration, not transactional records. There are no `seed` or `empty` commands.
 
 ## Design
 

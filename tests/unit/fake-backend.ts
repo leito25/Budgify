@@ -1,4 +1,8 @@
 import { vi } from "vitest";
+import {
+  BLANK_SETTINGS,
+  validateBusinessSettings,
+} from "../../shared/domain/business-settings";
 
 const SAMPLE_PERSON = {
   id: "sample-person",
@@ -82,6 +86,23 @@ export class FakeBackend {
       ...audit(SAMPLE_PERSON),
     },
   ];
+  settings: Json = {
+    companyName: "Casa Norte Café",
+    address: "Calle 1 # 2-3",
+    email: "hola@casa-norte.ng",
+    phone: "+000 000 000 0000",
+    taxRate: 19,
+    taxLabel: "IVA",
+    paymentTerms: 30,
+    quotePrefix: "QUO-",
+    invoicePrefix: "INV-",
+    changedBy: SAMPLE_PERSON,
+    changedAt: NOW,
+  };
+  people: Json[] = [ANA];
+  /** Makes the next settings save fail as the server would, with these field messages. */
+  rejectNextSettings: Record<string, string> | null = null;
+  failSettingsLoad = false;
   failWrites = false;
   requests: string[] = [];
   private counter = 0;
@@ -133,6 +154,8 @@ export class FakeBackend {
         payments: this.payments,
         income: this.income,
       });
+    if (collection === "business-settings")
+      return this.businessSettings(method, body);
     if (collection === "search") return json(200, this.search(path));
     if (collection === "loans" && child === "payments") {
       const saved = {
@@ -149,6 +172,38 @@ export class FakeBackend {
     if (collection === "income")
       return this.write(this.income, method, id, body);
     return json(404, { detail: "Not found." });
+  }
+
+  /** The blank settings an existing database starts with. */
+  blankSettings(): void {
+    this.settings = { ...BLANK_SETTINGS, changedBy: null, changedAt: null };
+  }
+
+  private businessSettings(method: string, body: Json): Response {
+    if (method === "GET" && this.failSettingsLoad)
+      return json(500, { detail: "The database is down." });
+    if (method === "PUT") {
+      const problems = this.settingsProblems(body);
+      if (problems.length > 0) return json(422, { detail: problems });
+      this.settings = { ...body, changedBy: ANA, changedAt: NOW };
+    }
+    return json(200, { settings: this.settings, people: this.people });
+  }
+
+  private settingsProblems(body: Json) {
+    const rejected = this.rejectNextSettings;
+    this.rejectNextSettings = null;
+    const fields = rejected
+      ? Object.entries(rejected)
+      : validateBusinessSettings(body).map((issue) => [
+          issue.field,
+          issue.code,
+        ]);
+    return fields.map(([field, msg]) => ({
+      loc: ["body", field],
+      msg,
+      type: "value_error",
+    }));
   }
 
   private write(
