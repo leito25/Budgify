@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import type {
   BusinessSettingsData,
   BusinessSettingsStore,
@@ -74,20 +74,35 @@ function SettingsForm({
     setDraft((current) => ({ ...current, [field]: value }));
   }
 
+  const inFlight = useRef(false);
+
   async function save() {
+    if (inFlight.current) return;
+    const submitted = draft;
     const found = validateBusinessSettings(settingsFromDraft(draft));
     setErrors(errorsFrom(found, t));
     if (found.length > 0) return setOutcome("idle");
+    inFlight.current = true;
     setOutcome("saving");
     try {
-      const saved = await store.save(settingsForSave(draft));
+      const saved = await store.save(settingsForSave(submitted));
       setStored(saved);
-      setDraft(draftFromSettings(saved.settings));
+      // Only fields untouched since submission take the server's values.
+      const fresh = draftFromSettings(saved.settings);
+      setDraft((current) => {
+        const next = { ...current };
+        for (const field of Object.keys(fresh) as SettingsField[]) {
+          if (current[field] === submitted[field]) next[field] = fresh[field];
+        }
+        return next;
+      });
       setOutcome("saved");
     } catch (error) {
       // The typed text stays, and the stored values are not touched.
       if (error instanceof ApiError) setErrors(serverErrors(error));
       setOutcome("failed");
+    } finally {
+      inFlight.current = false;
     }
   }
 
