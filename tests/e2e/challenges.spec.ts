@@ -1,0 +1,211 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  chooseTheme,
+  fillSignIn,
+  signIn,
+  signOut,
+  watchBrowserErrors,
+} from "./support";
+
+// The people and their progress live in the project's one test server, so
+// these tests run in order and build on each other. Ana does the playing and
+// Sam is the second person.
+test.describe.configure({ mode: "serial" });
+
+const CORRECT = ["b", "a", "c", "c", "b", "c", "b", "c", "a", "c"];
+const WRONG = "d";
+
+const widget = (page: Page) => page.locator(".mastery-widget");
+const options = (page: Page) => page.locator(".mastery-options button");
+const feedback = (page: Page) => page.locator(".mastery-card [role=status]");
+
+async function choose(page: Page, letter: string) {
+  await options(page).nth("abcd".indexOf(letter)).click();
+}
+
+async function openDashboard(page: Page) {
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(widget(page)).toBeVisible();
+}
+
+async function openQuest(page: Page) {
+  await page.getByRole("link", { name: "Financial Quest" }).click();
+  await expect(page.locator(".mastery-panel")).toBeVisible();
+}
+
+async function expectCount(page: Page, count: number) {
+  await expect(page.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    String(count),
+  );
+}
+
+async function playFrom(page: Page, first: number) {
+  for (let number = first; number <= 10; number += 1) {
+    await expect(page.getByText(`Challenge ${number} of 10`)).toBeVisible();
+    await choose(page, CORRECT[number - 1]);
+    await expect(feedback(page)).toContainText("Correct.");
+    await expectCount(page, number);
+    if (number < 10)
+      await page.getByRole("button", { name: "Next challenge" }).click();
+  }
+}
+
+test("the Dashboard starts at 0/10 and the button opens challenge 1", async ({
+  page,
+}) => {
+  const errors = watchBrowserErrors(page);
+  await signIn(page);
+  await expect(widget(page).getByText("0/10").first()).toBeVisible();
+  await expect(widget(page).getByText("Crisis")).toBeVisible();
+  await widget(page)
+    .getByRole("button", { name: "Start the challenges" })
+    .click();
+  await expect(page.getByText("Challenge 1 of 10")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Financial Quest" }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a wrong answer then a right one finishes with no loss", async ({
+  page,
+}) => {
+  await signIn(page);
+  await openQuest(page);
+  await choose(page, WRONG);
+  await expect(feedback(page)).toContainText("Not correct. Try once more.");
+  await expectCount(page, 0);
+  await choose(page, CORRECT[0]);
+  await expect(feedback(page)).toContainText("Correct.");
+  await expect(page.getByRole("heading", { name: "Why" })).toBeVisible();
+  await expectCount(page, 1);
+});
+
+test("two wrong answers show the answer and let the person continue", async ({
+  page,
+}) => {
+  await signIn(page);
+  await openQuest(page);
+  await expect(page.getByText("Challenge 2 of 10")).toBeVisible();
+  await choose(page, WRONG);
+  await expect(page.getByText("Correct answer")).toHaveCount(0);
+  await choose(page, WRONG);
+  await expect(feedback(page)).toContainText("right answer is marked");
+  await expect(page.getByText("✓ Correct answer")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Why" })).toBeVisible();
+  await expectCount(page, 2);
+  await page.getByRole("button", { name: "Next challenge" }).click();
+  await expect(page.getByText("Challenge 3 of 10")).toBeVisible();
+});
+
+test("progress survives a reload and a new sign-in", async ({ page }) => {
+  await signIn(page);
+  await expect(widget(page).getByText("2/10").first()).toBeVisible();
+  await page.reload();
+  await expect(widget(page).getByText("2/10").first()).toBeVisible();
+  await signOut(page);
+  await fillSignIn(page);
+  await expect(widget(page).getByText("2/10").first()).toBeVisible();
+  await expect(
+    widget(page).getByRole("button", { name: "Continue the challenges" }),
+  ).toBeVisible();
+});
+
+test("a second person starts at 0 and does not see Ana's progress", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-11-23T12:00:00.000Z") });
+  await page.goto("/");
+  await fillSignIn(page, "sam@budgify.ng");
+  await page.getByLabel("Region").selectOption("US");
+  await page.getByLabel("Workspace").selectOption("personal");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(widget(page).getByText("0/10").first()).toBeVisible();
+  await openQuest(page);
+  await expect(page.getByText("Challenge 1 of 10")).toBeVisible();
+});
+
+test("the same progress shows in Personal and in Small Business", async ({
+  page,
+}) => {
+  await signIn(page);
+  await expect(widget(page).getByText("2/10").first()).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Workspace" })
+    .selectOption("business");
+  await expect(widget(page).getByText("2/10").first()).toBeVisible();
+});
+
+test("the Quest tab and the Dashboard widget pass an accessibility scan in Light and Dark", async ({
+  page,
+}) => {
+  const errors = watchBrowserErrors(page);
+  await signIn(page, "personal", "US", { freezeTime: false });
+  for (const theme of ["Light", "Dark"]) {
+    await chooseTheme(page, theme);
+    await openDashboard(page);
+    const dashboard = await new AxeBuilder({ page })
+      .include(".mastery-widget")
+      .analyze();
+    expect(dashboard.violations).toEqual([]);
+    await openQuest(page);
+    const quest = await new AxeBuilder({ page })
+      .include(".mastery-panel")
+      .analyze();
+    expect(quest.violations).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("the page says so when the server fails, and shows nothing as saved", async ({
+  page,
+}) => {
+  await signIn(page);
+  await openQuest(page);
+  await expect(page.getByText("Challenge 3 of 10")).toBeVisible();
+  await page.route("**/api/challenges/3/answer", (route) => route.abort());
+  await choose(page, CORRECT[2]);
+  await expect(page.getByRole("alert")).toContainText(
+    "Could not reach the server",
+  );
+  await expectCount(page, 2);
+  await page.unroute("**/api/challenges/3/answer");
+  await page.route("**/api/challenges/3/answer", (route) =>
+    route.fulfill({ status: 500, body: "{}" }),
+  );
+  await choose(page, CORRECT[2]);
+  await expect(page.getByRole("alert")).toContainText("could not be saved");
+  await expectCount(page, 2);
+});
+
+test("all ten challenges can be played in order", async ({ page }) => {
+  const errors = watchBrowserErrors(page);
+  await signIn(page);
+  await widget(page)
+    .getByRole("button", { name: "Continue the challenges" })
+    .click();
+  await playFrom(page, 3);
+  await openDashboard(page);
+  await expect(widget(page).getByText("10/10").first()).toBeVisible();
+  await expect(widget(page).getByText("Success")).toBeVisible();
+  await expect(
+    widget(page).getByRole("button", { name: "Review the challenges" }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the page works in Spanish", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("combobox", { name: "Language" }).selectOption("es");
+  await expect(
+    widget(page).getByRole("button", { name: "Repasar los retos" }),
+  ).toBeVisible();
+  await widget(page).getByRole("button", { name: "Repasar los retos" }).click();
+  await expect(page.getByText("Reto 1 de 10")).toBeVisible();
+  await expect(page.getByText("Éxito")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Tienes un saldo de USD 2.000/ }),
+  ).toBeVisible();
+});

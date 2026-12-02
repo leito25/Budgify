@@ -3,7 +3,13 @@ from pathlib import Path
 
 API = Path(__file__).resolve().parents[2] / "api"
 SHARED = API / "shared"
-FEATURE_MODULES = ("api.routes", "api.search", "api.sample_data", "api.app")
+FEATURE_MODULES = (
+    "api.routes",
+    "api.search",
+    "api.challenges",
+    "api.sample_data",
+    "api.app",
+)
 
 
 def imported_modules(path: Path) -> list[str]:
@@ -38,6 +44,7 @@ def test_routes_use_shared_modules_and_not_each_other():
         if is_module(name, "api")
         and not is_module(name, "api.shared")
         and not is_module(name, "api.search")
+        and not is_module(name, "api.challenges")
     ]
     assert offenders == []
 

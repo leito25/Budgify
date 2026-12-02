@@ -1,0 +1,71 @@
+# Financial Quest: Money Mastery challenges
+
+This area covers the 10 Money Mastery challenges in the Financial Quest tab, the progress bar, the score, and the score widget and call to action on the Dashboard. The rest of the product is in [spec.md](../spec.md).
+
+## Where it lives
+
+- The challenges are part of the Financial Quest tab. There is no separate tab. The tab's existing scenario, decisions and net-worth score stay as they are, and the challenges appear alongside them.
+- The Dashboard is the page the app opens on. It shows a score widget and a call to action for the challenges.
+
+## The challenges
+
+- There are 10 multiple-choice challenges, taken from `moneymastery/money_mastery_credit_loans_quest.md`. Each has a question, four options, one correct answer, and a short explanation.
+- They are played in a fixed order, from easiest to hardest. The order follows the levels in the quest file.
+- The next challenge unlocks when the current one is finished. A finished challenge can be read again but does not change the score.
+- The challenge text is available in English and Spanish, like the rest of the UI. Amounts in questions are shown with their currency.
+- No more than these 10 challenges ship in this change.
+
+## Answering
+
+- Wrong answers never cost points and never lower the score or the progress bar.
+- After a wrong answer the person is told it was not correct and can try again.
+- After the second wrong answer on the same challenge, the app shows the correct answer and a short explanation. The person can then continue to the next challenge.
+- After a right answer the app shows the explanation and the person can continue.
+- Wrong attempts are counted per challenge. Nothing else depends on how many attempts it took.
+- The result is shown in text and with an icon, not by color alone. Options, feedback and the continue button work with the keyboard, and feedback is announced to screen readers.
+
+## Score and progress bar
+
+- The score is the number of challenges finished, out of 10, shown as "X/10". A challenge is finished when it is answered correctly or when its answer has been revealed after two wrong attempts.
+- A progress bar runs from "Crisis" at 0 to "Success" at 10. It fills one tenth with each finished challenge and shows the same count in text.
+- A new person, including anyone in an existing database, starts at 0 and "Crisis". No progress is filled in for them.
+
+## Dashboard widget and call to action
+
+- The widget shows the score as "X/10" and a compact version of the Crisis to Success bar.
+- The call to action is a Sea Green button with Midnight text. It reads "Start the challenges" at 0, "Continue the challenges" from 1 to 9, and "Review the challenges" at 10. It opens the Financial Quest tab at the person's next unfinished challenge.
+- The widget and call to action look the same in Personal and Small Business.
+
+## Who has progress
+
+- Every person who signs in has their own progress, in Personal and in Small Business. Progress is never shared. A teammate cannot see or change another person's progress, and there is no leaderboard or sharing.
+- The progress belongs to the signed-in person, not to a workspace. Opening Personal and Small Business shows the same progress. The backend takes the person from the sign-in token, never from the request body or URL.
+
+## Storage and checking
+
+- Progress is stored in the database through the app's API, for Personal as well as Small Business. This is the one part of Personal that is not local to the browser. See [sign-in-and-sharing.md](./sign-in-and-sharing.md).
+- Progress needs an internet connection, in both workspaces. Without one the challenges cannot be answered, and the app says so rather than showing progress that was not saved. A failed save is reported.
+- For each challenge the database holds the person, the challenge, the number of wrong attempts, whether it is finished, whether the answer was revealed, and when it was finished.
+- The backend checks every submitted answer. The correct answers are held by the backend, and a person gets the correct answer and explanation only after answering correctly or after the second wrong attempt.
+- The backend only accepts a challenge that is the next unfinished one or one already finished. It does not accept a skipped challenge, a challenge number outside 1 to 10, or a repeated answer that would change a finished challenge.
+- The score and the bar are worked out from the stored finished challenges. They are never sent by the browser as a number.
+- The page also checks each answer and each step before it asks to save, and shows the backend's answer when the two differ.
+
+## Sample data
+
+- Existing databases get the new storage with no rows, so everyone starts at 0.
+- `npm run seed` may add sample progress for the demo accounts. `npm run empty` removes the sample progress along with the other sample records. The steps in `docs/Status.md` for clearing sample data in Supabase cover it as well.
+- Reset in the browser clears the local Personal data and settings only. It does not change progress stored in the database.
+
+## Look
+
+- The look follows the [brand skill](../../.github/skills/brand/SKILL.md): Instrument Sans for text, JetBrains Mono for the score and the "X/10" count, and the brand colors on white panels in Light mode and black panels in Dark mode. Panels are rounded with no outline.
+- The progress bar fills from Coral at the Crisis end, through Marigold, to Sea Green at the Success end. The two end labels and the count are always shown as text. Raspberry marks wrong answers and Sea Green marks right ones, each with an icon and words.
+- Text on the bright colors is Midnight, except on Cerulean and Raspberry, where it is white. Normal text meets 4.5:1 contrast and the bar and option controls meet 3:1, in both modes.
+- Labels are short and in plain business English, with no exclamation marks.
+
+## Verification
+
+- Every unit test, existing and new, finishes in under a second on a developer's computer, so CI on a slower machine stays within limits.
+- Tests cover the two-attempt rule, the order of challenges, the checks in the backend and in the page, separate progress for two people, and the Dashboard widget and call to action. They use the test sign-in and a SQLite database, and never contact Supabase.
+- `npm run check` passes.

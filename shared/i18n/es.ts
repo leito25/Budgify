@@ -190,4 +190,129 @@ export const es = {
   "common.actions": "Acciones",
   "common.records": "registros",
   "common.loans": "préstamos",
+  "quest.mastery.title": "Dominio del dinero",
+  "quest.mastery.intro":
+    "Diez retos sobre crédito y préstamos, de fácil a difícil. Tu avance se guarda en tu cuenta.",
+  "quest.mastery.crisis": "Crisis",
+  "quest.mastery.success": "Éxito",
+  "quest.mastery.count": "{count}/10",
+  "quest.mastery.barLabel":
+    "Avance en Dominio del dinero, {count} de 10 retos terminados",
+  "quest.mastery.cta.start": "Empezar los retos",
+  "quest.mastery.cta.continue": "Continuar los retos",
+  "quest.mastery.cta.review": "Repasar los retos",
+  "quest.mastery.widgetTitle": "Puntaje de Dominio del dinero",
+  "quest.mastery.challengeOf": "Reto {number} de {total}",
+  "quest.mastery.navLabel": "Retos",
+  "quest.mastery.navFinished": "Reto {number}, terminado",
+  "quest.mastery.navCurrent": "Reto {number}, el siguiente",
+  "quest.mastery.navLocked": "Reto {number}, bloqueado",
+  "quest.mastery.optionLabel": "Opción {letter}",
+  "quest.mastery.firstTry":
+    "Elige una opción. Una respuesta incorrecta no te quita nada.",
+  "quest.mastery.wrong": "No es correcta. Intenta una vez más.",
+  "quest.mastery.correct": "Correcta.",
+  "quest.mastery.revealed":
+    "Otra vez incorrecta. La respuesta correcta está marcada abajo.",
+  "quest.mastery.correctMark": "Respuesta correcta",
+  "quest.mastery.explanation": "Por qué",
+  "quest.mastery.next": "Siguiente reto",
+  "quest.mastery.allDone":
+    "Terminaste los 10 retos. Puedes leer cualquiera de nuevo.",
+  "quest.mastery.reviewNote": "Terminado. Este reto ya no cambia tu puntaje.",
+  "quest.mastery.saving": "Guardando tu respuesta",
+  "quest.mastery.loading": "Cargando tu avance",
+  "quest.mastery.loadError": "No se pudo cargar tu avance.",
+  "quest.mastery.unreachable":
+    "No se pudo conectar con el servidor. Tu respuesta no se guardó.",
+  "quest.mastery.saveError":
+    "No se pudo guardar tu respuesta. Tu avance no cambió.",
+  "quest.mastery.retry": "Reintentar",
+  "quest.mastery.1.question":
+    "Tienes un saldo de USD 2.000 en una tarjeta de crédito con una tasa anual (APR) del 24% y un pago mínimo mensual de USD 60. Si dejas de usar la tarjeta y solo pagas el mínimo cada mes, ¿cuál es la consecuencia principal?",
+  "quest.mastery.1.a":
+    "La tarjeta se cierra automáticamente después de 12 meses.",
+  "quest.mastery.1.b":
+    "Los intereses totales llegan a ser una parte grande de lo que pagas.",
+  "quest.mastery.1.c": "La tasa baja al 0% después de seis pagos puntuales.",
+  "quest.mastery.1.d": "El saldo restante se perdona después de 3 años.",
+  "quest.mastery.1.explanation":
+    "Pagar solo el mínimo alarga el pago por muchos años. Los intereses se acumulan sobre el saldo que queda, así que el costo real de lo que compraste crece mucho.",
+  "quest.mastery.2.question":
+    "Necesitas un crédito de carro de USD 15.000. El crédito A dura 36 meses con una tasa del 6% anual y el crédito B dura 72 meses con la misma tasa. El crédito B tiene la cuota mensual más baja. ¿Cuál es la desventaja oculta?",
+  "quest.mastery.2.a": "Pagas mucho más en intereses totales.",
+  "quest.mastery.2.b": "Tu puntaje de crédito baja 100 puntos.",
+  "quest.mastery.2.c": "No puedes pagar el crédito antes de tiempo.",
+  "quest.mastery.2.d":
+    "El concesionario se queda con el carro hasta el último pago.",
+  "quest.mastery.2.explanation":
+    "Un plazo más largo baja la cuota mensual, pero tienes el dinero prestado el doble de tiempo. Eso significa muchos más intereses durante la vida del crédito.",
+  "quest.mastery.3.question":
+    "Tienes una sola tarjeta de crédito con un cupo de USD 1.000 y debes USD 850. Nunca has dejado de pagar, pero tu puntaje de crédito cae mucho. ¿Qué factor lo causó?",
+  "quest.mastery.3.a": "Antigüedad del historial crediticio",
+  "quest.mastery.3.b": "Variedad de créditos",
+  "quest.mastery.3.c": "Porcentaje de utilización del crédito",
+  "quest.mastery.3.d": "Consultas rigurosas al historial",
+  "quest.mastery.3.explanation":
+    "Usar el 85% de tu cupo le dice a los prestamistas que puedes estar muy apretado. Mantener la utilización por debajo del 30%, e idealmente del 10%, ayuda a proteger tu puntaje.",
+  "quest.mastery.4.question":
+    "Tienes tres deudas: tarjeta A (USD 500 al 15% anual), tarjeta B (USD 2.000 al 26% anual) y crédito C (USD 4.000 al 8% anual). Puedes aportar USD 200 más al mes. Para perder lo menos posible en intereses, ¿dónde debe ir ese dinero extra?",
+  "quest.mastery.4.a": "Repartirlo en partes iguales entre las tres deudas.",
+  "quest.mastery.4.b":
+    "A la tarjeta A, para saldar primero el saldo más pequeño.",
+  "quest.mastery.4.c": "A la tarjeta B, la de mayor tasa.",
+  "quest.mastery.4.d": "Al crédito C, el de mayor saldo.",
+  "quest.mastery.4.explanation":
+    "Este es el método de avalancha de deudas. Pagas el mínimo en todas y pones todo el dinero extra en la de mayor tasa. Es lo que más intereses ahorra en total.",
+  "quest.mastery.5.question":
+    "Tu carro se daña y la reparación cuesta USD 400. No tienes ahorros. Un local te ofrece un préstamo de nómina a 14 días con una comisión fija de USD 60. ¿Por qué es una opción de alto riesgo?",
+  "quest.mastery.5.a": "Estos préstamos no se pueden pagar antes de tiempo.",
+  "quest.mastery.5.b": "La tasa efectiva anual es extremadamente alta.",
+  "quest.mastery.5.c": "El prestamista se queda con tu carro.",
+  "quest.mastery.5.d": "Bloquea tu cuenta bancaria para siempre.",
+  "quest.mastery.5.explanation":
+    "Una comisión de USD 60 sobre USD 400 durante 14 días equivale a una tasa anual de casi 400%. Muchas personas terminan pidiendo prestado una y otra vez para cubrirla.",
+  "quest.mastery.6.question":
+    "Un amigo te pide que seas codeudor de su préstamo personal de USD 10.000 porque su puntaje de crédito es muy bajo. Si deja de pagar, ¿qué te pasa a ti?",
+  "quest.mastery.6.a": "Pagas solo la mitad del saldo pendiente.",
+  "quest.mastery.6.b": "Nada. Solo eres una referencia personal.",
+  "quest.mastery.6.c":
+    "Debes el saldo completo y tu puntaje de crédito se afecta.",
+  "quest.mastery.6.d": "El prestamista cancela el préstamo después de 90 días.",
+  "quest.mastery.6.explanation":
+    "El codeudor es responsable legalmente del 100% de la deuda si el deudor principal no paga. Los pagos atrasados también aparecen en tu reporte de crédito.",
+  "quest.mastery.7.question":
+    "Normalmente pagas tu tarjeta completa cada mes y no pagas intereses. Este mes tu saldo del extracto es USD 500. Pagas USD 450 antes del vencimiento y quedan USD 50 sin pagar. ¿Qué pasa con las compras que hagas al día siguiente?",
+  "quest.mastery.7.a": "Siguen sin intereses durante 30 días.",
+  "quest.mastery.7.b": "Empiezan a generar intereses de inmediato.",
+  "quest.mastery.7.c": "Se rechazan hasta que pagues los USD 50.",
+  "quest.mastery.7.d": "Ganan el doble de devolución en efectivo.",
+  "quest.mastery.7.explanation":
+    "Dejar incluso un saldo pequeño después del vencimiento suele terminar tu periodo de gracia sin intereses. Las compras nuevas generan intereses diarios desde ese momento.",
+  "quest.mastery.8.question":
+    "Ganas USD 3.000 al mes antes de impuestos y quieres calificar para una hipoteca. Pagas USD 450 por un crédito de carro, USD 300 por créditos estudiantiles y USD 150 en pagos mínimos de tarjetas. ¿Cuál es tu relación deuda-ingreso (DTI) antes de la hipoteca?",
+  "quest.mastery.8.a": "15%",
+  "quest.mastery.8.b": "25%",
+  "quest.mastery.8.c": "30%",
+  "quest.mastery.8.d": "45%",
+  "quest.mastery.8.explanation":
+    "Tu deuda mensual es USD 450 + USD 300 + USD 150 = USD 900. Al dividir USD 900 entre USD 3.000 obtienes 0,30, es decir 30%. Los prestamistas revisan el DTI para ver si puedes pagar un crédito nuevo.",
+  "quest.mastery.9.question":
+    "Estás eligiendo entre un crédito a tasa fija del 7% y uno a tasa variable que empieza en 6%, ambos a 10 años. ¿Cuándo es más riesgoso el crédito de tasa variable?",
+  "quest.mastery.9.a": "Cuando las tasas de interés del mercado suben mucho.",
+  "quest.mastery.9.b":
+    "Cuando las tasas de interés del mercado se mantienen iguales.",
+  "quest.mastery.9.c": "Cuando las tasas de interés del mercado bajan.",
+  "quest.mastery.9.d": "Cuando haces abonos extra al capital.",
+  "quest.mastery.9.explanation":
+    "Una tasa variable puede subir con el tiempo. Tu cuota mensual y tus intereses totales pueden aumentar cuando menos lo esperas.",
+  "quest.mastery.10.question":
+    "Acabas de recibir una bonificación de USD 1.000. No tienes ahorros de emergencia y debes USD 1.000 en una tarjeta de crédito al 22% anual. ¿Qué opción te protege mejor de futuras emergencias y mantiene la deuda bajo control?",
+  "quest.mastery.10.a": "Gastarla en mejoras y seguir pagando el mínimo.",
+  "quest.mastery.10.b": "Ponerla toda en una sola acción de alto riesgo.",
+  "quest.mastery.10.c":
+    "Dividirla entre un fondo de emergencia inicial y la deuda.",
+  "quest.mastery.10.d": "Cerrar la tarjeta sin pagar el saldo.",
+  "quest.mastery.10.explanation":
+    "Un pequeño colchón de efectivo evita que vuelvas directo a una deuda de interés alto con el próximo gasto inesperado, y aun así reduces tu saldo.",
 } as const;

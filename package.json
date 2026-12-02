@@ -20,7 +20,9 @@
     "serve:test": "vite build && uv run python tests/e2e/server.py",
     "dev:api": "uv run uvicorn api.main:app --reload --port 8765",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "reset": "node scripts/reset.mjs"
+    "reset": "node scripts/reset.mjs",
+    "seed": "uv run python -m scripts.seed",
+    "empty": "uv run python -m scripts.empty"
   },
   "dependencies": {
     "react": "^19.2.0",

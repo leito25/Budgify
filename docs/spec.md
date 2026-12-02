@@ -8,15 +8,15 @@ Individuals and small businesses often cannot see the true cost of loans, credit
 
 Budgify is a responsive web application for managing and learning about debt and cash flow. People sign in with an email and password. It supports COP and USD in separate Personal and Small Business workspaces. Personal is local to the browser. Small Business is shared by a small team through a backend. Each workspace has its own selected display currency, independent of workspace type. Calculated amounts are estimates, not lender terms or financial advice.
 
-Sign-in, the shared workspace, search, the user menu and hosting are described in [specs/sign-in-and-sharing.md](./specs/sign-in-and-sharing.md).
+Sign-in, the shared workspace, search, the user menu and hosting are described in [specs/sign-in-and-sharing.md](./specs/sign-in-and-sharing.md). The Money Mastery challenges, their progress bar and the Dashboard score widget are described in [specs/financial-quest.md](./specs/financial-quest.md).
 
 The application has five main areas:
 
-- **Dashboard:** summarizes active debt, principal and interest, monthly net balance, upcoming and overdue payments, and loan-based tips. It includes a principal-versus-interest chart, a monthly payment timeline, loan status overview, and upcoming-payment summary.
+- **Dashboard:** summarizes active debt, principal and interest, monthly net balance, upcoming and overdue payments, and loan-based tips. It includes a principal-versus-interest chart, a monthly payment timeline, loan status overview, and upcoming-payment summary. It also shows a score widget ("X/10" challenges finished) with a button that opens the Financial Quest challenges.
 - **Loans & Installments:** a searchable, sortable ledger for active and paid-off obligations, including bank loans, microloans, and installment purchases. Users can add, edit, or delete loans, review their schedules, and use the Rate Helper and static reference-rate presets.
 - **Income & Balance:** a searchable, sortable income ledger. Recurring income contributes to monthly cash flow and debt-to-income; one-time income appears separately in the balance snapshot.
 - **Payment Calendar:** shows scheduled payments and their upcoming, grace-period, overdue, or paid state. Users can settle an installment in full and see the resulting schedule and balances update.
-- **Financial Quest:** a guided resource-management game with Personal and Small Business scenarios, simulated decisions and challenges, progress, and a net-worth/emergency-buffer score.
+- **Financial Quest:** a guided resource-management game with Personal and Small Business scenarios, simulated decisions and challenges, progress, and a net-worth/emergency-buffer score. It also holds the 10 Money Mastery challenges on credit and loans, from easy to hard, with a "Crisis" to "Success" progress bar. Wrong answers cost nothing, and after two wrong attempts the answer and a short explanation are shown. See [specs/financial-quest.md](./specs/financial-quest.md).
 
 A search box in the top bar finds loans and income entries. Tables support search, sortable columns, create/edit/delete actions, and confirmation before deletion. In Small Business, each loan, income entry and payment shows who added it. The application provides English and Spanish UI text, keeps user-entered text as entered, and supports responsive desktop and mobile layouts.
 
@@ -41,10 +41,11 @@ A search box in the top bar finds loans and income entries. Tables support searc
 ## Data, privacy, and operation
 
 - Small Business data (loans, income entries, payments) is stored in Postgres on Supabase and reached only through the app's API, which checks the sign-in on every request. Failed saves are reported rather than silently treated as saved. Supabase starts with the Small Business sample data; nothing is moved from a browser's local storage.
-- Personal data and each workspace's display currency, language, theme and Financial Quest progress stay in the browser: IndexedDB is preferred, with localStorage and memory-only fallbacks. The active storage mode is shown, and failed writes are reported rather than silently treated as durable.
-- Signing out ends the session and preserves the Personal data in the browser. Reset requires confirmation, clears the local Personal data and local settings, and restores Personal sample records. It does not touch shared Small Business data.
+- Personal data and each workspace's display currency, language, theme and Financial Quest scenario progress stay in the browser: IndexedDB is preferred, with localStorage and memory-only fallbacks. The active storage mode is shown, and failed writes are reported rather than silently treated as durable.
+- The one exception is the Money Mastery challenge progress. It belongs to the signed-in person, not to a workspace, and is stored in the database for Personal and Small Business alike. It is not shared between people. The backend checks every answer and step. It needs an internet connection and failed saves are reported. Existing users start at 0 challenges finished. See [specs/financial-quest.md](./specs/financial-quest.md).
+- Signing out ends the session and preserves the Personal data in the browser. Reset requires confirmation, clears the local Personal data and local settings, and restores Personal sample records. It does not touch shared Small Business data or the challenge progress stored in the database.
 - Local storage is not synced or recoverable across devices. Anyone using the same browser profile may access the Personal data, whoever is signed in; clearing browser/app data, private browsing, or memory-only storage can cause data loss.
-- Signing in and using Small Business need an internet connection. The Personal workspace keeps working in an already-open page without one.
+- Signing in, using Small Business and answering the Money Mastery challenges need an internet connection. The rest of the Personal workspace keeps working in an already-open page without one.
 - The app bundles its fonts, translations, and reference rates. It fetches current exchange rates from a live exchange-rate API when the app is used and saves them locally; rates are not polled continuously. When offline, it uses the last saved rate. If no rate has been saved, it explains that conversion is unavailable until a rate can be fetched. An already-open page can work offline, but there is no service worker, so an offline first visit or reload is not guaranteed.
 - The selected display currency is saved separately for each workspace and restored after reloading the app.
 - Sample workspaces include loans and installment purchases, income, upcoming payments, and an overdue example.
@@ -65,4 +66,4 @@ A search box in the top bar finds loans and income entries. Tables support searc
 
 ## Out of scope
 
-Budgify does not provide roles or permissions, sign-up, password reset, Google or magic-link sign-in, live updates between people, moving local browser data to the server, bank connections, live interest rates, historical or per-transaction exchange rates, real payment processing or memberships, partial payments, manual loan-status editing, AI chat, or external notifications. Exchange rates are not updated continuously. Native Electron and Capacitor applications are not shipped.
+Budgify does not provide more than the 10 Money Mastery challenges, leaderboards or sharing of progress between people, roles or permissions, sign-up, password reset, Google or magic-link sign-in, live updates between people, moving local browser data to the server, bank connections, live interest rates, historical or per-transaction exchange rates, real payment processing or memberships, partial payments, manual loan-status editing, AI chat, or external notifications. Exchange rates are not updated continuously. Native Electron and Capacitor applications are not shipped.

@@ -1,5 +1,6 @@
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
     Float,
     ForeignKey,
@@ -80,4 +81,17 @@ income = Table(
     Column("date_received", String, nullable=False),
     Column("frequency", String, nullable=False),
     *_audit_columns(),
+)
+
+# One row per person and challenge. The score is counted from finished rows.
+challenge_progress = Table(
+    "challenge_progress",
+    metadata,
+    Column("person_id", String, ForeignKey("people.id"), primary_key=True),
+    Column("challenge_number", Integer, primary_key=True),
+    Column("wrong_attempts", Integer, nullable=False, default=0),
+    Column("finished", Boolean, nullable=False, default=False),
+    Column("revealed", Boolean, nullable=False, default=False),
+    Column("finished_at", String),
+    Column("is_sample", Boolean, nullable=False, default=False),
 )
