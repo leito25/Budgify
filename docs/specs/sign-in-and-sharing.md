@@ -19,6 +19,9 @@ This area covers how people sign in, how the Small Business workspace is shared,
 - Changes by one person show for the others the next time the page loads or the data is refreshed. There is no live update. If two people edit the same record, the last save wins.
 - Supabase starts with the Small Business sample data. The data in a browser's local storage is not moved to Supabase.
 
+- The business settings are one shared record for the whole team, described in [small-business-settings.md](./small-business-settings.md).
+- The backend records each person the first time they use the API, so the settings page can list the people attached to the business.
+
 ## Who added it
 
 - Each loan, income entry and payment records who added it and who last changed it, and when.
@@ -39,6 +42,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
 - The top bar shows the person's initials in a Sea Green circle with Midnight text. Initials come from their name, or from their email when they have no name.
 - Selecting it opens a menu panel with rounded corners and no outline, in the current theme's surface colors. It holds:
   - **Theme:** Light, Dark or System. System follows the device's setting and changes with it while the app is open.
+  - **Settings:** opens the Small Business settings page. Shown only while the Small Business workspace is active. See [small-business-settings.md](./small-business-settings.md).
   - **Sign out.**
 - The theme choice is remembered in the browser, across reloads and sign-ins. Light is the default.
 - The menu is keyboard-operable: it opens with Enter or Space, closes with Escape, and returns focus to the initials.

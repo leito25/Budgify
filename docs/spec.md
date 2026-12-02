@@ -8,7 +8,7 @@ Individuals and small businesses often cannot see the true cost of loans, credit
 
 Budgify is a responsive web application for managing and learning about debt and cash flow. People sign in with an email and password. It supports COP and USD in separate Personal and Small Business workspaces. Personal is local to the browser. Small Business is shared by a small team through a backend. Each workspace has its own selected display currency, independent of workspace type. Calculated amounts are estimates, not lender terms or financial advice.
 
-Sign-in, the shared workspace, search, the user menu and hosting are described in [specs/sign-in-and-sharing.md](./specs/sign-in-and-sharing.md).
+Sign-in, the shared workspace, search, the user menu and hosting are described in [specs/sign-in-and-sharing.md](./specs/sign-in-and-sharing.md). The Small Business settings page is described in [specs/small-business-settings.md](./specs/small-business-settings.md).
 
 The application has five main areas:
 
@@ -18,7 +18,7 @@ The application has five main areas:
 - **Payment Calendar:** shows scheduled payments and their upcoming, grace-period, overdue, or paid state. Users can settle an installment in full and see the resulting schedule and balances update.
 - **Financial Quest:** a guided resource-management game with Personal and Small Business scenarios, simulated decisions and challenges, progress, and a net-worth/emergency-buffer score.
 
-A search box in the top bar finds loans and income entries. Tables support search, sortable columns, create/edit/delete actions, and confirmation before deletion. In Small Business, each loan, income entry and payment shows who added it. The application provides English and Spanish UI text, keeps user-entered text as entered, and supports responsive desktop and mobile layouts.
+In Small Business, a Settings page, opened from the user menu, holds the business's name, contact details, tax rate and label, payment terms, and quote and invoice number prefixes, and shows who last changed them and when. A search box in the top bar finds loans and income entries. Tables support search, sortable columns, create/edit/delete actions, and confirmation before deletion. In Small Business, each loan, income entry and payment shows who added it. The application provides English and Spanish UI text, keeps user-entered text as entered, and supports responsive desktop and mobile layouts.
 
 ## Accounts and workspaces
 
@@ -40,7 +40,7 @@ A search box in the top bar finds loans and income entries. Tables support searc
 
 ## Data, privacy, and operation
 
-- Small Business data (loans, income entries, payments) is stored in Postgres on Supabase and reached only through the app's API, which checks the sign-in on every request. Failed saves are reported rather than silently treated as saved. Supabase starts with the Small Business sample data; nothing is moved from a browser's local storage.
+- Small Business data (loans, income entries, payments, and the business settings with their change record) is stored in Postgres on Supabase and reached only through the app's API, which checks the sign-in on every request. Failed saves are reported rather than silently treated as saved. Supabase starts with the Small Business sample data, but an existing database gets no sample company details; nothing is moved from a browser's local storage.
 - Personal data and each workspace's display currency, language, theme and Financial Quest progress stay in the browser: IndexedDB is preferred, with localStorage and memory-only fallbacks. The active storage mode is shown, and failed writes are reported rather than silently treated as durable.
 - Signing out ends the session and preserves the Personal data in the browser. Reset requires confirmation, clears the local Personal data and local settings, and restores Personal sample records. It does not touch shared Small Business data.
 - Local storage is not synced or recoverable across devices. Anyone using the same browser profile may access the Personal data, whoever is signed in; clearing browser/app data, private browsing, or memory-only storage can cause data loss.
@@ -54,7 +54,7 @@ A search box in the top bar finds loans and income entries. Tables support searc
 
 - The UI follows Budgify's light and dark visual identity and uses locally bundled Instrument Sans, Instrument Serif, and JetBrains Mono fonts. Light mode is the default and keeps its current appearance. The theme is chosen in the user menu under the person's initials: Light, Dark or System. System follows the device's setting. The choice is remembered across reloads.
 - Theme colors are centralized in shared tokens. Light mode uses a `#F0F4F5` page background, white panels, and Midnight ink (`#073B4C`). Dark mode uses a `#04232E` page background, black panels, and Sea Mist ink (`#CDD8DB`), with contrast-appropriate brand accents. Normal text meets a 4.5:1 contrast ratio; large text and UI components meet 3:1. Charts, dialogs, and messages follow the selected mode.
-- Navigation covers the five product areas, with workspace-mode and language controls. The top bar also holds the search box and the user menu (theme and sign out). Core controls support keyboard use; statuses are not communicated by color alone. The existing responsive layouts, including the phone layout, work in both modes without a phone-specific redesign.
+- Navigation covers the five product areas, with workspace-mode and language controls. The top bar also holds the search box and the user menu (theme, Settings in Small Business, and sign out). Core controls support keyboard use; statuses are not communicated by color alone. The existing responsive layouts, including the phone layout, work in both modes without a phone-specific redesign.
 - The web app is built with React, TypeScript, and Vite. Financial and game rules are deterministic domain logic, separate from the UI; translations and local persistence are handled in dedicated layers. The backend is FastAPI with SQLAlchemy Core, with Postgres on Supabase in production and SQLite in tests. See [TechStack.md](./TechStack.md) for stack details.
 - The shipped product is one web service on Render's free plan: FastAPI serves the built frontend and the API, and migrations run at startup. The static GitHub Pages build is no longer the product, because sign-in and Small Business need the API. Electron and Capacitor wrapping instructions are documented, but working desktop or native wrapper configurations are not included, and a wrapped app would still need the hosted service.
 
@@ -65,4 +65,4 @@ A search box in the top bar finds loans and income entries. Tables support searc
 
 ## Out of scope
 
-Budgify does not provide roles or permissions, sign-up, password reset, Google or magic-link sign-in, live updates between people, moving local browser data to the server, bank connections, live interest rates, historical or per-transaction exchange rates, real payment processing or memberships, partial payments, manual loan-status editing, AI chat, or external notifications. Exchange rates are not updated continuously. Native Electron and Capacitor applications are not shipped.
+Budgify does not provide roles or permissions, sign-up, password reset, Google or magic-link sign-in, live updates between people, a screen for browsing the settings change record, adding or removing people in the app, moving local browser data to the server, bank connections, live interest rates, historical or per-transaction exchange rates, real payment processing or memberships, partial payments, manual loan-status editing, AI chat, or external notifications. Exchange rates are not updated continuously. Native Electron and Capacitor applications are not shipped.
