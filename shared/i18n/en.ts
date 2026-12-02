@@ -191,4 +191,125 @@ export const en = {
   "common.actions": "Actions",
   "common.records": "records",
   "common.loans": "loans",
+  "quest.mastery.title": "Money Mastery",
+  "quest.mastery.intro":
+    "Ten challenges on credit and loans, from easy to hard. Your progress is saved to your account.",
+  "quest.mastery.crisis": "Crisis",
+  "quest.mastery.success": "Success",
+  "quest.mastery.count": "{count}/10",
+  "quest.mastery.barLabel":
+    "Money Mastery progress, {count} of 10 challenges finished",
+  "quest.mastery.cta.start": "Start the challenges",
+  "quest.mastery.cta.continue": "Continue the challenges",
+  "quest.mastery.cta.review": "Review the challenges",
+  "quest.mastery.widgetTitle": "Money Mastery score",
+  "quest.mastery.challengeOf": "Challenge {number} of {total}",
+  "quest.mastery.navLabel": "Challenges",
+  "quest.mastery.navFinished": "Challenge {number}, finished",
+  "quest.mastery.navCurrent": "Challenge {number}, next to play",
+  "quest.mastery.navLocked": "Challenge {number}, locked",
+  "quest.mastery.optionLabel": "Option {letter}",
+  "quest.mastery.firstTry": "Choose one option. A wrong answer costs nothing.",
+  "quest.mastery.wrong": "Not correct. Try once more.",
+  "quest.mastery.correct": "Correct.",
+  "quest.mastery.revealed":
+    "Not correct again. The right answer is marked below.",
+  "quest.mastery.correctMark": "Correct answer",
+  "quest.mastery.explanation": "Why",
+  "quest.mastery.next": "Next challenge",
+  "quest.mastery.allDone":
+    "All 10 challenges are finished. You can read any of them again.",
+  "quest.mastery.reviewNote":
+    "Finished. This challenge no longer changes your score.",
+  "quest.mastery.saving": "Saving your answer",
+  "quest.mastery.loading": "Loading your progress",
+  "quest.mastery.loadError": "Could not load your progress.",
+  "quest.mastery.unreachable":
+    "Could not reach the server. Your answer was not saved.",
+  "quest.mastery.saveError":
+    "Your answer could not be saved. Your progress is unchanged.",
+  "quest.mastery.retry": "Try again",
+  "quest.mastery.1.question":
+    "You have a USD 2,000 balance on a credit card with a 24% APR and a USD 60 minimum monthly payment. If you stop using the card and only pay the minimum each month, what is the main consequence?",
+  "quest.mastery.1.a": "The card is closed automatically after 12 months.",
+  "quest.mastery.1.b":
+    "Total interest becomes a large share of what you repay.",
+  "quest.mastery.1.c": "The APR drops to 0% after six on-time payments.",
+  "quest.mastery.1.d": "The remaining balance is forgiven after 3 years.",
+  "quest.mastery.1.explanation":
+    "Paying only the minimum stretches repayment over many years. Interest compounds on the balance that is left, so the real cost of what you bought grows a lot.",
+  "quest.mastery.2.question":
+    "You need a USD 15,000 car loan. Loan A runs 36 months at 6% APR and Loan B runs 72 months at 6% APR. Loan B has the lower monthly payment. What is the hidden trade-off?",
+  "quest.mastery.2.a": "You pay much more total interest.",
+  "quest.mastery.2.b": "Your credit score drops by 100 points.",
+  "quest.mastery.2.c": "You cannot pay the loan off early.",
+  "quest.mastery.2.d": "The dealer keeps the car until the final payment.",
+  "quest.mastery.2.explanation":
+    "A longer term lowers the monthly payment, but you borrow the money for twice as long. That means much more interest over the life of the loan.",
+  "quest.mastery.3.question":
+    "You have one credit card with a USD 1,000 limit and you owe USD 850. You have never missed a payment, yet your credit score drops sharply. Which factor caused it?",
+  "quest.mastery.3.a": "Length of credit history",
+  "quest.mastery.3.b": "Credit mix",
+  "quest.mastery.3.c": "Credit utilization ratio",
+  "quest.mastery.3.d": "Hard credit inquiries",
+  "quest.mastery.3.explanation":
+    "Using 85% of your available credit tells lenders you may be stretched. Keeping utilization under 30%, and ideally under 10%, helps protect your score.",
+  "quest.mastery.4.question":
+    "You have three debts: Card A (USD 500 at 15% APR), Card B (USD 2,000 at 26% APR) and Loan C (USD 4,000 at 8% APR). You can add USD 200 a month. To lose the least money to interest, where should the extra USD 200 go?",
+  "quest.mastery.4.a": "Split it evenly across all three debts.",
+  "quest.mastery.4.b": "Card A, to clear the smallest balance first.",
+  "quest.mastery.4.c": "Card B, the highest APR.",
+  "quest.mastery.4.d": "Loan C, the largest balance.",
+  "quest.mastery.4.explanation":
+    "This is the debt avalanche method. Pay the minimum on every debt and put all the extra money on the highest rate. It saves the most interest overall.",
+  "quest.mastery.5.question":
+    "Your car breaks down and the repair costs USD 400. You have no savings. A local shop offers a 14-day payday loan with a flat fee of USD 60. Why is this a high-risk choice?",
+  "quest.mastery.5.a": "Payday loans cannot be repaid early.",
+  "quest.mastery.5.b": "The effective annual interest rate is extremely high.",
+  "quest.mastery.5.c": "The lender takes ownership of your car.",
+  "quest.mastery.5.d": "It permanently locks your bank account.",
+  "quest.mastery.5.explanation":
+    "A USD 60 fee on USD 400 for 14 days works out to an annual rate of nearly 400%. Many borrowers end up borrowing again and again to cover it.",
+  "quest.mastery.6.question":
+    "A friend asks you to co-sign their USD 10,000 personal loan because their credit score is too low. If they stop making payments, what happens to you?",
+  "quest.mastery.6.a": "You pay only half of the remaining balance.",
+  "quest.mastery.6.b": "Nothing. You are only a character reference.",
+  "quest.mastery.6.c":
+    "You owe the full balance and your credit score suffers.",
+  "quest.mastery.6.d": "The lender cancels the loan after 90 days.",
+  "quest.mastery.6.explanation":
+    "A co-signer is 100% legally responsible if the main borrower defaults. Missed payments also appear on your credit report.",
+  "quest.mastery.7.question":
+    "You normally pay your card in full each month and pay no interest. This month your statement balance is USD 500. You pay USD 450 by the due date and leave USD 50 unpaid. What happens to purchases you make the next day?",
+  "quest.mastery.7.a": "They stay interest-free for 30 days.",
+  "quest.mastery.7.b": "They start accruing interest immediately.",
+  "quest.mastery.7.c": "They are declined until the USD 50 is paid.",
+  "quest.mastery.7.d": "They earn double cashback.",
+  "quest.mastery.7.explanation":
+    "Carrying even a small balance past the due date usually ends your interest-free grace period. New purchases then collect daily interest right away.",
+  "quest.mastery.8.question":
+    "You earn USD 3,000 a month before tax and want to qualify for a mortgage. You pay USD 450 for a car loan, USD 300 for student loans and USD 150 in minimum card payments. What is your debt-to-income (DTI) ratio before the mortgage?",
+  "quest.mastery.8.a": "15%",
+  "quest.mastery.8.b": "25%",
+  "quest.mastery.8.c": "30%",
+  "quest.mastery.8.d": "45%",
+  "quest.mastery.8.explanation":
+    "Your monthly debt is USD 450 + USD 300 + USD 150 = USD 900. Divide USD 900 by USD 3,000 and you get 0.30, or 30%. Lenders check DTI to see whether you can afford a new loan.",
+  "quest.mastery.9.question":
+    "You are choosing between a fixed-rate loan at 7% and a variable-rate loan that starts at 6%, both for 10 years. When does the variable-rate loan become the riskier choice?",
+  "quest.mastery.9.a": "When market interest rates rise sharply.",
+  "quest.mastery.9.b": "When market interest rates stay flat.",
+  "quest.mastery.9.c": "When market interest rates fall.",
+  "quest.mastery.9.d": "When you make extra payments on the principal.",
+  "quest.mastery.9.explanation":
+    "A variable rate can move up over time. Your monthly payment and your total interest can then jump when you least expect it.",
+  "quest.mastery.10.question":
+    "You just received a USD 1,000 bonus. You have no emergency savings and USD 1,000 of credit card debt at 22% APR. Which choice best protects you from future emergencies while keeping debt under control?",
+  "quest.mastery.10.a": "Spend it on upgrades and keep paying the minimum.",
+  "quest.mastery.10.b": "Put all of it into one high-risk stock.",
+  "quest.mastery.10.c":
+    "Split it between a starter emergency fund and the debt.",
+  "quest.mastery.10.d": "Close the card without paying the balance.",
+  "quest.mastery.10.explanation":
+    "A small cash buffer keeps you from going straight back into high-interest debt at the next surprise expense, and you still reduce your balance.",
 } as const;
