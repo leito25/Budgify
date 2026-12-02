@@ -186,7 +186,14 @@ function SettingsForm({
     try {
       const stored = await onSave(draft);
       if (stored) {
-        setDraft(asValues(stored));
+        // Keep anything typed while the save was pending; only adopt the stored values
+        // when the form still holds exactly what was submitted.
+        const submitted = draft;
+        setDraft((current) =>
+          PROFILE_FIELDS.every((name) => current[name] === submitted[name])
+            ? asValues(stored)
+            : current,
+        );
         setOutcome("saved");
       }
     } catch (error) {

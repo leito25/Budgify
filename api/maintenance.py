@@ -1,11 +1,12 @@
 """Restore or clear the sample data in the database named by DATABASE_URL.
 
-    uv run python -m api.maintenance seed [--email address]
+    uv run python -m api.maintenance seed [--email address [--force]]
     uv run python -m api.maintenance empty
 
 `seed` puts the sample settings and history back for the sample person, and the
 Small Business sample records if none remain. With --email, the sample settings
-go to that account instead, which must have signed in before. `empty` deletes
+go to that account instead, which must have signed in before. An account that
+already has settings is left alone unless --force replaces them. `empty` deletes
 loans, payments and income only: settings and their history are never touched.
 """
 
@@ -27,7 +28,7 @@ from api.sample_data import (
 )
 from api.shared.db import create_db_engine, transaction
 from api.shared.settings import Settings
-from api.shared.tables import income, loans, payments, people
+from api.shared.tables import income, loans, payments, people, profiles
 
 
 class UnknownAccountError(Exception):
@@ -46,10 +47,35 @@ def _person_id_for(engine: Engine, email: str) -> str:
     return found
 
 
-def seed(engine: Engine, today: date, now: str, email: str | None = None) -> None:
+class ProfileExistsError(Exception):
+    pass
+
+
+def _has_profile(engine: Engine, person_id: str) -> bool:
+    with transaction(engine) as connection:
+        return (
+            connection.execute(
+                select(profiles.c.person_id).where(profiles.c.person_id == person_id)
+            ).first()
+            is not None
+        )
+
+
+def seed(
+    engine: Engine,
+    today: date,
+    now: str,
+    email: str | None = None,
+    force: bool = False,
+) -> None:
     migrate(engine)
-    restore_sample_records(engine, today, now)
     person_id = _person_id_for(engine, email) if email else SAMPLE_PERSON_ID
+    if email and not force and _has_profile(engine, person_id):
+        raise ProfileExistsError(
+            f"{email} already has settings and history. "
+            "Run again with --force to replace them."
+        )
+    restore_sample_records(engine, today, now)
     restore_sample_profile(engine, person_id)
 
 
@@ -64,7 +90,9 @@ def empty(engine: Engine) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="api.maintenance")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("seed").add_argument("--email")
+    seed_command = commands.add_parser("seed")
+    seed_command.add_argument("--email")
+    seed_command.add_argument("--force", action="store_true")
     commands.add_parser("empty")
     arguments = parser.parse_args(argv)
 
@@ -72,10 +100,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     engine = create_db_engine(Settings.from_environment(os.environ).database_url)
     try:
         if arguments.command == "seed":
-            seed(engine, date.today(), utc_now().isoformat(), arguments.email)
+            seed(
+                engine,
+                date.today(),
+                utc_now().isoformat(),
+                arguments.email,
+                arguments.force,
+            )
         else:
             empty(engine)
-    except UnknownAccountError as error:
+    except (UnknownAccountError, ProfileExistsError) as error:
         print(error, file=sys.stderr)
         return 1
     print(f"Done: {arguments.command}.")

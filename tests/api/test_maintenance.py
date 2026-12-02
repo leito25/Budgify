@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from sqlalchemy import Engine, select
 
-from api.maintenance import UnknownAccountError, empty, seed
+from api.maintenance import ProfileExistsError, UnknownAccountError, empty, seed
 from api.migrations import migrate
 from api.sample_data import SAMPLE_PERSON_ID, SAMPLE_PROFILE, ensure_sample_data
 from api.shared.tables import (
@@ -111,3 +111,24 @@ def test_seed_with_an_email_gives_that_account_the_sample_settings(seeded: Engin
 def test_seed_with_an_unknown_email_changes_nothing(seeded: Engine):
     with pytest.raises(UnknownAccountError):
         seed(seeded, TODAY, NOW, email="nobody@budgify.ng")
+
+
+def test_seed_with_an_email_will_not_replace_existing_settings(seeded: Engine):
+    with seeded.begin() as connection:
+        connection.execute(
+            people.insert().values(
+                id="real-person", email="real@budgify.ng", name=None, updated_at=NOW
+            )
+        )
+    seed(seeded, TODAY, NOW, email="real@budgify.ng")
+    with seeded.begin() as connection:
+        connection.execute(
+            profiles.update()
+            .where(profiles.c.person_id == "real-person")
+            .values(name="Mine")
+        )
+    with pytest.raises(ProfileExistsError):
+        seed(seeded, TODAY, NOW, email="real@budgify.ng")
+    assert sample_name(seeded, "real-person") == "Mine"
+    seed(seeded, TODAY, NOW, email="real@budgify.ng", force=True)
+    assert sample_name(seeded, "real-person") == SAMPLE_PROFILE["name"]
