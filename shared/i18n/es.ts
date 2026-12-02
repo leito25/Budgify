@@ -190,4 +190,47 @@ export const es = {
   "common.actions": "Acciones",
   "common.records": "registros",
   "common.loans": "préstamos",
+  "menu.settings": "Configuración",
+  "notice.addName": "Agrega tu nombre en Configuración",
+  "settings.title": "Configuración",
+  "settings.intro": "Tus propios datos. Solo tú puedes verlos.",
+  "settings.name": "Nombre",
+  "settings.address": "Dirección",
+  "settings.email": "Correo electrónico",
+  "settings.phone": "Teléfono",
+  "settings.save": "Guardar",
+  "settings.saving": "Guardando…",
+  "settings.saved": "Configuración guardada.",
+  "settings.saveError":
+    "No se pudo guardar la configuración. Lo que escribiste sigue aquí.",
+  "settings.loading": "Cargando tu configuración…",
+  "settings.loadError": "No se pudo cargar tu configuración.",
+  "settings.retry": "Intentar de nuevo",
+  "settings.lastUpdated": "Última actualización",
+  "settings.notSavedYet": "Aún sin guardar",
+  "settings.history": "Historial",
+  "settings.historyEmpty": "Aún no hay cambios.",
+  "settings.historyError": "No se pudo cargar el historial.",
+  "settings.showMore": "Mostrar más",
+  "settings.blank": "vacío",
+  "settings.from": "de",
+  "settings.to": "a",
+  "settings.error.name.required": "El nombre es obligatorio.",
+  "settings.error.name.tooLong":
+    "El nombre puede tener como máximo {max} caracteres.",
+  "settings.error.address.tooLong":
+    "La dirección puede tener como máximo {max} caracteres.",
+  "settings.error.email.invalid":
+    "El correo debe verse como nombre@ejemplo.com.",
+  "settings.error.email.tooLong":
+    "El correo puede tener como máximo {max} caracteres.",
+  "settings.error.phone.invalid":
+    "El teléfono solo puede tener dígitos, espacios y + - ( ) .",
+  "settings.error.phone.tooLong":
+    "El teléfono puede tener como máximo {max} caracteres.",
+  "settings.error.phone.tooFewDigits":
+    "El teléfono necesita al menos {min} dígitos.",
+  "settings.error.phone.tooManyDigits":
+    "El teléfono puede tener como máximo {max} dígitos.",
+  "settings.error.field.invalid": "Este valor no es válido.",
 } as const;

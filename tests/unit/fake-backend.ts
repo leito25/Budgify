@@ -82,6 +82,16 @@ export class FakeBackend {
       ...audit(SAMPLE_PERSON),
     },
   ];
+  /** The signed-in person's settings. Ana has a name, so only tests about a blank name change it. */
+  profile: Json = {
+    name: ANA.name,
+    address: "",
+    email: "",
+    phone: "",
+    updatedAt: NOW,
+  };
+  history: Json[] = [];
+  failProfileLoad = false;
   failWrites = false;
   requests: string[] = [];
   private counter = 0;
@@ -134,6 +144,7 @@ export class FakeBackend {
         income: this.income,
       });
     if (collection === "search") return json(200, this.search(path));
+    if (collection === "profile") return this.routeProfile(method, id, body);
     if (collection === "loans" && child === "payments") {
       const saved = {
         loanId: id,
@@ -149,6 +160,27 @@ export class FakeBackend {
     if (collection === "income")
       return this.write(this.income, method, id, body);
     return json(404, { detail: "Not found." });
+  }
+
+  private routeProfile(method: string, child: string | undefined, body: Json) {
+    if (this.failProfileLoad && method === "GET")
+      return json(500, { detail: "The database is down." });
+    if (child === "history")
+      return json(200, { entries: this.history, total: this.history.length });
+    if (method === "GET") return json(200, this.profile);
+    const changes: Json = {};
+    for (const field of ["name", "address", "email", "phone"]) {
+      if (this.profile[field] !== body[field])
+        changes[field] = { from: this.profile[field], to: body[field] };
+    }
+    if (Object.keys(changes).length === 0) return json(200, this.profile);
+    this.profile = { ...body, updatedAt: NOW };
+    this.history.unshift({
+      id: this.history.length + 1,
+      changedAt: NOW,
+      changes,
+    });
+    return json(200, this.profile);
   }
 
   private write(

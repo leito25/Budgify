@@ -4,6 +4,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number | null,
+    /** The server's own `detail`, when it sent one that is not a plain message. */
+    readonly detail?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
@@ -20,15 +22,18 @@ export interface ApiClientOptions {
   onSignedOut: (refusedToken?: string) => void;
 }
 
-async function failureMessage(response: Response): Promise<string> {
+async function failure(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const detail =
     typeof body === "object" && body !== null && "detail" in body
       ? (body as { detail: unknown }).detail
       : null;
-  return typeof detail === "string"
-    ? detail
-    : `The server answered ${response.status}.`;
+  if (typeof detail === "string") return new ApiError(detail, response.status);
+  return new ApiError(
+    `The server answered ${response.status}.`,
+    response.status,
+    detail,
+  );
 }
 
 export class ApiClient {
@@ -53,8 +58,7 @@ export class ApiClient {
       this.options.onSignedOut(token);
       throw new ApiError("Sign in required.", 401);
     }
-    if (!response.ok)
-      throw new ApiError(await failureMessage(response), response.status);
+    if (!response.ok) throw await failure(response);
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }

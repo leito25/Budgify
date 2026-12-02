@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 /** Opens the app signed in, with the workspace already chosen. */
-async function signIn(mode: WorkspaceMode = "personal", region: Region = "US") {
+function seedWorkspace(mode: WorkspaceMode, region: Region) {
   const state = createInitialState("2026-11-23", { [mode]: region });
   state.hasChosenWorkspace = true;
   state.activeMode = mode;
@@ -56,6 +56,10 @@ async function signIn(mode: WorkspaceMode = "personal", region: Region = "US") {
     "budgify-state",
     JSON.stringify({ schemaVersion: CURRENT_SCHEMA_VERSION, data: state }),
   );
+}
+
+async function signIn(mode: WorkspaceMode = "personal", region: Region = "US") {
+  seedWorkspace(mode, region);
   render(<App />);
   await screen.findByRole("heading", { name: "Your money, in motion." });
 }
@@ -859,5 +863,129 @@ describe("app workflows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByLabelText("Email");
     expect(screen.getByText("Your session ended. Sign in again.")).toBeTruthy();
+  });
+});
+
+describe("settings in the app", () => {
+  const NOTICE = "Add your name in Settings";
+
+  async function openSettings() {
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Settings" }));
+    await screen.findByRole("heading", { name: "Settings" });
+  }
+
+  it("shows the name notice after a fresh load finds no name", async () => {
+    const backend = stubFetch();
+    backend.profile = { ...backend.profile, name: "", updatedAt: null };
+    await signIn();
+    const link = await screen.findByRole("link", { name: NOTICE });
+    expect(link.getAttribute("href")).toBe("#settings");
+  });
+
+  it("does not show the notice while the profile is still loading", async () => {
+    const backend = stubFetch();
+    backend.profile = { ...backend.profile, name: "" };
+    const read = backend.handle.bind(backend);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((open) => (release = open));
+    backend.handle = async (url, init) => {
+      if (url.startsWith("/api/profile")) await gate;
+      return read(url, init);
+    };
+    await signIn();
+    expect(screen.queryByRole("link", { name: NOTICE })).toBeNull();
+    release();
+    await screen.findByRole("link", { name: NOTICE });
+  });
+
+  it("does not show the notice after a failed load", async () => {
+    const backend = stubFetch();
+    backend.profile = { ...backend.profile, name: "" };
+    backend.failProfileLoad = true;
+    await signIn();
+    await waitFor(() => expect(backend.requests).toContain("GET /api/profile"));
+    expect(screen.queryByRole("link", { name: NOTICE })).toBeNull();
+  });
+
+  it("does not show the notice when a name is saved", async () => {
+    stubFetch();
+    await signIn();
+    await waitFor(() => expect(screen.getByText("AT")).toBeTruthy());
+    expect(screen.queryByRole("link", { name: NOTICE })).toBeNull();
+  });
+
+  it("opens Settings from the menu and goes away after a name is saved", async () => {
+    const backend = stubFetch();
+    backend.profile = { ...backend.profile, name: "", updatedAt: null };
+    await signIn();
+    await screen.findByRole("link", { name: NOTICE });
+    await openSettings();
+    expect(screen.queryByRole("link", { name: NOTICE })).toBeNull();
+    expect(screen.getByText("Not saved yet")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Bea Cruz" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Settings saved.");
+    expect(backend.profile.name).toBe("Bea Cruz");
+    fireEvent.click(screen.getByRole("link", { name: "Dashboard" }));
+    await screen.findByRole("heading", { name: "Your money, in motion." });
+    expect(screen.queryByRole("link", { name: NOTICE })).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "Account menu" })
+        .querySelector("[aria-hidden]")?.textContent,
+    ).toBe("BC");
+  });
+
+  it("renders the Settings page for the #settings address", async () => {
+    stubFetch();
+    seedWorkspace("personal", "US");
+    window.location.hash = "#settings";
+    render(<App />);
+    expect(
+      await screen.findByRole("heading", { name: "Settings" }),
+    ).toBeTruthy();
+    const name = await screen.findByLabelText("Name");
+    expect((name as HTMLInputElement).value).toBe("Ana Test");
+  });
+
+  it("opens Settings in Small Business too", async () => {
+    await signInToBusiness();
+    await openSettings();
+    expect(await screen.findByLabelText("Address")).toBeTruthy();
+  });
+
+  it("shows a refused save in text next to the field", async () => {
+    const backend = stubFetch();
+    await signIn();
+    await openSettings();
+    const write = backend.handle.bind(backend);
+    backend.handle = (url, init) =>
+      init?.method === "PUT" && url.startsWith("/api/profile")
+        ? Promise.resolve(
+            new Response(
+              JSON.stringify({
+                detail: [
+                  {
+                    field: "email",
+                    key: "email.invalid",
+                    message: "Email must look like name@example.com.",
+                  },
+                ],
+              }),
+              { status: 422 },
+            ),
+          )
+        : write(url, init);
+    await screen.findByLabelText("Email");
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "a@b.co" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Email must look like name@example.com.",
+    );
   });
 });

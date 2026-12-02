@@ -3,6 +3,7 @@ from sqlalchemy import (
     Column,
     Float,
     ForeignKey,
+    Index,
     Integer,
     MetaData,
     String,
@@ -80,4 +81,26 @@ income = Table(
     Column("date_received", String, nullable=False),
     Column("frequency", String, nullable=False),
     *_audit_columns(),
+)
+
+profiles = Table(
+    "profiles",
+    metadata,
+    Column("person_id", String, ForeignKey("people.id"), primary_key=True),
+    Column("name", String, nullable=False),
+    Column("address", Text, nullable=False),
+    Column("email", String, nullable=False),
+    Column("phone", String, nullable=False),
+    Column("updated_at", String, nullable=False),
+)
+
+# `changes` is JSON text, {field: {"from": old, "to": new}}, so SQLite and Postgres agree.
+profile_history = Table(
+    "profile_history",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("person_id", String, ForeignKey("people.id"), nullable=False),
+    Column("changed_at", String, nullable=False),
+    Column("changes", Text, nullable=False),
+    Index("ix_profile_history_person_time", "person_id", "changed_at"),
 )

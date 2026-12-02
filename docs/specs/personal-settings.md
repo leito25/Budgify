@@ -51,14 +51,14 @@ The browser page and the API apply the same rules to every value. The API never 
 ## First use and existing accounts
 
 - An account that has no saved settings starts with every field blank. Nothing is created until the person saves.
-- While the name is blank, the app shows a notice at the top of every page, "Add your name in Settings", with a link to the Settings page. The Settings page opens with the Name field focused. The notice does not block other pages. It goes away after a save with a name.
+- While the name is blank, the app shows a notice at the top of every page except Settings itself, "Add your name in Settings", with a link to the Settings page. The notice appears only after the settings have loaded successfully; it never shows while they are loading or if they could not be loaded. The Settings page opens with the Name field focused. The notice does not block other pages. It goes away after a save with a name.
 - Initials in the user menu come from the saved name. With no name they come from the sign-in email, as before.
 - Small Business "added by" labels keep showing the person's name or email as in [sign-in-and-sharing.md](./sign-in-and-sharing.md); this change does not alter them.
 
 ## Sample data
 
 - A new local or seeded database starts with settings and a short history filled in for a fictional person who fits the sample data, with a made-up `.ng` email address, so the page is not empty in demos.
-- `npm run seed` restores those sample settings and their history for the sample person only. It does not touch the settings of real accounts.
+- `npm run seed` restores those sample settings and their history for the sample person only, and puts the Small Business sample records back if none remain. It does not touch the settings of real accounts unless `--email <address>` names an account that has already signed in.
 - `npm run empty`, and the steps in `docs/Status.md` for clearing sample data in Supabase, remove loans, income entries and payments and leave all settings and history intact.
 - Resetting the Personal workspace in the browser does not affect settings, because they are not stored there.
 

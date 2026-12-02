@@ -1,0 +1,103 @@
+.settings-page {
+  display: grid;
+  max-width: 720px;
+  gap: 18px;
+}
+
+.settings-form {
+  display: grid;
+  gap: 16px;
+}
+
+.settings-form .field textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--control-background);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--control-border);
+  font: inherit;
+  resize: vertical;
+}
+
+.settings-form .field .mono {
+  font-family: "JetBrains Mono", monospace;
+}
+
+.settings-form [aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink-danger);
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.button.settings-save {
+  background: var(--sea-green);
+  color: var(--ink-on-brand);
+}
+
+.button.settings-save:disabled {
+  opacity: 0.62;
+  cursor: progress;
+}
+
+.settings-updated {
+  margin: 0;
+}
+
+.settings-result {
+  margin: 0;
+  color: var(--ink-success-strong);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.settings-history {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-history h2 {
+  margin: 0;
+}
+
+.history-list,
+.history-entry ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-list {
+  display: grid;
+  gap: 14px;
+}
+
+.history-entry time {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.history-entry ul {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.history-value {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+q.history-value {
+  quotes: none;
+  font-family: "JetBrains Mono", monospace;
+}

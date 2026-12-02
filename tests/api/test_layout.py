@@ -3,7 +3,13 @@ from pathlib import Path
 
 API = Path(__file__).resolve().parents[2] / "api"
 SHARED = API / "shared"
-FEATURE_MODULES = ("api.routes", "api.search", "api.sample_data", "api.app")
+FEATURE_MODULES = (
+    "api.routes",
+    "api.search",
+    "api.sample_data",
+    "api.maintenance",
+    "api.app",
+)
 
 
 def imported_modules(path: Path) -> list[str]:

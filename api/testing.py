@@ -6,15 +6,21 @@ and the Docker image leaves it out.
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
+from sqlalchemy import Engine, delete
 
-from api.shared.auth import Claims, InvalidTokenError
+from api.sample_data import restore_sample_profile
+from api.shared.auth import Claims, InvalidTokenError, upsert_person
+from api.shared.db import transaction
+from api.shared.tables import profile_history, profiles
 
 TEST_PASSWORD = "test-password"
 TEST_PEOPLE: dict[str, Claims] = {
     "ana": Claims("test-person-ana", "ana@budgify.ng", "Ana Test"),
     "sam": Claims("test-person-sam", "sam@budgify.ng", None),
 }
+# Ana starts with the sample settings, Sam with none, as the tests expect.
+PEOPLE_WITH_SETTINGS = {"ana"}
 ACCESS_PREFIX = "test-access:"
 REFRESH_PREFIX = "test-refresh:"
 EXPIRED_PREFIX = "test-expired:"
@@ -32,6 +38,25 @@ class TestVerifier:
         if f"{prefix}:" == ACCESS_PREFIX and key in TEST_PEOPLE:
             return TEST_PEOPLE[key]
         raise InvalidTokenError("Not a test token.")
+
+
+def reset_profile(engine: Engine, key: str, now: str) -> None:
+    """Put one test person's settings back to where a fresh test server starts."""
+    claims = TEST_PEOPLE[key]
+    upsert_person(engine, claims, now)
+    if key in PEOPLE_WITH_SETTINGS:
+        restore_sample_profile(engine, claims.person_id)
+        return
+    with transaction(engine) as connection:
+        for table in (profile_history, profiles):
+            connection.execute(
+                delete(table).where(table.c.person_id == claims.person_id)
+            )
+
+
+def reset_all_profiles(engine: Engine, now: str) -> None:
+    for key in TEST_PEOPLE:
+        reset_profile(engine, key, now)
 
 
 def _session(key: str) -> dict[str, Any]:
@@ -60,6 +85,8 @@ def _invalid_credentials() -> HTTPException:
 
 
 router = APIRouter(prefix="/auth/v1")
+reset_router = APIRouter(prefix="/testing")
+TEST_ROUTERS = [router, reset_router]
 
 
 @router.post("/token")
@@ -77,3 +104,12 @@ async def token(request: Request, grant_type: str) -> dict[str, Any]:
         if key in TEST_PEOPLE:
             return _session(key)
     raise _invalid_credentials()
+
+
+@reset_router.post("/profile/{key}/reset", status_code=204)
+def reset_profile_route(key: str, request: Request) -> Response:
+    if key not in TEST_PEOPLE:
+        raise HTTPException(status_code=404, detail="Not a test person.")
+    state = request.app.state
+    reset_profile(state.engine, key, state.now())
+    return Response(status_code=204)

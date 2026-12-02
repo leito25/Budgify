@@ -8,17 +8,21 @@ import {
 } from "react";
 import { ApiClient } from "../shared/api/client";
 import { BusinessStore } from "../shared/api/business-store";
+import { ProfileStore } from "../shared/api/profile-store";
+import { useProfile, useProfileHistory } from "../shared/api/use-profile";
 import {
   useBusinessData,
   withBusinessData,
 } from "../shared/api/use-business-data";
 import { loadConfig } from "../shared/auth/config";
+import { NameNotice } from "../shared/components/NameNotice";
 import { UserMenu } from "../shared/components/UserMenu";
 import { useResolvedTheme } from "../shared/theme/theme";
 import { SearchBox } from "../shared/search/SearchBox";
 import { searchLocal, type SearchResult } from "../shared/search/local-search";
 import { searchRemote } from "../shared/search/remote-search";
 import { SignInScreen } from "./auth/SignInScreen";
+import { SettingsPage } from "./settings/SettingsPage";
 import { SessionManager } from "../shared/auth/session";
 import type { Session } from "../shared/auth/supabase-auth";
 import { AuditNote, personLabel } from "../shared/components/AuditNote";
@@ -88,7 +92,13 @@ import {
 } from "../shared/storage/repository";
 
 type ViewName =
-  "dashboard" | "loans" | "income" | "calendar" | "quest" | "reports";
+  | "dashboard"
+  | "loans"
+  | "income"
+  | "calendar"
+  | "quest"
+  | "reports"
+  | "settings";
 type LoanDraftFields = {
   name: string;
   description: string;
@@ -132,7 +142,9 @@ function todayDate(): string {
 function parseHash(): { view: ViewName; highlight?: string } {
   const [route, ...rest] = window.location.hash.slice(1).split("/");
   const known =
-    navigation.some((item) => item.view === route) || route === "reports";
+    navigation.some((item) => item.view === route) ||
+    route === "reports" ||
+    route === "settings";
   return {
     view: known ? (route as ViewName) : "dashboard",
     highlight: known && rest.length > 0 ? rest.join("/") : undefined,
@@ -1431,6 +1443,17 @@ export default function App() {
     () => (apiClient ? new BusinessStore(apiClient) : null),
     [apiClient],
   );
+  const profileStore = useMemo(
+    () => (apiClient ? new ProfileStore(apiClient) : null),
+    [apiClient],
+  );
+  const personId = session?.user.id ?? null;
+  const profile = useProfile(profileStore, personId);
+  const profileHistory = useProfileHistory(
+    profileStore,
+    profile.loaded ? personId : null,
+    String(profile.revision),
+  );
   const business = useBusinessData(
     businessStore,
     session !== null &&
@@ -1494,6 +1517,9 @@ export default function App() {
 
   const language = state?.language ?? "en";
   const t = (key: TranslationKey) => translate(language, key);
+  // Only a fresh, successful load can say the name is missing.
+  const nameNotice =
+    profile.loaded && !profile.profile?.name ? <NameNotice t={t} /> : null;
   const workspace = state ? state.workspaces[state.activeMode] : null;
   const aggregate = workspace
     ? aggregateWorkspace(
@@ -1958,14 +1984,18 @@ export default function App() {
     if (!state || !aggregate) return null;
     if (state.activeMode === "business" && business.state.status !== "ready")
       return (
-        <BusinessLoadStatus
-          status={business.state.status}
-          onRetry={business.reload}
-          t={t}
-        />
+        <>
+          {nameNotice}
+          <BusinessLoadStatus
+            status={business.state.status}
+            onRetry={business.reload}
+            t={t}
+          />
+        </>
       );
     return (
       <>
+        {nameNotice}
         <StorageBanner storageMode={storageMode} t={t} />
         {activeWorkspace.baseCurrency !== activeWorkspace.displayCurrency &&
           exchangeRateFor(state, activeWorkspace) === null && (
@@ -2112,8 +2142,10 @@ export default function App() {
           <span>
             /{" "}
             {t(
-              navigation.find((item) => item.view === view)?.label ??
-                "nav.dashboard",
+              view === "settings"
+                ? "settings.title"
+                : (navigation.find((item) => item.view === view)?.label ??
+                    "nav.dashboard"),
             )}
           </span>
         </a>
@@ -2167,8 +2199,10 @@ export default function App() {
           </label>
           <UserMenu
             user={activeSession.user}
+            savedName={profile.profile?.name}
             theme={state.theme}
             onTheme={(next) => void updateTheme(next)}
+            onSettings={() => void go("settings")}
             onSignOut={signOut}
             t={t}
           />
@@ -2213,7 +2247,18 @@ export default function App() {
       </aside>
       <main className="main-content">
         {renderHeader()}
-        <div className="content-wrap">{renderContent()}</div>
+        <div className="content-wrap">
+          {view === "settings" ? (
+            <SettingsPage
+              profile={profile}
+              history={profileHistory}
+              language={language}
+              t={t}
+            />
+          ) : (
+            renderContent()
+          )}
+        </div>
       </main>
       {renderDialogs()}
     </div>
