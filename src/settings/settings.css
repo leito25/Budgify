@@ -101,3 +101,9 @@ q.history-value {
   quotes: none;
   font-family: "JetBrains Mono", monospace;
 }
+
+.history-value {
+  display: inline-block;
+  margin: 0 0.3em;
+  vertical-align: top;
+}
