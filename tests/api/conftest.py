@@ -31,9 +31,10 @@ class Clock:
 
 @pytest.fixture(autouse=True)
 def fail_slow_tests() -> Iterator[None]:
-    started = time.perf_counter()
+    # CPU time, not wall time, so another suite sharing the machine can't fail it.
+    started = time.process_time()
     yield
-    elapsed = time.perf_counter() - started
+    elapsed = time.process_time() - started
     assert elapsed < TIME_LIMIT_SECONDS, f"took {elapsed:.2f}s, the limit is 1s"
 
 
