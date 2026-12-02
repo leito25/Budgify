@@ -15,7 +15,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
 ## Shared Small Business workspace
 
 - All signed-in people work on one Small Business workspace. Its loans, income entries and payments live in a Postgres database on Supabase and are read and written through the app's own API.
-- The Personal workspace stays local to the browser, as before. It does not use the API and is not shared.
+- The Personal workspace's loans, income and payments stay local to the browser, as before. They do not use the API and are not shared. Only the person's settings and their history use the API (see [personal-settings.md](./personal-settings.md)), and so does each person's Money Mastery challenge progress, which is stored in the database in both workspaces and is never shared (see [financial-quest.md](./financial-quest.md)).
 - Changes by one person show for the others the next time the page loads or the data is refreshed. There is no live update. If two people edit the same record, the last save wins.
 - Supabase starts with the Small Business sample data. The data in a browser's local storage is not moved to Supabase.
 
@@ -39,10 +39,11 @@ This area covers how people sign in, how the Small Business workspace is shared,
 
 ## User menu
 
-- The top bar shows the person's initials in a Sea Green circle with Midnight text. Initials come from their name, or from their email when they have no name.
+- The top bar shows the person's initials in a Sea Green circle with Midnight text. Initials come from the name saved in Settings, or from their sign-in email when no name is saved.
 - Selecting it opens a menu panel with rounded corners and no outline, in the current theme's surface colors. It holds:
+  - **Settings:** opens the Settings page, described in [personal-settings.md](./personal-settings.md).
   - **Theme:** Light, Dark or System. System follows the device's setting and changes with it while the app is open.
-  - **Settings:** opens the Small Business settings page. Shown only while the Small Business workspace is active. See [small-business-settings.md](./small-business-settings.md).
+  - **Business settings:** opens the Small Business settings page. Shown only while the Small Business workspace is active. See [small-business-settings.md](./small-business-settings.md).
   - **Sign out.**
 - The theme choice is remembered in the browser, across reloads and sign-ins. Light is the default.
 - The menu is keyboard-operable: it opens with Enter or Space, closes with Escape, and returns focus to the initials.

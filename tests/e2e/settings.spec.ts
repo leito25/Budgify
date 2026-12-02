@@ -3,49 +3,27 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   chooseTheme,
   contrastRatio,
-  fillSignIn,
   getContrastPair,
   openMenu,
   signIn,
   signOut,
-  unique,
   watchBrowserErrors,
 } from "./support";
 
-const SEEDED = {
-  companyName: "Casa Norte Café",
-  address: "Calle 1 # 2-3\nLocal 4",
-  email: "hola@casa-norte.ng",
-  phone: "+000 000 000 0000",
-  taxRate: 19,
-  taxLabel: "IVA",
-  paymentTerms: 30,
-  quotePrefix: "QUO-",
-  invoicePrefix: "INV-",
-};
-const FIELDS = [
-  "companyName",
-  "address",
-  "email",
-  "phone",
-  "taxRate",
-  "taxLabel",
-  "paymentTerms",
-  "quotePrefix",
-  "invoicePrefix",
-];
-const ANA_TOKEN = "Bearer test-access:ana";
-
-// Every test in a project shares one server and one set of settings, so these
-// tests run one at a time, and each leaves the settings as it found them.
+// Sam is the person who starts with no settings, and only this file uses Sam.
+// The tests change settings on a server shared by the whole file, so they run
+// one after another and each starts from the reset state. Time and the time
+// zone are fixed so the history times are the same everywhere.
 test.describe.configure({ mode: "serial" });
+test.use({ timezoneId: "UTC", locale: "en-US" });
 
-test.afterEach(async ({ request }) => {
-  const response = await request.put("/api/business-settings", {
-    headers: { Authorization: ANA_TOKEN },
-    data: SEEDED,
-  });
-  expect(response.ok()).toBe(true);
+const SAM = { email: "sam@budgify.ng" };
+const ANA_TOKEN = "Bearer test-access:ana";
+const SAM_TOKEN = "Bearer test-access:sam";
+
+test.beforeEach(async ({ request }) => {
+  for (const person of ["ana", "sam"])
+    await request.post(`/testing/profile/${person}/reset`);
 });
 
 async function openSettings(page: Page, language: "en" | "es" = "en") {
@@ -53,281 +31,251 @@ async function openSettings(page: Page, language: "en" | "es" = "en") {
   await page
     .getByRole("menuitem", {
       name: language === "es" ? "Configuración" : "Settings",
+      exact: true,
     })
     .click();
-  await expect(page.locator("#settings-companyName")).toBeVisible();
-}
-
-async function signInToBusinessSettings(
-  page: Page,
-  options?: { freezeTime?: boolean },
-) {
-  await signIn(page, "business", "CO", options);
-  await openSettings(page);
-}
-
-async function fillSettings(page: Page, values: Record<string, string>) {
-  for (const [field, value] of Object.entries(values))
-    await page.locator(`#settings-${field}`).fill(value);
-}
-
-async function save(page: Page) {
-  await page.getByRole("button", { name: "Save" }).click();
-}
-
-async function storedSettings(page: Page) {
-  const answer = await page.request.get("/api/business-settings", {
-    headers: { Authorization: ANA_TOKEN },
-  });
-  return (await answer.json()).settings;
-}
-
-test("the menu has Settings in Small Business and not in Personal", async ({
-  page,
-}) => {
-  await signIn(page, "personal");
-  await openMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["Sign out"]);
-  await expect(page.getByRole("menuitemradio")).toHaveCount(3);
-  await page.keyboard.press("Escape");
-
-  await page.getByLabel("Workspace").selectOption("business");
-  await openMenu(page);
-  await expect(page.getByRole("menuitem")).toHaveText(["Settings", "Sign out"]);
-});
-
-test("Settings opens from the menu with the company, the last change and the people", async ({
-  page,
-}) => {
-  const errors = watchBrowserErrors(page);
-  await signInToBusinessSettings(page);
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await expect(page.locator("#settings-companyName")).toHaveValue(
-    SEEDED.companyName,
-  );
-  await expect(page.locator("#settings-email")).toHaveValue(SEEDED.email);
-  await expect(page.locator("#settings-taxRate")).toHaveValue("19");
-  await expect(page.getByText(/^Last changed by .+ on /)).toBeVisible();
-  const people = page.getByRole("region", { name: "People" });
-  await expect(people.getByRole("listitem")).toContainText(["Ana Test"]);
-  await expect(people.getByRole("textbox")).toHaveCount(0);
   await expect(
-    page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: /Settings/ }),
-  ).toHaveCount(0);
-  expect(errors).toEqual([]);
-});
-
-test("changes are saved, survive a reload and are seen by the second person", async ({
-  page,
-}) => {
-  const errors = watchBrowserErrors(page);
-  const company = `Test Co ${unique()}`;
-  await signInToBusinessSettings(page);
-  await fillSettings(page, {
-    companyName: company,
-    taxRate: "7.5",
-    paymentTerms: "45",
-    quotePrefix: "Quo-",
-    invoicePrefix: "Fac-",
-  });
-  await save(page);
-  await expect(page.getByText("Settings saved.")).toBeVisible();
-  await expect(page.getByText(/^Last changed by Ana Test on /)).toBeVisible();
-
-  await page.reload();
-  await openSettings(page);
-  await expect(page.locator("#settings-companyName")).toHaveValue(company);
-  await expect(page.locator("#settings-quotePrefix")).toHaveValue("Quo-");
-
-  await signOut(page);
-  await fillSignIn(page, "sam@budgify.ng");
-  await openSettings(page);
-  await expect(page.locator("#settings-companyName")).toHaveValue(company);
-  await expect(page.locator("#settings-taxRate")).toHaveValue("7.5");
-  await expect(page.locator("#settings-paymentTerms")).toHaveValue("45");
-  await expect(page.locator("#settings-invoicePrefix")).toHaveValue("Fac-");
-  await expect(page.getByText(/^Last changed by Ana Test on /)).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "People" }).getByRole("listitem"),
-  ).toContainText(["Ana Test", "sam@budgify.ng"]);
-  expect(errors).toEqual([]);
-});
-
-const REFUSED: {
-  name: string;
-  values: Record<string, string>;
-  message: string;
-}[] = [
-  {
-    name: "a tax rate of 150",
-    values: { taxRate: "150" },
-    message: "Tax rate must be a number from 0 to 100.",
-  },
-  {
-    name: "payment terms of 400",
-    values: { paymentTerms: "400" },
-    message: "Payment terms must be a whole number of days from 0 to 365.",
-  },
-  {
-    name: "the prefixes INV- and inv-",
-    values: { quotePrefix: "INV-", invoicePrefix: "inv-" },
-    message: "Quote and invoice prefixes must differ",
-  },
-  {
-    name: "the prefixes INV and INV-",
-    values: { quotePrefix: "INV", invoicePrefix: "INV-" },
-    message: "Quote and invoice prefixes must differ",
-  },
-];
-
-for (const refused of REFUSED) {
-  test(`${refused.name} is refused with a clear message, and nothing changes`, async ({
-    page,
-  }) => {
-    await signInToBusinessSettings(page);
-    await fillSettings(page, { companyName: "Never saved", ...refused.values });
-    await save(page);
-    await expect(page.getByText(refused.message).first()).toBeVisible();
-    await expect(page.getByText("Settings saved.")).toHaveCount(0);
-    expect((await storedSettings(page)).companyName).toBe(SEEDED.companyName);
-    await page.reload();
-    await openSettings(page);
-    await expect(page.locator("#settings-companyName")).toHaveValue(
-      SEEDED.companyName,
-    );
-    await expect(page.locator("#settings-taxRate")).toHaveValue("19");
-  });
+    page.getByRole("heading", {
+      name: language === "es" ? "Configuración" : "Settings",
+    }),
+  ).toBeVisible();
 }
 
-test("the API refuses what the page would not have sent", async ({
-  request,
-}) => {
-  const response = await request.put("/api/business-settings", {
-    headers: { Authorization: ANA_TOKEN },
-    data: {
-      ...SEEDED,
-      taxRate: 150,
-      quotePrefix: "INV-",
-      invoicePrefix: "inv-",
-    },
+const field = (page: Page, label: string) => page.getByLabel(label);
+const save = (page: Page) => page.getByRole("button", { name: "Save" });
+const historyEntries = (page: Page) => page.locator(".history-entry");
+const notice = (page: Page) =>
+  page.getByRole("link", { name: "Add your name in Settings" });
+
+async function profileOf(page: Page, token: string) {
+  const response = await page.request.get("/api/profile", {
+    headers: { Authorization: token },
   });
-  expect(response.status()).toBe(422);
-  const fields = (await response.json()).detail.map(
-    (problem: { loc: string[] }) => problem.loc.at(-1),
+  return response.json();
+}
+
+test("Ana sees her own details, when they were updated and the history", async ({
+  page,
+}) => {
+  await signIn(page);
+  await openSettings(page);
+  await expect(field(page, "Name")).toHaveValue("Ana Torres");
+  await expect(field(page, "Email")).toHaveValue("ana.torres@budgify.ng");
+  await expect(field(page, "Phone")).toHaveValue("+57 (000) 000-0000");
+  await expect(field(page, "Address")).toHaveValue(
+    "Carrera 43A #1-50\nApartamento 301\nMedellín",
   );
-  expect(fields.sort()).toEqual(["invoicePrefix", "taxRate"]);
+  await expect(page.locator(".settings-updated")).toContainText("Nov 2, 2026");
+  await expect(historyEntries(page)).toHaveCount(2);
+  await expect(historyEntries(page).first()).toContainText("Nov 2, 2026");
+  await expect(historyEntries(page).first()).toContainText("Address");
+  await expect(historyEntries(page).last()).toContainText("Oct 5, 2026");
+  await expect(historyEntries(page).last().getByText("blank")).toHaveCount(4);
+  await expect(notice(page)).toHaveCount(0);
 });
 
-for (const theme of ["Light", "Dark"]) {
-  test(`the page passes accessibility checks and shows readable errors in ${theme} mode`, async ({
-    page,
-  }) => {
-    const errors = watchBrowserErrors(page);
-    await signIn(page, "business", "CO", { freezeTime: false });
-    await chooseTheme(page, theme);
-    await openSettings(page);
-
-    for (const field of FIELDS)
-      await expect(
-        page.locator(`label[for="settings-${field}"]`),
-      ).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-
-    await fillSettings(page, { companyName: " ", taxRate: "150" });
-    await save(page);
-    await expect(page.locator(".field-error").first()).toBeVisible();
-    const [errorInk] = await getContrastPair(page, ".field-error");
-    const [, panel] = await getContrastPair(page, ".settings-group");
-    expect(contrastRatio(errorInk, panel)).toBeGreaterThanOrEqual(4.5);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-}
-
-test("the page works with the keyboard alone, from the menu to Save", async ({
+test("Sam starts blank, sees the notice on every page and lands on the Name field", async ({
   page,
 }) => {
-  await signIn(page, "business", "CO");
-  await page.getByRole("button", { name: "Account menu" }).focus();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("End");
-  await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("menuitem", { name: "Settings" })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#settings-companyName")).toBeVisible();
-
-  const visited: string[] = [];
-  const save = page.getByRole("button", { name: "Save" });
-  for (let step = 0; step < 60 && !(await save.evaluate(isFocused)); step++) {
-    await page.keyboard.press("Tab");
-    visited.push(await page.evaluate(() => document.activeElement?.id ?? ""));
+  await signIn(page, "personal", "US", SAM);
+  for (const hash of ["dashboard", "loans", "income", "calendar", "quest"]) {
+    await page.goto(`/#${hash}`);
+    await expect(notice(page)).toBeVisible();
   }
-  const fields = visited.filter((id) => id.startsWith("settings-"));
-  expect(fields).toEqual([
-    "settings-companyName",
-    "settings-address",
-    "settings-email",
-    "settings-phone",
-    "settings-taxRate",
-    "settings-taxLabel",
-    "settings-paymentTerms",
-    "settings-quotePrefix",
-    "settings-invoicePrefix",
-  ]);
-  await expect(save).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await notice(page).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(field(page, "Name")).toBeFocused();
+  for (const label of ["Name", "Address", "Email", "Phone"])
+    await expect(field(page, label)).toHaveValue("");
+  await expect(page.getByText("Not saved yet")).toBeVisible();
+  await expect(page.getByText("No changes yet.")).toBeVisible();
+  await expect(notice(page)).toHaveCount(0);
 });
 
-function isFocused(element: Element): boolean {
-  return element === document.activeElement;
-}
-
-test("at 320 px the form is one column and nothing overflows", async ({
+test("a missing name, a bad email and a bad phone are refused in text and save nothing", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await signInToBusinessSettings(page);
-  const name = await page.locator("#settings-companyName").boundingBox();
-  const email = await page.locator("#settings-email").boundingBox();
-  expect(name!.x).toBe(email!.x);
-  expect(email!.y).toBeGreaterThan(name!.y);
-  const width = await page.evaluate(() => document.documentElement.scrollWidth);
-  expect(width).toBeLessThanOrEqual(320);
-  await openMenu(page);
-  const panel = await page.getByRole("menu").boundingBox();
-  expect(panel!.x).toBeGreaterThanOrEqual(0);
-  expect(panel!.x + panel!.width).toBeLessThanOrEqual(320);
+  await signIn(page, "personal", "US", SAM);
+  await openSettings(page);
+  await save(page).click();
+  await expect(page.getByRole("alert")).toHaveText("Name is required.");
+  await expect(field(page, "Name")).toBeFocused();
+
+  await field(page, "Name").fill("Sam Rivera");
+  await field(page, "Email").fill("not-an-email");
+  await field(page, "Phone").fill("12");
+  await save(page).click();
+  await expect(page.getByRole("alert")).toHaveText([
+    "Email must look like name@example.com.",
+    "Phone needs at least 7 digits.",
+  ]);
+  await expect(field(page, "Email")).toBeFocused();
+  expect(await profileOf(page, SAM_TOKEN)).toMatchObject({
+    name: "",
+    updatedAt: null,
+  });
+
+  await field(page, "Email").fill("sam@budgify.ng");
+  await field(page, "Phone").fill("555-CALL-NOW");
+  await save(page).click();
+  await expect(page.getByRole("alert")).toContainText("Phone may only have");
+  expect(await profileOf(page, SAM_TOKEN)).toMatchObject({ name: "" });
 });
 
-test("the page works in Spanish", async ({ page }) => {
-  await signIn(page, "business", "CO");
-  await page
-    .getByLabel("Idioma")
-    .or(page.getByLabel("Language"))
-    .selectOption("es");
-  await openSettings(page, "es");
+test("saving a name removes the notice, changes the initials and survives a reload", async ({
+  page,
+}) => {
+  await signIn(page, "personal", "US", SAM);
+  const avatar = page.getByRole("button", { name: "Account menu" });
+  await expect(avatar).toContainText("S");
+  await openSettings(page);
+  await field(page, "Name").fill("Sam Rivera");
+  await save(page).click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await expect(page.locator(".settings-updated")).toContainText("Nov 23, 2026");
+  await expect(historyEntries(page)).toHaveCount(1);
+  await expect(historyEntries(page).first()).toContainText("Sam Rivera");
+  await expect(avatar).toContainText("SR");
+
+  await page.goto("/#dashboard");
+  await expect(notice(page)).toHaveCount(0);
+  await page.reload();
+  await expect(avatar).toContainText("SR");
+  await openSettings(page);
+  await expect(field(page, "Name")).toHaveValue("Sam Rivera");
+  await expect(historyEntries(page)).toHaveCount(1);
+  await expect(notice(page)).toHaveCount(0);
+});
+
+test("saving unchanged values adds no entry, and one edit adds one entry for that field", async ({
+  page,
+}) => {
+  await signIn(page, "personal", "US", SAM);
+  await openSettings(page);
+  await field(page, "Name").fill("Sam Rivera");
+  await save(page).click();
+  await expect(historyEntries(page)).toHaveCount(1);
+
+  await save(page).click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await expect(historyEntries(page)).toHaveCount(1);
+
+  await field(page, "Phone").fill("+57 300 111 2222");
+  await save(page).click();
+  await expect(historyEntries(page)).toHaveCount(2);
+  const newest = historyEntries(page).first();
+  await expect(newest).toContainText("Phone");
+  await expect(newest).toContainText("+57 300 111 2222");
+  await expect(newest.getByText("blank")).toHaveCount(1);
+  await expect(newest).not.toContainText("Name");
+});
+
+test("one person never sees another person's settings or history", async ({
+  page,
+}) => {
+  await signIn(page, "personal", "US", SAM);
+  await openSettings(page);
+  await field(page, "Name").fill("Sam Rivera");
+  await save(page).click();
+  await expect(historyEntries(page)).toHaveCount(1);
+  await signOut(page);
+
+  await page.getByLabel("Email").fill("ana@budgify.ng");
+  await page.getByLabel("Password").fill("test-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await openSettings(page);
+  await expect(field(page, "Name")).toHaveValue("Ana Torres");
+  await expect(historyEntries(page)).toHaveCount(2);
+  await expect(page.locator("body")).not.toContainText("Sam Rivera");
+
+  const sams = await profileOf(page, SAM_TOKEN);
+  expect(sams.name).toBe("Sam Rivera");
+  const history = await page.request.get("/api/profile/history", {
+    headers: { Authorization: SAM_TOKEN },
+  });
+  expect(JSON.stringify(await history.json())).not.toContain("Ana Torres");
+  expect((await profileOf(page, ANA_TOKEN)).name).toBe("Ana Torres");
+  const signedOut = await page.request.get("/api/profile");
+  expect(signedOut.status()).toBe(401);
+});
+
+test("Settings work in Small Business and in Spanish", async ({ page }) => {
+  await signIn(page, "business", "CO", SAM);
+  await openSettings(page);
+  await field(page, "Name").fill("Sam Rivera");
+  await save(page).click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+
+  await page.getByLabel("Language").selectOption("es");
   await expect(
     page.getByRole("heading", { name: "Configuración" }),
   ).toBeVisible();
-  await page.locator("#settings-taxRate").fill("150");
+  await expect(page.getByText("Última actualización:")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Historial" })).toBeVisible();
+  await field(page, "Nombre").fill("");
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(
-    page.getByText("La tasa de impuesto debe ser un número de 0 a 100."),
-  ).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText("El nombre es obligatorio.");
+  await openSettings(page, "es");
 });
 
-test("changing the workspace to Personal on the page returns to the Dashboard", async ({
+test("the page is accessible, readable and quiet in both themes", async ({
   page,
 }) => {
-  await signInToBusinessSettings(page);
-  await page.getByLabel("Workspace").selectOption("personal");
+  const errors = watchBrowserErrors(page);
+  await signIn(page, "personal", "US", { freezeTime: false });
+  await openSettings(page);
+  for (const theme of ["Light", "Dark"]) {
+    await chooseTheme(page, theme);
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations, `${theme} settings page`).toEqual([]);
+
+    const button = save(page);
+    const [ink, background] = await getContrastPair(page, ".settings-save");
+    // The theme's own Sea Green, brighter in Dark, as the initials circle uses.
+    expect(background).toBe(
+      theme === "Light" ? "rgb(6, 214, 160)" : "rgb(69, 230, 187)",
+    );
+    expect(ink).toBe(theme === "Light" ? "rgb(7, 59, 76)" : "rgb(4, 35, 46)");
+    expect(contrastRatio(ink, background)).toBeGreaterThanOrEqual(4.5);
+    await expect(button).toBeVisible();
+
+    for (const selector of ["#settings-email", "#settings-phone"])
+      await expect(page.locator(selector)).toHaveCSS(
+        "font-family",
+        /JetBrains Mono/,
+      );
+    const panel = page.locator(".settings-form");
+    await expect(panel).toHaveCSS("box-shadow", /rgba?\(/);
+    expect(
+      await panel.evaluate((el) => getComputedStyle(el).borderTopWidth),
+    ).toBe("0px");
+  }
+  expect(errors).toEqual([]);
+});
+
+test("the whole flow works with the keyboard alone", async ({ page }) => {
+  await signIn(page, "personal", "US", SAM);
+  await page.getByRole("button", { name: "Account menu" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
   await expect(
-    page.getByRole("heading", { name: "Your money, in motion." }),
-  ).toBeVisible();
-  await expect(page.locator("#settings-companyName")).toHaveCount(0);
-  await openMenu(page);
-  await expect(page.getByRole("menuitem", { name: "Settings" })).toHaveCount(0);
+    page.getByRole("menuitem", { name: "Settings", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(field(page, "Name")).toBeFocused();
+  await page.keyboard.type("Sam Rivera");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Calle 1\nMedellín");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("sam.rivera@budgify.ng");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("+57 300 000 0000");
+  await page.keyboard.press("Tab");
+  await expect(save(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await expect(historyEntries(page).first()).toContainText(
+    "sam.rivera@budgify.ng",
+  );
 });

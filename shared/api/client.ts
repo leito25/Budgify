@@ -1,14 +1,18 @@
 import { SignedOutError } from "../auth/session";
 
 export class ApiError extends Error {
+  /** The server's message for each field it refused, by field name. */
+  readonly fieldErrors: Record<string, string>;
+
   constructor(
     message: string,
     readonly status: number | null,
-    /** The server's message for each field it refused, by field name. */
-    readonly fieldErrors: Record<string, string> = {},
+    /** The server's own `detail`, when it sent one that is not a plain message. */
+    readonly detail?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
+    this.fieldErrors = fieldErrorsFrom(detail);
   }
 }
 
@@ -20,11 +24,6 @@ export interface ApiClientOptions {
    * the token the server refused, so a late answer can't end a newer session.
    */
   onSignedOut: (refusedToken?: string) => void;
-}
-
-interface Failure {
-  message: string;
-  fieldErrors: Record<string, string>;
 }
 
 /** The API names each field at fault as `loc: ["body", "<field>"]`. */
@@ -39,19 +38,18 @@ function fieldErrorsFrom(detail: unknown): Record<string, string> {
   return errors;
 }
 
-async function failureFrom(response: Response): Promise<Failure> {
+async function failure(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const detail =
     typeof body === "object" && body !== null && "detail" in body
       ? (body as { detail: unknown }).detail
       : null;
-  return {
-    message:
-      typeof detail === "string"
-        ? detail
-        : `The server answered ${response.status}.`,
-    fieldErrors: fieldErrorsFrom(detail),
-  };
+  if (typeof detail === "string") return new ApiError(detail, response.status);
+  return new ApiError(
+    `The server answered ${response.status}.`,
+    response.status,
+    detail,
+  );
 }
 
 export class ApiClient {
@@ -76,10 +74,7 @@ export class ApiClient {
       this.options.onSignedOut(token);
       throw new ApiError("Sign in required.", 401);
     }
-    if (!response.ok) {
-      const failure = await failureFrom(response);
-      throw new ApiError(failure.message, response.status, failure.fieldErrors);
-    }
+    if (!response.ok) throw await failure(response);
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }

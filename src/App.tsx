@@ -5,15 +5,22 @@ import {
   useMemo,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { ApiClient } from "../shared/api/client";
 import { BusinessStore } from "../shared/api/business-store";
 import { BusinessSettingsStore } from "../shared/api/business-settings-store";
+import { ProfileStore } from "../shared/api/profile-store";
+import { useProfile, useProfileHistory } from "../shared/api/use-profile";
+
+import { ChallengeStore } from "../shared/api/challenge-store";
+import { useChallengeProgress } from "../shared/api/use-challenge-progress";
 import {
   useBusinessData,
   withBusinessData,
 } from "../shared/api/use-business-data";
 import { loadConfig } from "../shared/auth/config";
+import { NameNotice } from "../shared/components/NameNotice";
 import { UserMenu } from "../shared/components/UserMenu";
 import { useResolvedTheme } from "../shared/theme/theme";
 import { SearchBox } from "../shared/search/SearchBox";
@@ -21,6 +28,10 @@ import { searchLocal, type SearchResult } from "../shared/search/local-search";
 import { searchRemote } from "../shared/search/remote-search";
 import { SignInScreen } from "./auth/SignInScreen";
 import { SettingsPage } from "./settings/SettingsPage";
+import { BusinessSettingsPage } from "./business-settings/BusinessSettingsPage";
+
+import { ChallengePanel } from "./quest/ChallengePanel";
+import { ScoreWidget } from "./quest/ScoreWidget";
 import { SessionManager } from "../shared/auth/session";
 import type { Session } from "../shared/auth/supabase-auth";
 import { AuditNote, personLabel } from "../shared/components/AuditNote";
@@ -96,7 +107,8 @@ type ViewName =
   | "calendar"
   | "quest"
   | "reports"
-  | "settings";
+  | "settings"
+  | "business-settings";
 type LoanDraftFields = {
   name: string;
   description: string;
@@ -142,7 +154,8 @@ function parseHash(): { view: ViewName; highlight?: string } {
   const known =
     navigation.some((item) => item.view === route) ||
     route === "reports" ||
-    route === "settings";
+    route === "settings" ||
+    route === "business-settings";
   return {
     view: known ? (route as ViewName) : "dashboard",
     highlight: known && rest.length > 0 ? rest.join("/") : undefined,
@@ -460,12 +473,14 @@ function Dashboard({
   userName,
   t,
   go,
+  mastery,
 }: {
   state: AppState;
   workspace: Workspace;
   userName: string | null;
   t: (key: TranslationKey) => string;
   go: (view: ViewName) => void;
+  mastery: ReactNode;
 }) {
   const shownCurrency = editorCurrency(state, workspace).currency;
   const locale = localeFor(state.language, workspace.displayCurrency);
@@ -776,6 +791,7 @@ function Dashboard({
             )}
           </div>
         </section>
+        {mastery}
         <section className="quest-promo">
           <span aria-hidden="true" className="quest-icon">
             ✧
@@ -1441,10 +1457,28 @@ export default function App() {
     () => (apiClient ? new BusinessStore(apiClient) : null),
     [apiClient],
   );
-  const settingsStore = useMemo(
+  const businessSettingsStore = useMemo(
     () => (apiClient ? new BusinessSettingsStore(apiClient) : null),
     [apiClient],
   );
+  const profileStore = useMemo(
+    () => (apiClient ? new ProfileStore(apiClient) : null),
+    [apiClient],
+  );
+  const personId = session?.user.id ?? null;
+  const profile = useProfile(profileStore, personId);
+  const profileHistory = useProfileHistory(
+    profileStore,
+    profile.loaded ? personId : null,
+    String(profile.revision),
+  );
+
+  const challengeStore = useMemo(
+    () => (apiClient ? new ChallengeStore(apiClient) : null),
+    [apiClient],
+  );
+  const challenges = useChallengeProgress(challengeStore, session !== null);
+  const [masteryChallenge, setMasteryChallenge] = useState<number | null>(null);
   const business = useBusinessData(
     businessStore,
     session !== null &&
@@ -1506,14 +1540,18 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  // Settings belong to Small Business, so Personal never stays on that page.
-  const leaveSettings = view === "settings" && state?.activeMode === "personal";
+  // Business settings belong to Small Business, so Personal never stays on that page.
+  const leaveSettings =
+    view === "business-settings" && state?.activeMode === "personal";
   useEffect(() => {
     if (leaveSettings) window.location.hash = "dashboard";
   }, [leaveSettings]);
 
   const language = state?.language ?? "en";
   const t = (key: TranslationKey) => translate(language, key);
+  // Only a fresh, successful load can say the name is missing.
+  const nameNotice =
+    profile.loaded && !profile.profile?.name ? <NameNotice t={t} /> : null;
   const workspace = state ? state.workspaces[state.activeMode] : null;
   const aggregate = workspace
     ? aggregateWorkspace(
@@ -1978,14 +2016,18 @@ export default function App() {
     if (!state || !aggregate) return null;
     if (state.activeMode === "business" && business.state.status !== "ready")
       return (
-        <BusinessLoadStatus
-          status={business.state.status}
-          onRetry={business.reload}
-          t={t}
-        />
+        <>
+          {nameNotice}
+          <BusinessLoadStatus
+            status={business.state.status}
+            onRetry={business.reload}
+            t={t}
+          />
+        </>
       );
     return (
       <>
+        {nameNotice}
         <StorageBanner storageMode={storageMode} t={t} />
         {activeWorkspace.baseCurrency !== activeWorkspace.displayCurrency &&
           exchangeRateFor(state, activeWorkspace) === null && (
@@ -2005,6 +2047,17 @@ export default function App() {
             userName={activeSession.user.name}
             t={t}
             go={(next) => void go(next)}
+            mastery={
+              <ScoreWidget
+                state={challenges.state}
+                t={t}
+                onRetry={challenges.reload}
+                onOpen={(number) => {
+                  setMasteryChallenge(number);
+                  void go("quest");
+                }}
+              />
+            }
           />
         )}
         {(view === "loans" || view === "income") && (
@@ -2036,6 +2089,17 @@ export default function App() {
             onChoice={(choice) => void chooseGame(choice)}
             onRestart={() => void restartGame()}
             t={t}
+          />
+        )}
+        {view === "quest" && (
+          <ChallengePanel
+            state={challenges.state}
+            saving={challenges.saving}
+            selected={masteryChallenge}
+            t={t}
+            onSelect={setMasteryChallenge}
+            onAnswer={challenges.answer}
+            onRetry={challenges.reload}
           />
         )}
         {view === "reports" && (
@@ -2124,8 +2188,23 @@ export default function App() {
   }
 
   function renderPage() {
-    if (view === "settings" && settingsStore && !leaveSettings)
-      return <SettingsPage store={settingsStore} language={language} t={t} />;
+    if (view === "settings")
+      return (
+        <SettingsPage
+          profile={profile}
+          history={profileHistory}
+          language={language}
+          t={t}
+        />
+      );
+    if (view === "business-settings" && businessSettingsStore && !leaveSettings)
+      return (
+        <BusinessSettingsPage
+          store={businessSettingsStore}
+          language={language}
+          t={t}
+        />
+      );
     return renderContent();
   }
 
@@ -2139,8 +2218,10 @@ export default function App() {
             /{" "}
             {t(
               view === "settings"
-                ? "menu.settings"
-                : (navigation.find((item) => item.view === view)?.label ??
+                ? "settings.title"
+                : view === "business-settings"
+                  ? "menu.businessSettings"
+                  : (navigation.find((item) => item.view === view)?.label ??
                     "nav.dashboard"),
             )}
           </span>
@@ -2195,12 +2276,14 @@ export default function App() {
           </label>
           <UserMenu
             user={activeSession.user}
+            savedName={profile.profile?.name}
             theme={state.theme}
             onTheme={(next) => void updateTheme(next)}
+            onSettings={() => void go("settings")}
             onSignOut={signOut}
-            onSettings={
+            onBusinessSettings={
               state.activeMode === "business"
-                ? () => void go("settings")
+                ? () => void go("business-settings")
                 : undefined
             }
             t={t}

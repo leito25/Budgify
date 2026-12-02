@@ -9,17 +9,17 @@ export function settingsMessage(
 ): string {
   switch (issue.code) {
     case "required":
-      return t("settings.error.companyName");
+      return t("bizSettings.error.companyName");
     case "too_long":
-      return t("settings.error.tooLong").replace("{max}", String(issue.max));
+      return t("bizSettings.error.tooLong").replace("{max}", String(issue.max));
     case "tax_rate_range":
-      return t("settings.error.taxRate");
+      return t("bizSettings.error.taxRate");
     case "payment_terms_range":
-      return t("settings.error.paymentTerms");
+      return t("bizSettings.error.paymentTerms");
     case "prefix_format":
-      return t("settings.error.prefix");
+      return t("bizSettings.error.prefix");
     case "prefix_clash":
-      return t("settings.error.prefixClash");
+      return t("bizSettings.error.prefixClash");
   }
 }
 

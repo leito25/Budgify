@@ -1,8 +1,10 @@
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
     Float,
     ForeignKey,
+    Index,
     Integer,
     MetaData,
     String,
@@ -108,4 +110,39 @@ business_settings_changes = Table(
     Column("field", String, nullable=False),
     Column("old_value", Text, nullable=False),
     Column("new_value", Text, nullable=False),
+)
+
+profiles = Table(
+    "profiles",
+    metadata,
+    Column("person_id", String, ForeignKey("people.id"), primary_key=True),
+    Column("name", String, nullable=False),
+    Column("address", Text, nullable=False),
+    Column("email", String, nullable=False),
+    Column("phone", String, nullable=False),
+    Column("updated_at", String, nullable=False),
+)
+
+# `changes` is JSON text, {field: {"from": old, "to": new}}, so SQLite and Postgres agree.
+profile_history = Table(
+    "profile_history",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("person_id", String, ForeignKey("people.id"), nullable=False),
+    Column("changed_at", String, nullable=False),
+    Column("changes", Text, nullable=False),
+    Index("ix_profile_history_person_time", "person_id", "changed_at"),
+)
+
+# One row per person and challenge. The score is counted from finished rows.
+challenge_progress = Table(
+    "challenge_progress",
+    metadata,
+    Column("person_id", String, ForeignKey("people.id"), primary_key=True),
+    Column("challenge_number", Integer, primary_key=True),
+    Column("wrong_attempts", Integer, nullable=False, default=0),
+    Column("finished", Boolean, nullable=False, default=False),
+    Column("revealed", Boolean, nullable=False, default=False),
+    Column("finished_at", String),
+    Column("is_sample", Boolean, nullable=False, default=False),
 )

@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  checkAnswer,
+  withEntry,
+  type AnswerRefusal,
+  type AnswerResponse,
+  type ChallengeProgress,
+  type OptionId,
+} from "../domain/challenges";
+import { ApiError } from "./client";
+import type { ChallengeStore } from "./challenge-store";
+
+export type ChallengeState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; progress: ChallengeProgress };
+
+type Loaded =
+  { status: "error" } | { status: "ready"; progress: ChallengeProgress };
+
+export type AnswerOutcome =
+  | { status: "saved"; response: AnswerResponse }
+  | { status: "refused"; reason: AnswerRefusal }
+  | { status: "failed"; unreachable: boolean };
+
+export interface ChallengeHandle {
+  state: ChallengeState;
+  saving: boolean;
+  reload: () => void;
+  answer: (number: number, option: OptionId) => Promise<AnswerOutcome>;
+}
+
+/**
+ * Loads progress fresh whenever it is enabled, and shows nothing from before the load.
+ * An answer changes the progress only with what the server saved.
+ */
+export function useChallengeProgress(
+  store: ChallengeStore | null,
+  enabled: boolean,
+): ChallengeHandle {
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [saving, setSaving] = useState(false);
+  // A ref, so a second click in the same moment is stopped before state updates.
+  const inFlight = useRef(false);
+  // Bumped whenever the store, enabled flag or reload changes, so a late save is dropped.
+  const generation = useRef(0);
+
+  useEffect(() => {
+    if (!store || !enabled) return;
+    let active = true;
+    store
+      .load()
+      .then((progress) => active && setLoaded({ status: "ready", progress }))
+      .catch(() => active && setLoaded({ status: "error" }));
+    return () => {
+      active = false;
+      generation.current += 1;
+      setLoaded(null);
+    };
+  }, [store, enabled, attempt]);
+
+  const reload = useCallback(() => setAttempt((count) => count + 1), []);
+  const progress = loaded?.status === "ready" ? loaded.progress : null;
+
+  const answer = useCallback(
+    async (number: number, option: OptionId): Promise<AnswerOutcome> => {
+      if (!store || !progress) return { status: "refused", reason: "saving" };
+      const check = checkAnswer(progress, number, option, inFlight.current);
+      if (!check.ok) return { status: "refused", reason: check.reason };
+      inFlight.current = true;
+      setSaving(true);
+      const startedAt = generation.current;
+      try {
+        const response = await store.answer(number, option);
+        // Drop the result if the session or load it belongs to has changed.
+        if (generation.current === startedAt) {
+          setLoaded((current) =>
+            current?.status === "ready"
+              ? {
+                  status: "ready",
+                  progress: withEntry(current.progress, response.challenge),
+                }
+              : current,
+          );
+        }
+        return { status: "saved", response };
+      } catch (error) {
+        // The server disagreed with the page, so show what it holds.
+        if (
+          error instanceof ApiError &&
+          error.status === 409 &&
+          generation.current === startedAt
+        )
+          reload();
+        const unreachable = error instanceof ApiError && error.status === null;
+        return { status: "failed", unreachable };
+      } finally {
+        inFlight.current = false;
+        setSaving(false);
+      }
+    },
+    [store, progress, reload],
+  );
+
+  const state: ChallengeState =
+    !store || !enabled ? { status: "idle" } : (loaded ?? { status: "loading" });
+  return { state, saving, reload, answer };
+}

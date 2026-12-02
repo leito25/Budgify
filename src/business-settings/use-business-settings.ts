@@ -4,7 +4,7 @@ import type {
   BusinessSettingsStore,
 } from "../../shared/api/business-settings-store";
 
-export type SettingsLoad =
+export type BusinessSettingsLoad =
   | { status: "loading" }
   | { status: "error" }
   | { status: "ready"; data: BusinessSettingsData };
@@ -13,8 +13,8 @@ type Outcome =
   { status: "error" } | { status: "ready"; data: BusinessSettingsData };
 
 /** Loads the settings fresh each time the page opens, and again on a retry. */
-export function useSettings(store: BusinessSettingsStore): {
-  load: SettingsLoad;
+export function useBusinessSettings(store: BusinessSettingsStore): {
+  load: BusinessSettingsLoad;
   retry: () => void;
 } {
   const [attempt, setAttempt] = useState(0);

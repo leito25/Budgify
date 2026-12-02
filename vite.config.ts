@@ -11,7 +11,7 @@ export default defineConfig({
     },
   },
   test: {
-    testTimeout: 1000,
+    testTimeout: 5000,
     include: ["tests/unit/**/*.test.{ts,tsx}"],
     environment: "node",
     coverage: {

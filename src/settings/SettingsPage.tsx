@@ -1,57 +1,105 @@
-import { useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ProfileRefusedError } from "../../shared/api/profile-store";
 import type {
-  BusinessSettingsData,
-  BusinessSettingsStore,
-} from "../../shared/api/business-settings-store";
-import { ApiError } from "../../shared/api/client";
-import { personLabel } from "../../shared/components/AuditNote";
+  HistoryHandle,
+  ProfileHandle,
+} from "../../shared/api/use-profile";
 import {
-  draftFromSettings,
-  settingsForSave,
-  settingsFromDraft,
-  validateBusinessSettings,
-  type SettingsField,
-} from "../../shared/domain/business-settings";
+  ADDRESS_MAX,
+  EMAIL_MAX,
+  NAME_MAX,
+  PHONE_MAX,
+  PHONE_MAX_DIGITS,
+  PHONE_MIN_DIGITS,
+  PROFILE_FIELDS,
+  validateProfile,
+  type HistoryEntry,
+  type Profile,
+  type ProfileErrorKey,
+  type ProfileErrors,
+  type ProfileField,
+  type ProfileValues,
+} from "../../shared/domain/profile";
 import type { Language, TranslationKey } from "../../shared/i18n";
 import { Field } from "../../shared/ui/Field";
-import { settingsMessage } from "../../shared/ui/validation-message";
-import { useSettings } from "./use-settings";
 
 type Translate = (key: TranslationKey) => string;
-type Errors = Partial<Record<SettingsField, string>>;
-type Outcome = "idle" | "saving" | "saved" | "failed";
 
-interface SettingsPageProps {
-  store: BusinessSettingsStore;
-  language: Language;
-  t: Translate;
+const LIMITS: Record<string, { max?: number; min?: number }> = {
+  "name.tooLong": { max: NAME_MAX },
+  "address.tooLong": { max: ADDRESS_MAX },
+  "email.tooLong": { max: EMAIL_MAX },
+  "phone.tooLong": { max: PHONE_MAX },
+  "phone.tooFewDigits": { min: PHONE_MIN_DIGITS },
+  "phone.tooManyDigits": { max: PHONE_MAX_DIGITS },
+};
+
+function errorText(key: ProfileErrorKey, t: Translate): string {
+  const limit = LIMITS[key] ?? {};
+  return t(`settings.error.${key}` as TranslationKey)
+    .replace("{max}", String(limit.max))
+    .replace("{min}", String(limit.min));
 }
 
-export function SettingsPage({ store, language, t }: SettingsPageProps) {
-  const { load, retry } = useSettings(store);
+const LABELS: Record<ProfileField, TranslationKey> = {
+  name: "settings.name",
+  address: "settings.address",
+  email: "settings.email",
+  phone: "settings.phone",
+};
+
+function formatTime(
+  value: string,
+  language: Language,
+  timeZone: string | undefined,
+): string {
+  return new Intl.DateTimeFormat(language === "es" ? "es-CO" : "en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(new Date(value));
+}
+
+interface SettingsPageProps {
+  profile: ProfileHandle;
+  history: HistoryHandle;
+  language: Language;
+  t: Translate;
+  /** Defaults to the person's own time zone. */
+  timeZone?: string;
+}
+
+export function SettingsPage({
+  profile,
+  history,
+  language,
+  t,
+  timeZone,
+}: SettingsPageProps) {
   return (
-    <section className="page-section settings-page">
+    <section className="settings-page">
       <div className="page-heading">
-        <h1>{t("settings.title")}</h1>
-      </div>
-      {load.status === "loading" && (
-        <p className="storage-banner" role="status">
-          {t("settings.loading")}
-        </p>
-      )}
-      {load.status === "error" && (
-        <div className="storage-banner" role="alert">
-          <p>{t("settings.loadError")}</p>
-          <button type="button" className="button secondary" onClick={retry}>
-            {t("api.retry")}
-          </button>
+        <div>
+          <h1>{t("settings.title")}</h1>
+          <p className="muted">{t("settings.intro")}</p>
         </div>
-      )}
-      {load.status === "ready" && (
+      </div>
+      {profile.profile ? (
         <SettingsForm
-          store={store}
-          initial={load.data}
+          saved={profile.profile}
+          onSave={profile.save}
           language={language}
+          timeZone={timeZone}
+          t={t}
+        />
+      ) : (
+        <LoadStatus failed={profile.failed} onRetry={profile.reload} t={t} />
+      )}
+      {profile.profile && (
+        <HistoryList
+          history={history}
+          language={language}
+          timeZone={timeZone}
           t={t}
         />
       )}
@@ -59,199 +107,270 @@ export function SettingsPage({ store, language, t }: SettingsPageProps) {
   );
 }
 
-function SettingsForm({
-  store,
-  initial,
-  language,
-  t,
-}: SettingsPageProps & { initial: BusinessSettingsData }) {
-  const [stored, setStored] = useState(initial);
-  const [draft, setDraft] = useState(() => draftFromSettings(initial.settings));
-  const [errors, setErrors] = useState<Errors>({});
-  const [outcome, setOutcome] = useState<Outcome>("idle");
-
-  function change(field: SettingsField, value: string) {
-    setDraft((current) => ({ ...current, [field]: value }));
-  }
-
-  const inFlight = useRef(false);
-
-  async function save() {
-    if (inFlight.current) return;
-    const submitted = draft;
-    const found = validateBusinessSettings(settingsFromDraft(draft));
-    setErrors(errorsFrom(found, t));
-    if (found.length > 0) return setOutcome("idle");
-    inFlight.current = true;
-    setOutcome("saving");
-    try {
-      const saved = await store.save(settingsForSave(submitted));
-      setStored(saved);
-      // Only fields untouched since submission take the server's values.
-      const fresh = draftFromSettings(saved.settings);
-      setDraft((current) => {
-        const next = { ...current };
-        for (const field of Object.keys(fresh) as SettingsField[]) {
-          if (current[field] === submitted[field]) next[field] = fresh[field];
-        }
-        return next;
-      });
-      setOutcome("saved");
-    } catch (error) {
-      // The typed text stays, and the stored values are not touched.
-      if (error instanceof ApiError) setErrors(serverErrors(error));
-      setOutcome("failed");
-    } finally {
-      inFlight.current = false;
-    }
-  }
-
-  const input = (field: SettingsField, label: TranslationKey, rest = {}) => (
-    <Field label={t(label)} error={errors[field]}>
-      <input
-        id={`settings-${field}`}
-        value={draft[field]}
-        onChange={(event) => change(field, event.target.value)}
-        aria-invalid={Boolean(errors[field])}
-        {...rest}
-      />
-    </Field>
-  );
-  const mono = { className: "mono" };
-
-  return (
-    <form
-      className="settings-form"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      {stored.settings.companyName === "" && (
-        <p className="auth-notice" role="status">
-          {t("settings.namePrompt")}
-        </p>
-      )}
-      <fieldset className="panel-card settings-group">
-        <legend>{t("settings.company")}</legend>
-        {input("companyName", "settings.companyName")}
-        <Field label={t("settings.address")} error={errors.address}>
-          <textarea
-            id="settings-address"
-            rows={3}
-            value={draft.address}
-            onChange={(event) => change("address", event.target.value)}
-            aria-invalid={Boolean(errors.address)}
-          />
-        </Field>
-        {input("email", "settings.email", { type: "email" })}
-        {input("phone", "settings.phone", { type: "tel" })}
-      </fieldset>
-      <fieldset className="panel-card settings-group">
-        <legend>{t("settings.billing")}</legend>
-        {input("taxRate", "settings.taxRate", {
-          ...mono,
-          type: "number",
-          step: "any",
-        })}
-        {input("taxLabel", "settings.taxLabel")}
-        <p className="small muted">{t("settings.taxLabelHint")}</p>
-        {input("paymentTerms", "settings.paymentTerms", {
-          ...mono,
-          type: "number",
-          step: "1",
-        })}
-        {input("quotePrefix", "settings.quotePrefix", mono)}
-        {input("invoicePrefix", "settings.invoicePrefix", mono)}
-        <p className="small muted">{t("settings.prefixHint")}</p>
-      </fieldset>
-      <SaveBar stored={stored} outcome={outcome} language={language} t={t} />
-      <PeopleList people={stored.people} t={t} />
-    </form>
-  );
-}
-
-function errorsFrom(
-  issues: ReturnType<typeof validateBusinessSettings>,
-  t: Translate,
-): Errors {
-  const errors: Errors = {};
-  for (const issue of issues) errors[issue.field] ??= settingsMessage(issue, t);
-  return errors;
-}
-
-function serverErrors(error: ApiError): Errors {
-  return error.fieldErrors as Errors;
-}
-
-function SaveBar({
-  stored,
-  outcome,
-  language,
+function LoadStatus({
+  failed,
+  onRetry,
   t,
 }: {
-  stored: BusinessSettingsData;
-  outcome: Outcome;
-  language: Language;
+  failed: boolean;
+  onRetry: () => void;
   t: Translate;
-}): ReactElement {
-  const { changedBy, changedAt } = stored.settings;
+}) {
+  if (!failed)
+    return (
+      <p className="panel-card" role="status">
+        {t("settings.loading")}
+      </p>
+    );
   return (
-    <div className="settings-save">
-      <button
-        type="submit"
-        className="button primary settings-button"
-        disabled={outcome === "saving"}
-      >
-        {outcome === "saving" ? t("settings.saving") : t("settings.save")}
+    <div className="panel-card" role="alert">
+      <p>{t("settings.loadError")}</p>
+      <button type="button" className="button primary" onClick={onRetry}>
+        {t("settings.retry")}
       </button>
-      <div className="small muted" role="status">
-        {outcome === "saved" && <p>{t("settings.saved")}</p>}
-        {outcome === "failed" && (
-          <p className="settings-failure">{t("settings.saveError")}</p>
-        )}
-        {changedBy && changedAt && (
-          <p>
-            {t("settings.lastChanged")
-              .replace("{person}", personLabel(changedBy))
-              .replace("{date}", formatMoment(changedAt, language))}
-          </p>
-        )}
-      </div>
     </div>
   );
 }
 
-function formatMoment(value: string, language: Language): string {
-  return new Intl.DateTimeFormat(language === "es" ? "es-CO" : "en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
+const asValues = (profile: Profile): ProfileValues => ({
+  name: profile.name,
+  address: profile.address,
+  email: profile.email,
+  phone: profile.phone,
+});
 
-function PeopleList({
-  people,
+function SettingsForm({
+  saved,
+  onSave,
+  language,
+  timeZone,
   t,
 }: {
-  people: BusinessSettingsData["people"];
+  saved: Profile;
+  onSave: ProfileHandle["save"];
+  language: Language;
+  timeZone: string | undefined;
+  t: Translate;
+}) {
+  const [draft, setDraft] = useState<ProfileValues>(asValues(saved));
+  const [errors, setErrors] = useState<ProfileErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [outcome, setOutcome] = useState<"saved" | "failed" | null>(null);
+  const controls = useRef<
+    Partial<Record<ProfileField, HTMLInputElement | HTMLTextAreaElement | null>>
+  >({});
+
+  // A person with no name yet is here to add one. Decided once, so a save never moves focus.
+  const [focusName] = useState(!saved.name);
+  useEffect(() => {
+    if (focusName) controls.current.name?.focus();
+  }, [focusName]);
+
+  function focusFirst(found: ProfileErrors) {
+    const first = PROFILE_FIELDS.find((field) => found[field]);
+    if (first) controls.current[first]?.focus();
+  }
+
+  function change(field: ProfileField, value: string) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setOutcome(null);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const found = validateProfile(draft);
+    setErrors(found);
+    setOutcome(null);
+    if (Object.keys(found).length > 0) return focusFirst(found);
+    setSaving(true);
+    try {
+      const stored = await onSave(draft);
+      if (stored) {
+        // Keep anything typed while the save was pending; only adopt the stored values
+        // when the form still holds exactly what was submitted.
+        const submitted = draft;
+        setDraft((current) =>
+          PROFILE_FIELDS.every((name) => current[name] === submitted[name])
+            ? asValues(stored)
+            : current,
+        );
+        setOutcome("saved");
+      }
+    } catch (error) {
+      const refused = error instanceof ProfileRefusedError;
+      setErrors(refused ? error.errors : {});
+      setOutcome(refused ? null : "failed");
+      if (refused) focusFirst(error.errors);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const field = (name: ProfileField, extra: { mono?: boolean } = {}) => {
+    const shared = {
+      id: `settings-${name}`,
+      value: draft[name],
+      "aria-invalid": errors[name] ? true : undefined,
+      className: extra.mono ? "mono" : undefined,
+      onChange: (event: { target: { value: string } }) =>
+        change(name, event.target.value),
+    };
+    const error = errors[name];
+    return (
+      <Field label={t(LABELS[name])} error={error && errorText(error, t)}>
+        {name === "address" ? (
+          <textarea
+            {...shared}
+            ref={(node) => {
+              controls.current[name] = node;
+            }}
+            rows={4}
+          />
+        ) : (
+          <input
+            {...shared}
+            ref={(node) => {
+              controls.current[name] = node;
+            }}
+            type="text"
+            inputMode={
+              name === "phone" ? "tel" : name === "email" ? "email" : undefined
+            }
+            autoComplete="off"
+          />
+        )}
+      </Field>
+    );
+  };
+
+  return (
+    <form className="panel-card settings-form" onSubmit={submit} noValidate>
+      {field("name")}
+      {field("address")}
+      {field("email", { mono: true })}
+      {field("phone", { mono: true })}
+      <div className="settings-actions">
+        <button
+          type="submit"
+          className="button settings-save"
+          disabled={saving}
+        >
+          {saving ? t("settings.saving") : t("settings.save")}
+        </button>
+        <p className="small muted settings-updated">
+          <span>{t("settings.lastUpdated")}: </span>
+          <strong>
+            {saved.updatedAt
+              ? formatTime(saved.updatedAt, language, timeZone)
+              : t("settings.notSavedYet")}
+          </strong>
+        </p>
+      </div>
+      {outcome === "saved" && (
+        <p className="settings-result" role="status">
+          {t("settings.saved")}
+        </p>
+      )}
+      {outcome === "failed" && (
+        <p className="field-error" role="alert">
+          {t("settings.saveError")}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function HistoryValue({ value, t }: { value: string; t: Translate }) {
+  return value ? (
+    <q className="history-value">{value}</q>
+  ) : (
+    <em className="history-value">{t("settings.blank")}</em>
+  );
+}
+
+function HistoryItem({
+  entry,
+  language,
+  timeZone,
+  t,
+}: {
+  entry: HistoryEntry;
+  language: Language;
+  timeZone: string | undefined;
   t: Translate;
 }) {
   return (
-    <section
-      className="panel-card settings-group"
-      aria-labelledby="people-title"
-    >
-      <h2 id="people-title">{t("settings.people")}</h2>
-      <p className="small muted">{t("settings.peopleNote")}</p>
-      {people.length === 0 ? (
-        <p className="small">{t("settings.peopleEmpty")}</p>
-      ) : (
-        <ul className="settings-people">
-          {people.map((person) => (
-            <li key={person.id}>{personLabel(person)}</li>
+    <li className="history-entry">
+      <time dateTime={entry.changedAt}>
+        {formatTime(entry.changedAt, language, timeZone)}
+      </time>
+      <ul>
+        {PROFILE_FIELDS.map((name) => {
+          const change = entry.changes[name];
+          return (
+            change && (
+              <li key={name}>
+                <strong>{t(LABELS[name])}</strong> {t("settings.from")}{" "}
+                <HistoryValue value={change.from} t={t} /> {t("settings.to")}{" "}
+                <HistoryValue value={change.to} t={t} />
+              </li>
+            )
+          );
+        })}
+      </ul>
+    </li>
+  );
+}
+
+function HistoryList({
+  history,
+  language,
+  timeZone,
+  t,
+}: {
+  history: HistoryHandle;
+  language: Language;
+  timeZone: string | undefined;
+  t: Translate;
+}) {
+  return (
+    <section className="panel-card settings-history" aria-labelledby="history">
+      <h2 id="history">{t("settings.history")}</h2>
+      {history.status === "loading" && (
+        <p className="muted" role="status">
+          {t("settings.loading")}
+        </p>
+      )}
+      {history.status === "error" && (
+        <p className="field-error" role="alert">
+          {t("settings.historyError")}
+        </p>
+      )}
+      {history.status === "ready" && history.entries.length === 0 && (
+        <p className="muted">{t("settings.historyEmpty")}</p>
+      )}
+      {history.entries.length > 0 && (
+        <ol className="history-list">
+          {history.entries.map((entry) => (
+            <HistoryItem
+              key={entry.id}
+              entry={entry}
+              language={language}
+              timeZone={timeZone}
+              t={t}
+            />
           ))}
-        </ul>
+        </ol>
+      )}
+      {history.hasMore && (
+        <button
+          type="button"
+          className="button secondary"
+          disabled={history.loadingMore}
+          onClick={history.showMore}
+        >
+          {t("settings.showMore")}
+        </button>
       )}
     </section>
   );

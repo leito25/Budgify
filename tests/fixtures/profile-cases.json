@@ -1,0 +1,142 @@
+{
+  "limits": {
+    "nameMax": 100,
+    "addressMax": 300,
+    "emailMax": 254,
+    "phoneMax": 30,
+    "phoneMinDigits": 7,
+    "phoneMaxDigits": 15
+  },
+  "valid": [
+    { "id": "name only", "input": { "name": "Ana Torres" } },
+    {
+      "id": "everything filled",
+      "input": {
+        "name": "Ana Torres",
+        "address": "Calle 10 #5-20\nMedellín",
+        "email": "ana.torres@budgify.ng",
+        "phone": "+57 (000) 000-0000"
+      }
+    },
+    {
+      "id": "blank optional fields",
+      "input": { "name": "Ana", "address": "", "email": "", "phone": "" }
+    },
+    {
+      "id": "name at the limit",
+      "input": { "name": { "repeat": "a", "times": 100 } }
+    },
+    {
+      "id": "address at the limit",
+      "input": { "name": "Ana", "address": { "repeat": "b", "times": 300 } }
+    },
+    {
+      "id": "email at the limit",
+      "input": {
+        "name": "Ana",
+        "email": { "repeat": "c", "times": 243, "suffix": "@budgify.ng" }
+      }
+    },
+    {
+      "id": "seven digits",
+      "input": { "name": "Ana", "phone": "1234567" }
+    },
+    {
+      "id": "fifteen digits",
+      "input": { "name": "Ana", "phone": "123456789012345" }
+    },
+    {
+      "id": "emoji count as one character each",
+      "input": { "name": { "repeat": "😀", "times": 100 } }
+    }
+  ],
+  "invalid": [
+    {
+      "id": "missing name",
+      "input": {},
+      "errors": { "name": "name.required" }
+    },
+    {
+      "id": "empty name",
+      "input": { "name": "" },
+      "errors": { "name": "name.required" }
+    },
+    {
+      "id": "spaces only name",
+      "input": { "name": "   " },
+      "errors": { "name": "name.required" }
+    },
+    {
+      "id": "name over the limit",
+      "input": { "name": { "repeat": "a", "times": 101 } },
+      "errors": { "name": "name.tooLong" }
+    },
+    {
+      "id": "address over the limit",
+      "input": { "name": "Ana", "address": { "repeat": "b", "times": 301 } },
+      "errors": { "address": "address.tooLong" }
+    },
+    {
+      "id": "email without at",
+      "input": { "name": "Ana", "email": "ana.budgify.ng" },
+      "errors": { "email": "email.invalid" }
+    },
+    {
+      "id": "email with two ats",
+      "input": { "name": "Ana", "email": "a@b@budgify.ng" },
+      "errors": { "email": "email.invalid" }
+    },
+    {
+      "id": "email without a dot in the domain",
+      "input": { "name": "Ana", "email": "ana@budgify" },
+      "errors": { "email": "email.invalid" }
+    },
+    {
+      "id": "email with nothing before the at",
+      "input": { "name": "Ana", "email": "@budgify.ng" },
+      "errors": { "email": "email.invalid" }
+    },
+    {
+      "id": "email with a space",
+      "input": { "name": "Ana", "email": "an a@budgify.ng" },
+      "errors": { "email": "email.invalid" }
+    },
+    {
+      "id": "email over the limit",
+      "input": {
+        "name": "Ana",
+        "email": { "repeat": "c", "times": 244, "suffix": "@budgify.ng" }
+      },
+      "errors": { "email": "email.tooLong" }
+    },
+    {
+      "id": "phone with letters",
+      "input": { "name": "Ana", "phone": "555-CALL-NOW" },
+      "errors": { "phone": "phone.invalid" }
+    },
+    {
+      "id": "phone with six digits",
+      "input": { "name": "Ana", "phone": "123456" },
+      "errors": { "phone": "phone.tooFewDigits" }
+    },
+    {
+      "id": "phone with sixteen digits",
+      "input": { "name": "Ana", "phone": "1234567890123456" },
+      "errors": { "phone": "phone.tooManyDigits" }
+    },
+    {
+      "id": "phone over thirty characters",
+      "input": { "name": "Ana", "phone": { "repeat": "1 ", "times": 16 } },
+      "errors": { "phone": "phone.tooLong" }
+    },
+    {
+      "id": "several fields at once",
+      "input": { "name": "", "email": "nope", "phone": "12" },
+      "errors": {
+        "name": "name.required",
+        "email": "email.invalid",
+        "phone": "phone.tooFewDigits"
+      }
+    }
+  ]
+}

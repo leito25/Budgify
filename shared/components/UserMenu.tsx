@@ -20,20 +20,25 @@ export function initialsFor(user: SessionUser): string {
 
 interface UserMenuProps {
   user: SessionUser;
+  /** The name saved in Settings. It comes first for the initials, once loaded. */
+  savedName?: string | null;
   theme: Theme;
   onTheme: (theme: Theme) => void;
+  onSettings: () => void;
   onSignOut: () => void;
-  /** When given, the menu has a Settings item. */
-  onSettings?: () => void;
+  /** When given, the menu has a Business settings item. */
+  onBusinessSettings?: () => void;
   t: (key: TranslationKey) => string;
 }
 
 export function UserMenu({
   user,
+  savedName,
   theme,
   onTheme,
-  onSignOut,
   onSettings,
+  onSignOut,
+  onBusinessSettings,
   t,
 }: UserMenuProps) {
   const menuId = useId();
@@ -88,7 +93,9 @@ export function UserMenu({
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((value) => !value)}
       >
-        <span aria-hidden="true">{initialsFor(user)}</span>
+        <span aria-hidden="true">
+          {initialsFor({ ...user, name: savedName?.trim() || user.name })}
+        </span>
         <span className="sr-only">{t("menu.label")}</span>
       </button>
       {open && (
@@ -122,17 +129,28 @@ export function UserMenu({
               </button>
             ))}
           </div>
-          {onSettings && (
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            onClick={() => {
+              setOpen(false);
+              onSettings();
+            }}
+          >
+            {t("menu.settings")}
+          </button>
+          {onBusinessSettings && (
             <button
               type="button"
               role="menuitem"
               tabIndex={-1}
               onClick={() => {
                 setOpen(false);
-                onSettings();
+                onBusinessSettings();
               }}
             >
-              {t("menu.settings")}
+              {t("menu.businessSettings")}
             </button>
           )}
           <button

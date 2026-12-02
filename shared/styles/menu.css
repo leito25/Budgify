@@ -85,3 +85,18 @@
     font-size: 12px;
   }
 }
+
+.name-notice {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface-active);
+  color: var(--ink-active);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.name-notice a {
+  color: inherit;
+  text-decoration: underline;
+}

@@ -32,18 +32,27 @@ export async function fillSignIn(
  * at the test server's date; axe's own timers stall under a frozen clock,
  * so accessibility tests pass `{ freezeTime: false }`.
  */
-export async function signInOnly(page: Page, { freezeTime = true } = {}) {
+export interface SignInOptions {
+  freezeTime?: boolean;
+  /** One of the test server's people. Ana is the default. */
+  email?: string;
+}
+
+export async function signInOnly(
+  page: Page,
+  { freezeTime = true, email = TEST_EMAIL }: SignInOptions = {},
+) {
   if (freezeTime)
     await page.clock.install({ time: new Date("2026-11-23T12:00:00.000Z") });
   await page.goto("/");
-  await fillSignIn(page);
+  await fillSignIn(page, email);
 }
 
 export async function signIn(
   page: Page,
   mode = "personal",
   region = "US",
-  options?: { freezeTime?: boolean },
+  options?: SignInOptions,
 ) {
   await signInOnly(page, options);
   await page.getByLabel("Region").selectOption(region);

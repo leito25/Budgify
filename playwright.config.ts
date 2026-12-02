@@ -36,8 +36,8 @@ const projects = [
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
-  // Four browsers and four test servers at once; more workers crash Firefox.
-  workers: 4,
+  // Firefox crashes in the accessibility checks with more than two workers.
+  workers: 2,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
