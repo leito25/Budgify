@@ -44,6 +44,8 @@ export function useChallengeProgress(
   const [saving, setSaving] = useState(false);
   // A ref, so a second click in the same moment is stopped before state updates.
   const inFlight = useRef(false);
+  // Bumped whenever the store, enabled flag or reload changes, so a late save is dropped.
+  const generation = useRef(0);
 
   useEffect(() => {
     if (!store || !enabled) return;
@@ -54,6 +56,7 @@ export function useChallengeProgress(
       .catch(() => active && setLoaded({ status: "error" }));
     return () => {
       active = false;
+      generation.current += 1;
       setLoaded(null);
     };
   }, [store, enabled, attempt]);
@@ -68,16 +71,29 @@ export function useChallengeProgress(
       if (!check.ok) return { status: "refused", reason: check.reason };
       inFlight.current = true;
       setSaving(true);
+      const startedAt = generation.current;
       try {
         const response = await store.answer(number, option);
-        setLoaded({
-          status: "ready",
-          progress: withEntry(progress, response.challenge),
-        });
+        // Drop the result if the session or load it belongs to has changed.
+        if (generation.current === startedAt) {
+          setLoaded((current) =>
+            current?.status === "ready"
+              ? {
+                  status: "ready",
+                  progress: withEntry(current.progress, response.challenge),
+                }
+              : current,
+          );
+        }
         return { status: "saved", response };
       } catch (error) {
         // The server disagreed with the page, so show what it holds.
-        if (error instanceof ApiError && error.status === 409) reload();
+        if (
+          error instanceof ApiError &&
+          error.status === 409 &&
+          generation.current === startedAt
+        )
+          reload();
         const unreachable = error instanceof ApiError && error.status === null;
         return { status: "failed", unreachable };
       } finally {

@@ -90,4 +90,33 @@ describe("challenge store and hook", () => {
     const hook = renderHook(() => useChallengeProgress(store, true));
     await waitFor(() => expect(hook.result.current.state.status).toBe("error"));
   });
+  it("drops a save that finishes after sign-out", async () => {
+    const backend = stubFetch();
+    const real = storeOver();
+    const progress = await real.load();
+    let finishSave: (value: unknown) => void = () => {};
+    const slow = {
+      load: () => Promise.resolve(progress),
+      answer: () => new Promise((resolve) => (finishSave = resolve)),
+    } as unknown as ChallengeStore;
+    const hook = renderHook(
+      ({ enabled }) => useChallengeProgress(slow, enabled),
+      { initialProps: { enabled: true } },
+    );
+    await waitFor(() => expect(hook.result.current.state.status).toBe("ready"));
+    let pending!: Promise<unknown>;
+    act(() => {
+      pending = hook.result.current.answer(1, "b");
+    });
+    hook.rerender({ enabled: false });
+    expect(hook.result.current.state.status).toBe("idle");
+    const saved = await real.answer(1, "b");
+    await act(async () => {
+      finishSave(saved);
+      await pending;
+    });
+    hook.rerender({ enabled: true });
+    expect(hook.result.current.state.status).toBe("loading");
+    expect(backend.requests.length).toBeGreaterThan(0);
+  });
 });
