@@ -1,7 +1,17 @@
+import json
+import re
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+)
+from pydantic_core import ErrorDetails
 from pydantic.alias_generators import to_camel
 from sqlalchemy import Row
 
@@ -169,6 +179,166 @@ def income_out(row: Row[Any], people: People) -> IncomeOut:
         date_received=row.date_received,
         frequency=row.frequency,
         **_audit(row, people),
+    )
+
+
+NAME_MAX = 100
+ADDRESS_MAX = 300
+EMAIL_MAX = 254
+PHONE_MAX = 30
+PHONE_MIN_DIGITS = 7
+PHONE_MAX_DIGITS = 15
+PROFILE_FIELDS = ("name", "address", "email", "phone")
+HISTORY_PAGE_MAX = 100
+
+_EMAIL = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
+_PHONE_CHARACTERS = re.compile(r"[0-9 +\-().]*")
+
+# Messages never repeat the value that was sent.
+PROFILE_MESSAGES = {
+    "name.required": "Name is required.",
+    "name.tooLong": f"Name must be at most {NAME_MAX} characters.",
+    "address.tooLong": f"Address must be at most {ADDRESS_MAX} characters.",
+    "email.invalid": "Email must look like name@example.com.",
+    "email.tooLong": f"Email must be at most {EMAIL_MAX} characters.",
+    "phone.invalid": "Phone may only have digits, spaces and + - ( ) .",
+    "phone.tooLong": f"Phone must be at most {PHONE_MAX} characters.",
+    "phone.tooFewDigits": f"Phone needs at least {PHONE_MIN_DIGITS} digits.",
+    "phone.tooManyDigits": f"Phone can have at most {PHONE_MAX_DIGITS} digits.",
+    "field.invalid": "This value is not valid.",
+    "field.unknown": "This field is not allowed.",
+}
+
+Trimmed = Annotated[str, StringConstraints(strip_whitespace=True)]
+
+
+def _phone_problem(phone: str) -> str | None:
+    if not _PHONE_CHARACTERS.fullmatch(phone):
+        return "phone.invalid"
+    if len(phone) > PHONE_MAX:
+        return "phone.tooLong"
+    digits = sum(character.isdigit() for character in phone)
+    if digits < PHONE_MIN_DIGITS:
+        return "phone.tooFewDigits"
+    return "phone.tooManyDigits" if digits > PHONE_MAX_DIGITS else None
+
+
+class ProfileIn(ApiModel):
+    """A person's own settings. Unknown fields are refused, values are trimmed."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    name: Trimmed
+    address: Trimmed = ""
+    email: Trimmed = ""
+    phone: Trimmed = ""
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, name: str) -> str:
+        if not name:
+            raise ValueError("name.required")
+        if len(name) > NAME_MAX:
+            raise ValueError("name.tooLong")
+        return name
+
+    @field_validator("address")
+    @classmethod
+    def _check_address(cls, address: str) -> str:
+        if len(address) > ADDRESS_MAX:
+            raise ValueError("address.tooLong")
+        return address
+
+    @field_validator("email")
+    @classmethod
+    def _check_email(cls, email: str) -> str:
+        if len(email) > EMAIL_MAX:
+            raise ValueError("email.tooLong")
+        if email and not _EMAIL.fullmatch(email):
+            raise ValueError("email.invalid")
+        return email
+
+    @field_validator("phone")
+    @classmethod
+    def _check_phone(cls, phone: str) -> str:
+        problem = _phone_problem(phone) if phone else None
+        if problem:
+            raise ValueError(problem)
+        return phone
+
+
+class ProfileFieldError(ApiModel):
+    field: str
+    key: str
+    message: str
+
+
+def _error_key(error: ErrorDetails) -> str:
+    kind = error["type"]
+    if kind == "value_error":
+        return str(error["msg"]).removeprefix("Value error, ")
+    if kind == "missing":
+        return "name.required"
+    return "field.unknown" if kind == "extra_forbidden" else "field.invalid"
+
+
+def profile_errors(error: ValidationError) -> list[ProfileFieldError]:
+    """The field messages for a refused body, with no submitted values in them."""
+    found: list[ProfileFieldError] = []
+    for detail in error.errors(include_input=False, include_url=False):
+        key = _error_key(detail)
+        field = str(detail["loc"][0]) if detail["loc"] else ""
+        found.append(
+            ProfileFieldError(field=field, key=key, message=PROFILE_MESSAGES[key])
+        )
+    return found
+
+
+class ProfileOut(ApiModel):
+    name: str
+    address: str
+    email: str
+    phone: str
+    updated_at: str | None
+
+
+class FieldChange(BaseModel):
+    """What one field was before and after a save; "" means blank."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    before: str = Field(alias="from")
+    after: str = Field(alias="to")
+
+
+class HistoryEntryOut(ApiModel):
+    id: int
+    changed_at: str
+    changes: dict[str, FieldChange]
+
+
+class HistoryPageOut(ApiModel):
+    entries: list[HistoryEntryOut]
+    total: int
+
+
+def profile_out(row: Row[Any] | None) -> ProfileOut:
+    if row is None:
+        return ProfileOut(name="", address="", email="", phone="", updated_at=None)
+    return ProfileOut(
+        name=row.name,
+        address=row.address,
+        email=row.email,
+        phone=row.phone,
+        updated_at=row.updated_at,
+    )
+
+
+def history_entry_out(row: Row[Any]) -> HistoryEntryOut:
+    return HistoryEntryOut(
+        id=row.id,
+        changed_at=row.changed_at,
+        changes=json.loads(row.changes),
     )
 
 

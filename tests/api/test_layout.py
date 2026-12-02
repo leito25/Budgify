@@ -8,6 +8,7 @@ FEATURE_MODULES = (
     "api.search",
     "api.challenges",
     "api.sample_data",
+    "api.maintenance",
     "api.app",
 )
 

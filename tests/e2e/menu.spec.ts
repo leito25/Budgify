@@ -158,3 +158,15 @@ test("the menu fits and works at the phone width", async ({ page }) => {
   expect(panel!.x).toBeGreaterThanOrEqual(0);
   expect(panel!.x + panel!.width).toBeLessThanOrEqual(320);
 });
+
+test("Settings is in the menu before Sign out and opens with the keyboard", async ({
+  page,
+}) => {
+  await signIn(page);
+  await openMenu(page);
+  await expect(page.getByRole("menuitem")).toHaveText(["Settings", "Sign out"]);
+  await page.getByRole("menuitem", { name: "Settings" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("menu")).toBeHidden();
+});

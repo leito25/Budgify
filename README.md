@@ -32,6 +32,10 @@ For development with hot reload, run `npm run dev:api` and `npm run dev` in two 
 
 `npm run serve:test` starts the test app instead: fixed sample data, a fixed date, an in-memory database and a test sign-in (`ana@budgify.ng`, password `test-password`) that never contacts Supabase and needs no `.env`. Use it for UI checks.
 
+### Sample data commands
+
+`npm run seed` restores the sample settings and history for the sample person, and the Small Business sample records if none remain. `npm run seed -- --email you@example.com` gives the sample settings to an account that has already signed in. An account that already has settings is refused unless you add `--force`, which replaces them and their history. `npm run empty` deletes loans, payments and income and never touches anyone's settings or history. Both read `DATABASE_URL` from `.env` and are safe to run twice.
+
 Signing in and using Small Business need an internet connection. The Personal workspace keeps working in an already-open page without one. There is no service worker, so an offline first visit or reload is not guaranteed.
 
 The target browsers are current Chrome, Edge, Firefox and Safari. Automated browser coverage uses Chromium, Firefox, WebKit and a 375-pixel viewport.

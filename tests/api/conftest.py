@@ -11,7 +11,7 @@ from sqlalchemy import Engine
 from api.app import create_app
 from api.shared.db import create_sqlite_engine
 from api.shared.settings import Settings
-from api.testing import TestVerifier, access_token, router
+from api.testing import TEST_ROUTERS, TestVerifier, access_token
 
 FIXED_DAY = date(2026, 11, 23)
 TIME_LIMIT_SECONDS = 1.0
@@ -78,7 +78,7 @@ def make_client(
             "today": FIXED_DAY,
             "now": clock,
             "static_dir": None,
-            "extra_routers": [router],
+            "extra_routers": TEST_ROUTERS,
         }
         return TestClient(create_app(**{**options, **overrides}))
 

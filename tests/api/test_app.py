@@ -16,6 +16,9 @@ PROTECTED = [
     ("post", "/api/income"),
     ("put", "/api/income/x"),
     ("delete", "/api/income/x"),
+    ("get", "/api/profile"),
+    ("put", "/api/profile"),
+    ("get", "/api/profile/history"),
     ("get", "/api/challenges"),
     ("post", "/api/challenges/x/answer"),
 ]

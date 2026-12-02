@@ -26,6 +26,7 @@ An Important finding must be fixed before the change merges. A finding is Import
 - Also check every `await` in a hook or handler that sets state afterwards (a save, a load, a refresh), not only shared promises. The result must be dropped if the store, the person or the load that started it has changed, and it must merge into the latest state (a functional update), not a copy captured before the `await`. Require a test that signs out while the save is pending. This was missed twice: the token refresh in multi-user and the challenge save in finance-minigame.
 - For check-then-write on shared data, verify a concurrent loser gets the intended error (for example a 409 on a unique-key conflict), not a 500 or a silent no-op.
 - Verify sign-in, theme changes, resets, CRUD, and other saves have regression coverage for immediate follow-up actions.
+- For a form that saves, verify the response never overwrites what the person typed while the save was pending: the draft is replaced only if it still equals what was submitted. Check by typing during a slow save, not only by reading the handler.
 
 ## Tests that cannot prove a rule
 

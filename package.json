@@ -21,8 +21,8 @@
     "dev:api": "uv run uvicorn api.main:app --reload --port 8765",
     "check:i18n": "node scripts/check-i18n.mjs",
     "reset": "node scripts/reset.mjs",
-    "seed": "uv run python -m scripts.seed",
-    "empty": "uv run python -m scripts.empty"
+    "seed": "uv run python -m api.maintenance seed",
+    "empty": "uv run python -m api.maintenance empty"
   },
   "dependencies": {
     "react": "^19.2.0",
