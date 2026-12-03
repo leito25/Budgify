@@ -28,8 +28,8 @@ jobs:
           version: latest
       - name: Install Python checks
         run: |
-          uv tool install ruff
-          uv tool install ty
+          uv tool install ruff==0.17.6
+          uv tool install ty==0.0.110
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: uv sync
       - run: npm ci

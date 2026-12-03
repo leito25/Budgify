@@ -2,10 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
+from api.search import search_workspace
 from api.shared.auth import CurrentPerson
 from api.shared.db import transaction
 from api.shared.schemas import SearchResult
-from api.search import search_workspace
 
 router = APIRouter(prefix="/api")
 

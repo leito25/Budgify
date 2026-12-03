@@ -7,12 +7,18 @@ from api.shared.tables import metadata, profile_history, profiles
 _POLICIES = [
     "ALTER TABLE profiles ENABLE ROW LEVEL SECURITY",
     "ALTER TABLE profile_history ENABLE ROW LEVEL SECURITY",
-    "CREATE POLICY profiles_own_row ON profiles FOR ALL "
-    "USING (auth.uid()::text = person_id) WITH CHECK (auth.uid()::text = person_id)",
-    "CREATE POLICY profile_history_read_own ON profile_history FOR SELECT "
-    "USING (auth.uid()::text = person_id)",
-    "CREATE POLICY profile_history_add_own ON profile_history FOR INSERT "
-    "WITH CHECK (auth.uid()::text = person_id)",
+    (
+        "CREATE POLICY profiles_own_row ON profiles FOR ALL "
+        "USING (auth.uid()::text = person_id) WITH CHECK (auth.uid()::text = person_id)"
+    ),
+    (
+        "CREATE POLICY profile_history_read_own ON profile_history FOR SELECT "
+        "USING (auth.uid()::text = person_id)"
+    ),
+    (
+        "CREATE POLICY profile_history_add_own ON profile_history FOR INSERT "
+        "WITH CHECK (auth.uid()::text = person_id)"
+    ),
 ]
 
 

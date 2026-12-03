@@ -12,8 +12,8 @@ from pydantic import (
     ValidationInfo,
     field_validator,
 )
-from pydantic_core import ErrorDetails
 from pydantic.alias_generators import to_camel
+from pydantic_core import ErrorDetails
 from sqlalchemy import Row
 
 from api.shared.auth import Person
