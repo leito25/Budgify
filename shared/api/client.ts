@@ -1,6 +1,9 @@
 import { SignedOutError } from "../auth/session";
 
 export class ApiError extends Error {
+  /** The server's message for each field it refused, by field name. */
+  readonly fieldErrors: Record<string, string>;
+
   constructor(
     message: string,
     readonly status: number | null,
@@ -9,6 +12,7 @@ export class ApiError extends Error {
   ) {
     super(message);
     this.name = "ApiError";
+    this.fieldErrors = fieldErrorsFrom(detail);
   }
 }
 
@@ -20,6 +24,18 @@ export interface ApiClientOptions {
    * the token the server refused, so a late answer can't end a newer session.
    */
   onSignedOut: (refusedToken?: string) => void;
+}
+
+/** The API names each field at fault as `loc: ["body", "<field>"]`. */
+function fieldErrorsFrom(detail: unknown): Record<string, string> {
+  if (!Array.isArray(detail)) return {};
+  const errors: Record<string, string> = {};
+  for (const item of detail as { loc?: unknown[]; msg?: unknown }[]) {
+    const field = item.loc?.at(-1);
+    if (typeof field === "string" && typeof item.msg === "string")
+      errors[field] ??= item.msg.replace(/^Value error, /, "");
+  }
+  return errors;
 }
 
 async function failure(response: Response): Promise<ApiError> {

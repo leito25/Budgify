@@ -15,10 +15,12 @@ function setup(
   theme: Theme = "light",
   user: { id: string; email: string; name: string | null } = ana,
   savedName: string | null = null,
+  withBusinessSettings = false,
 ) {
   const onTheme = vi.fn();
   const onSignOut = vi.fn();
   const onSettings = vi.fn();
+  const onBusinessSettings = vi.fn();
   render(
     <UserMenu
       user={user}
@@ -27,11 +29,19 @@ function setup(
       onTheme={onTheme}
       onSettings={onSettings}
       onSignOut={onSignOut}
+      onBusinessSettings={withBusinessSettings ? onBusinessSettings : undefined}
       t={t}
     />,
   );
   const button = screen.getByRole("button", { name: "Account menu" });
-  return { button, onTheme, onSignOut, onSettings, user: userEvent.setup() };
+  return {
+    button,
+    onTheme,
+    onSignOut,
+    onSettings,
+    onBusinessSettings,
+    user: userEvent.setup(),
+  };
 }
 
 describe("initials", () => {
@@ -171,6 +181,70 @@ describe("user menu", () => {
     const { button, user } = setup();
     await user.click(button);
     await user.click(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+describe("user menu Business settings item", () => {
+  it("is absent without onBusinessSettings and present with it, between Settings and Sign out", async () => {
+    const without = setup();
+    await without.user.click(without.button);
+    expect(
+      screen.queryByRole("menuitem", { name: "Business settings" }),
+    ).toBeNull();
+    cleanup();
+
+    const { button, user } = setup("light", ana, null, true);
+    await user.click(button);
+    const names = screen
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent);
+    expect(names).toEqual(["Settings", "Business settings", "Sign out"]);
+  });
+
+  it("is reached with the arrow keys", async () => {
+    const { button, user } = setup("light", ana, null, true);
+    await user.click(button);
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitem", { name: "Business settings" }),
+    );
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitem", { name: "Sign out" }),
+    );
+  });
+
+  it.each([["{Enter}"], [" "]])(
+    "opens business settings with %j",
+    async (key) => {
+      const { button, onBusinessSettings, onSettings, user } = setup(
+        "light",
+        ana,
+        null,
+        true,
+      );
+      await user.click(button);
+      screen.getByRole("menuitem", { name: "Business settings" }).focus();
+      await user.keyboard(key);
+      expect(onBusinessSettings).toHaveBeenCalledOnce();
+      expect(onSettings).not.toHaveBeenCalled();
+      expect(screen.queryByRole("menu")).toBeNull();
+    },
+  );
+
+  it("opens business settings with a click and closes the menu", async () => {
+    const { button, onBusinessSettings, user } = setup(
+      "light",
+      ana,
+      null,
+      true,
+    );
+    await user.click(button);
+    await user.click(
+      screen.getByRole("menuitem", { name: "Business settings" }),
+    );
+    expect(onBusinessSettings).toHaveBeenCalledOnce();
     expect(screen.queryByRole("menu")).toBeNull();
   });
 });

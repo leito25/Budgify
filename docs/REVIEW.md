@@ -10,6 +10,7 @@ Make a separate pass over every change for each of these:
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 - **Matches spec.md and the current change plan:** the change does what those documents say, with nothing missing and nothing extra.
 - **Spec drift:** Flag code or behavior that `spec.md` does not describe.
+- **Scope:** Run `git diff --stat main...HEAD` and flag every file the intent, spec or plan doesn't explain: other changes' folders, generated files and screenshots the tests rewrote, editor settings, notes and tooling. Each needs a reason in the plan or a revert.
 - **Coding standards:** Check code changes against `docs/STANDARDS.md`.
 
 ## Important

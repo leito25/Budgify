@@ -4,7 +4,9 @@ from datetime import date, timedelta
 from sqlalchemy import Connection, Engine, delete, select
 
 from api.shared.db import transaction
+from api.shared.queries import SAMPLE_PERSON_ID
 from api.shared.tables import (
+    business_settings,
     challenge_progress,
     income,
     loans,
@@ -15,7 +17,6 @@ from api.shared.tables import (
     workspace_settings,
 )
 
-SAMPLE_PERSON_ID = "sample-person"
 SAMPLE_PERSON_EMAIL = "team@sample-business.ng"
 
 
@@ -69,6 +70,22 @@ def _sample_income(today: date) -> list[dict[str, object]]:
         _income("sales", "Monthly sales", 60_000_000, today, "recurring"),
         _income("order", "Panadería seasonal order", 4_000_000, today, "one_time"),
     ]
+
+
+def _sample_business_settings(now: str) -> dict[str, object]:
+    return {
+        "company_name": "Casa Norte Café",
+        "address": "Calle 1 # 2-3\nLocal 4",
+        "email": "hola@casa-norte.ng",
+        "phone": "+000 000 000 0000",
+        "tax_rate": 19.0,
+        "tax_label": "IVA",
+        "payment_terms": 30,
+        "quote_prefix": "QUO-",
+        "invoice_prefix": "INV-",
+        "changed_by": SAMPLE_PERSON_ID,
+        "changed_at": now,
+    }
 
 
 # A made-up person who fits the sample loans. The .ng address and the phone number
@@ -180,6 +197,11 @@ def ensure_sample_data(engine: Engine, today: date, now: str) -> bool:
         _ensure_sample_person(connection, now)
         connection.execute(
             workspace_settings.insert().values(id=1, region="CO", base_currency="COP")
+        )
+        connection.execute(
+            business_settings.update()
+            .where(business_settings.c.id == 1)
+            .values(**_sample_business_settings(now))
         )
         _write_sample_records(connection, today, now)
         _write_sample_profile(connection, SAMPLE_PERSON_ID)

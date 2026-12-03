@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from api.shared.db import transaction
 from api.shared.schemas import PROFILE_FIELDS, People, PersonRef, ProfileIn
 from api.shared.tables import (
+    business_settings,
     challenge_progress,
     income,
     loans,
@@ -17,6 +18,8 @@ from api.shared.tables import (
     profile_history,
     profiles,
 )
+
+SAMPLE_PERSON_ID = "sample-person"
 
 
 def load_people(connection: Connection) -> People:
@@ -43,6 +46,22 @@ def find_payment(
             payments.c.installment_index == installment_index,
         )
     ).first()
+
+
+def load_business_settings(connection: Connection, lock: bool = False) -> Row[Any]:
+    query = select(business_settings).where(business_settings.c.id == 1)
+    return connection.execute(query.with_for_update() if lock else query).one()
+
+
+def load_attached_people(connection: Connection) -> list[PersonRef]:
+    """Everyone who has used the API, except the made-up sample person."""
+    label = func.lower(func.coalesce(people.c.name, people.c.email))
+    rows = connection.execute(
+        select(people)
+        .where(people.c.id != SAMPLE_PERSON_ID)
+        .order_by(label, people.c.email)
+    ).all()
+    return [PersonRef(id=r.id, name=r.name, email=r.email) for r in rows]
 
 
 # Every profile query below takes the person id and has no form without it.

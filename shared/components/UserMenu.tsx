@@ -26,6 +26,8 @@ interface UserMenuProps {
   onTheme: (theme: Theme) => void;
   onSettings: () => void;
   onSignOut: () => void;
+  /** When given, the menu has a Business settings item. */
+  onBusinessSettings?: () => void;
   t: (key: TranslationKey) => string;
 }
 
@@ -36,6 +38,7 @@ export function UserMenu({
   onTheme,
   onSettings,
   onSignOut,
+  onBusinessSettings,
   t,
 }: UserMenuProps) {
   const menuId = useId();
@@ -137,6 +140,19 @@ export function UserMenu({
           >
             {t("menu.settings")}
           </button>
+          {onBusinessSettings && (
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              onClick={() => {
+                setOpen(false);
+                onBusinessSettings();
+              }}
+            >
+              {t("menu.businessSettings")}
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"

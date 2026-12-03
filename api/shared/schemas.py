@@ -9,6 +9,7 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationError,
+    ValidationInfo,
     field_validator,
 )
 from pydantic_core import ErrorDetails
@@ -103,6 +104,64 @@ class IncomeOut(Audit):
     frequency: str
 
 
+Address = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+Email = Annotated[str, StringConstraints(strip_whitespace=True, max_length=254)]
+Phone = Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)]
+TaxLabel = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]
+CompanyName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+]
+Prefix = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]{1,10}$")]
+PREFIX_CLASH = (
+    "Quote and invoice prefixes must differ, and neither can start with the other."
+)
+
+
+class BusinessSettingsIn(ApiModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, strict=True
+    )
+
+    company_name: CompanyName
+    address: Address = ""
+    email: Email = ""
+    phone: Phone = ""
+    tax_rate: Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)]
+    tax_label: TaxLabel = ""
+    payment_terms: Annotated[int, Field(ge=0, le=365)]
+    quote_prefix: Prefix
+    invoice_prefix: Prefix
+
+    @field_validator("invoice_prefix")
+    @classmethod
+    def _prefixes_must_not_clash(cls, value: str, info: ValidationInfo) -> str:
+        quote = info.data.get("quote_prefix")
+        if quote is not None:
+            a, b = quote.lower(), value.lower()
+            if a.startswith(b) or b.startswith(a):
+                raise ValueError(PREFIX_CLASH)
+        return value
+
+
+class BusinessSettingsOut(ApiModel):
+    company_name: str
+    address: str
+    email: str
+    phone: str
+    tax_rate: float
+    tax_label: str
+    payment_terms: int
+    quote_prefix: str
+    invoice_prefix: str
+    changed_by: PersonRef | None
+    changed_at: str | None
+
+
+class BusinessSettingsResponse(ApiModel):
+    settings: BusinessSettingsOut
+    people: list[PersonRef]
+
+
 class WorkspaceOut(ApiModel):
     region: str
     base_currency: str
@@ -124,6 +183,22 @@ class SearchResult(ApiModel):
 
 
 People = dict[str, PersonRef]
+
+
+def business_settings_out(row: Row[Any], people: People) -> BusinessSettingsOut:
+    return BusinessSettingsOut(
+        company_name=row.company_name,
+        address=row.address,
+        email=row.email,
+        phone=row.phone,
+        tax_rate=row.tax_rate,
+        tax_label=row.tax_label,
+        payment_terms=row.payment_terms,
+        quote_prefix=row.quote_prefix,
+        invoice_prefix=row.invoice_prefix,
+        changed_by=people.get(row.changed_by) if row.changed_by else None,
+        changed_at=row.changed_at,
+    )
 
 
 def person_ref(person: Person) -> PersonRef:

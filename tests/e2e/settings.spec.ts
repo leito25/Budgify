@@ -31,6 +31,7 @@ async function openSettings(page: Page, language: "en" | "es" = "en") {
   await page
     .getByRole("menuitem", {
       name: language === "es" ? "Configuración" : "Settings",
+      exact: true,
     })
     .click();
   await expect(
@@ -258,7 +259,9 @@ test("the whole flow works with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("menuitem", { name: "Settings" })).toBeFocused();
+  await expect(
+    page.getByRole("menuitem", { name: "Settings", exact: true }),
+  ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(field(page, "Name")).toBeFocused();
   await page.keyboard.type("Sam Rivera");

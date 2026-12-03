@@ -9,6 +9,7 @@ import {
 } from "react";
 import { ApiClient } from "../shared/api/client";
 import { BusinessStore } from "../shared/api/business-store";
+import { BusinessSettingsStore } from "../shared/api/business-settings-store";
 import { ProfileStore } from "../shared/api/profile-store";
 import { useProfile, useProfileHistory } from "../shared/api/use-profile";
 
@@ -27,6 +28,7 @@ import { searchLocal, type SearchResult } from "../shared/search/local-search";
 import { searchRemote } from "../shared/search/remote-search";
 import { SignInScreen } from "./auth/SignInScreen";
 import { SettingsPage } from "./settings/SettingsPage";
+import { BusinessSettingsPage } from "./business-settings/BusinessSettingsPage";
 
 import { ChallengePanel } from "./quest/ChallengePanel";
 import { ScoreWidget } from "./quest/ScoreWidget";
@@ -105,7 +107,8 @@ type ViewName =
   | "calendar"
   | "quest"
   | "reports"
-  | "settings";
+  | "settings"
+  | "business-settings";
 type LoanDraftFields = {
   name: string;
   description: string;
@@ -151,7 +154,8 @@ function parseHash(): { view: ViewName; highlight?: string } {
   const known =
     navigation.some((item) => item.view === route) ||
     route === "reports" ||
-    route === "settings";
+    route === "settings" ||
+    route === "business-settings";
   return {
     view: known ? (route as ViewName) : "dashboard",
     highlight: known && rest.length > 0 ? rest.join("/") : undefined,
@@ -1453,6 +1457,10 @@ export default function App() {
     () => (apiClient ? new BusinessStore(apiClient) : null),
     [apiClient],
   );
+  const businessSettingsStore = useMemo(
+    () => (apiClient ? new BusinessSettingsStore(apiClient) : null),
+    [apiClient],
+  );
   const profileStore = useMemo(
     () => (apiClient ? new ProfileStore(apiClient) : null),
     [apiClient],
@@ -1531,6 +1539,13 @@ export default function App() {
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
+
+  // Business settings belong to Small Business, so Personal never stays on that page.
+  const leaveSettings =
+    view === "business-settings" && state?.activeMode === "personal";
+  useEffect(() => {
+    if (leaveSettings) window.location.hash = "dashboard";
+  }, [leaveSettings]);
 
   const language = state?.language ?? "en";
   const t = (key: TranslationKey) => translate(language, key);
@@ -2172,6 +2187,27 @@ export default function App() {
     );
   }
 
+  function renderPage() {
+    if (view === "settings")
+      return (
+        <SettingsPage
+          profile={profile}
+          history={profileHistory}
+          language={language}
+          t={t}
+        />
+      );
+    if (view === "business-settings" && businessSettingsStore && !leaveSettings)
+      return (
+        <BusinessSettingsPage
+          store={businessSettingsStore}
+          language={language}
+          t={t}
+        />
+      );
+    return renderContent();
+  }
+
   function renderHeader() {
     if (!state) return null;
     return (
@@ -2183,7 +2219,9 @@ export default function App() {
             {t(
               view === "settings"
                 ? "settings.title"
-                : (navigation.find((item) => item.view === view)?.label ??
+                : view === "business-settings"
+                  ? "menu.businessSettings"
+                  : (navigation.find((item) => item.view === view)?.label ??
                     "nav.dashboard"),
             )}
           </span>
@@ -2243,6 +2281,11 @@ export default function App() {
             onTheme={(next) => void updateTheme(next)}
             onSettings={() => void go("settings")}
             onSignOut={signOut}
+            onBusinessSettings={
+              state.activeMode === "business"
+                ? () => void go("business-settings")
+                : undefined
+            }
             t={t}
           />
         </div>
@@ -2286,18 +2329,7 @@ export default function App() {
       </aside>
       <main className="main-content">
         {renderHeader()}
-        <div className="content-wrap">
-          {view === "settings" ? (
-            <SettingsPage
-              profile={profile}
-              history={profileHistory}
-              language={language}
-              t={t}
-            />
-          ) : (
-            renderContent()
-          )}
-        </div>
+        <div className="content-wrap">{renderPage()}</div>
       </main>
       {renderDialogs()}
     </div>

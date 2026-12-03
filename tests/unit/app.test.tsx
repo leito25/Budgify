@@ -690,6 +690,44 @@ describe("app workflows", () => {
     expect(getRow(/Panadería seasonal/)).toBeTruthy();
   });
 
+  it("has no Business settings item in Personal", async () => {
+    await signIn("personal");
+    openMenu();
+    expect(
+      screen.queryByRole("menuitem", { name: "Business settings" }),
+    ).toBeNull();
+  });
+
+  it("opens Business settings from the menu in Small Business, outside the navigation", async () => {
+    await signInToBusiness();
+    const rail = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(rail).queryByRole("link", { name: /Settings/ })).toBeNull();
+    openMenu();
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Business settings" }),
+    );
+    await screen.findByLabelText("Company name");
+    expect(
+      screen.getByRole("heading", { name: "Business settings" }),
+    ).toBeTruthy();
+    expect(window.location.hash).toBe("#business-settings");
+  });
+
+  it("returns to the Dashboard when the workspace changes to Personal", async () => {
+    await signInToBusiness();
+    openMenu();
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Business settings" }),
+    );
+    await screen.findByLabelText("Company name");
+    fireEvent.change(screen.getByLabelText("Workspace"), {
+      target: { value: "personal" },
+    });
+    await screen.findByRole("heading", { name: "Your money, in motion." });
+    expect(screen.queryByLabelText("Company name")).toBeNull();
+    expect(window.location.hash).toBe("#dashboard");
+  });
+
   it("shows who added each Small Business record", async () => {
     await signInToBusiness();
     await navigate("Loans & Installments");
