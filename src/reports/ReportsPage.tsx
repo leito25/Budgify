@@ -1,8 +1,15 @@
-import { editorCurrency, formatDisplayMoney } from "../../shared/domain/editor-currency";
+import {
+  editorCurrency,
+  formatDisplayMoney,
+} from "../../shared/domain/editor-currency";
 import { todayDate } from "../../shared/domain/dates";
 import { aggregateWorkspace } from "../../shared/domain/aggregates";
 import { statusLabels } from "../../shared/domain/status";
-import { formatLocaleDate, localeFor, type TranslationKey } from "../../shared/i18n";
+import {
+  formatLocaleDate,
+  localeFor,
+  type TranslationKey,
+} from "../../shared/i18n";
 import type { AppState } from "../../shared/storage/model";
 import type { Workspace } from "../../shared/domain/types";
 import { Metric } from "../../shared/components/Metric";

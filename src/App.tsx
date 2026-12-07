@@ -60,10 +60,7 @@ import { statusBadge } from "../shared/ui/status-badge";
 import { validationMessage } from "../shared/ui/validation-message";
 import { aggregateWorkspace } from "../shared/domain/aggregates";
 import { canCreateActiveLoan } from "../shared/domain/business-limit";
-import {
-  createGameProgress,
-  applyGameChoice,
-} from "./quest/engine";
+import { createGameProgress, applyGameChoice } from "./quest/engine";
 import { settleInstallment } from "../shared/domain/late-interest";
 import { todayDate } from "../shared/domain/dates";
 import { deriveLoanStatus, statusLabels } from "../shared/domain/status";
@@ -137,7 +134,6 @@ const navigation: { view: ViewName; label: TranslationKey; icon: string }[] = [
   { view: "calendar", label: "nav.calendar", icon: "▦" },
   { view: "quest", label: "nav.quest", icon: "✧" },
 ];
-
 
 /** The hash is a page name, optionally followed by a record to highlight: `#loans/<id>`. */
 function parseHash(): { view: ViewName; highlight?: string } {
@@ -439,7 +435,6 @@ function LedgerPage({
     </section>
   );
 }
-
 
 function Dashboard({
   state,
@@ -2579,4 +2574,3 @@ function CalendarPage({
     </section>
   );
 }
-
