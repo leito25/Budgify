@@ -385,4 +385,28 @@ export const en = {
   "quest.mastery.10.d": "Close the card without paying the balance.",
   "quest.mastery.10.explanation":
     "A small cash buffer keeps you from going straight back into high-interest debt at the next surprise expense, and you still reduce your balance.",
+
+  // Session workspace lock
+  "workspace.switchHint": "Sign out to switch workspace",
+
+  // Money mastery levels
+  "quest.mastery.levelLabel": "Level {number}",
+  "quest.mastery.widgetLevel": "Level {level}",
+  "quest.mastery.levelComplete": "Level {number}, complete",
+  "quest.mastery.levelCurrent": "Level {number}, in progress",
+  "quest.mastery.levelLocked": "Level {number}, locked",
+
+  // Loans & income report
+  "reports.loansIncome.title": "Loans & Income Report",
+  "reports.loansIncome.activeLoans": "Active Loans",
+  "reports.loansIncome.paidLoans": "Paid-off Loans",
+  "reports.loansIncome.income": "Income",
+  "reports.loansIncome.recurring": "Recurring Income",
+  "reports.loansIncome.oneTime": "One-time Income",
+  "reports.loansIncome.monthlyNet": "Monthly net balance",
+  "reports.loansIncome.dti": "Debt-to-income",
+  "reports.loansIncome.totalDebt": "Total active debt",
+  "reports.loansIncome.conversionNote":
+    "Exchange rate unavailable — showing base currency.",
+  "reports.loansIncome.downloadCsv": "Download Loans & Income CSV",
 } as const;

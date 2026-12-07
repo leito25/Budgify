@@ -1,5 +1,6 @@
 import { daysBetween, parseDateOnly } from "./dates";
 import type { Installment, LoanStatus, Payment } from "./types";
+import type { TranslationKey } from "../i18n";
 
 export function deriveInstallmentStatus(
   dueDate: string,
@@ -17,6 +18,13 @@ export function deriveInstallmentStatus(
   if (daysPastDue >= 0) return "In grace";
   return "Active";
 }
+
+export const statusLabels: Record<LoanStatus, TranslationKey> = {
+  Active: "calendar.active",
+  "In grace": "calendar.grace",
+  Overdue: "calendar.overdueStatus",
+  Paid: "calendar.paid",
+};
 
 export function deriveLoanStatus(
   schedule: Installment[],

@@ -33,6 +33,7 @@ describe("frontend layout", () => {
       "business-settings",
       "main.tsx",
       "quest",
+      "reports",
       "settings",
     ];
     expect(readdirSync(srcDir).sort()).toEqual(allowed);

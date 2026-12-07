@@ -31,7 +31,9 @@ import { SettingsPage } from "./settings/SettingsPage";
 import { BusinessSettingsPage } from "./business-settings/BusinessSettingsPage";
 
 import { ChallengePanel } from "./quest/ChallengePanel";
+import { QuestPage } from "./quest/QuestPage";
 import { ScoreWidget } from "./quest/ScoreWidget";
+import { ReportsPage } from "./reports/ReportsPage";
 import { SessionManager } from "../shared/auth/session";
 import type { Session } from "../shared/auth/supabase-auth";
 import { AuditNote, personLabel } from "../shared/components/AuditNote";
@@ -60,16 +62,16 @@ import { aggregateWorkspace } from "../shared/domain/aggregates";
 import { canCreateActiveLoan } from "../shared/domain/business-limit";
 import {
   createGameProgress,
-  createGameScenario,
   applyGameChoice,
-  getGameScore,
 } from "./quest/engine";
 import { settleInstallment } from "../shared/domain/late-interest";
+import { todayDate } from "../shared/domain/dates";
+import { deriveLoanStatus, statusLabels } from "../shared/domain/status";
+import { Metric } from "../shared/components/Metric";
 import { decimalPlaces } from "../shared/domain/money";
 import { buildAmortizationCsv } from "../shared/domain/reports";
 import { rateToMonthly } from "../shared/domain/rates";
 import { generateSchedule } from "../shared/domain/schedule";
-import { deriveLoanStatus } from "../shared/domain/status";
 import type {
   Audit,
   Currency,
@@ -136,17 +138,6 @@ const navigation: { view: ViewName; label: TranslationKey; icon: string }[] = [
   { view: "quest", label: "nav.quest", icon: "✧" },
 ];
 
-const statusLabels: Record<LoanStatus, TranslationKey> = {
-  Active: "calendar.active",
-  "In grace": "calendar.grace",
-  Overdue: "calendar.overdueStatus",
-  Paid: "calendar.paid",
-};
-
-function todayDate(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
 
 /** The hash is a page name, optionally followed by a record to highlight: `#loans/<id>`. */
 function parseHash(): { view: ViewName; highlight?: string } {
@@ -449,23 +440,6 @@ function LedgerPage({
   );
 }
 
-function Metric({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-}) {
-  return (
-    <article className="metric-card">
-      <p className="eyebrow">{label}</p>
-      <strong className="metric-value">{value}</strong>
-      {note && <span className="small muted">{note}</span>}
-    </article>
-  );
-}
 
 function Dashboard({
   state,
@@ -2605,253 +2579,4 @@ function CalendarPage({
     </section>
   );
 }
-function QuestPage({
-  state,
-  onChoice,
-  onRestart,
-  t,
-}: {
-  state: AppState;
-  onChoice: (choice: string) => void;
-  onRestart: () => void;
-  t: (key: TranslationKey) => string;
-}) {
-  const progress =
-    state.gameProgress[state.activeMode] ??
-    createGameProgress(state.activeMode);
-  const scenario = createGameScenario(state.activeMode);
-  const locale = localeFor(
-    state.language,
-    state.workspaces[state.activeMode].displayCurrency,
-  );
-  const choices: { id: string; label: TranslationKey }[] = [
-    { id: "pay_high_interest", label: "quest.payHigh" },
-    { id: "avoid_installment", label: "quest.avoidInstallment" },
-    { id: "build_buffer", label: "quest.buildBuffer" },
-    { id: "unnecessary_installment", label: "quest.unnecessary" },
-  ];
-  const complete = progress.month > scenario.months;
-  return (
-    <section className="page-section">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">
-            {t(
-              state.activeMode === "personal"
-                ? "workspace.personal"
-                : "workspace.business",
-            )}
-          </p>
-          <h1>{t("quest.title")}</h1>
-          <p className="muted">{t("quest.notice")}</p>
-        </div>
-        <button type="button" className="button secondary" onClick={onRestart}>
-          {t("quest.restart")}
-        </button>
-      </div>
-      <div className="metric-grid four">
-        <Metric
-          label={t("quest.cash")}
-          value={formatDisplayMoney(
-            progress.cashMinor,
-            state,
-            state.workspaces[state.activeMode],
-            locale,
-          )}
-        />
-        <Metric
-          label={t("quest.debt")}
-          value={formatDisplayMoney(
-            progress.debtMinor,
-            state,
-            state.workspaces[state.activeMode],
-            locale,
-          )}
-        />
-        <Metric
-          label={t("quest.buffer")}
-          value={formatDisplayMoney(
-            progress.bufferMinor,
-            state,
-            state.workspaces[state.activeMode],
-            locale,
-          )}
-        />
-        <Metric
-          label={t("quest.score")}
-          value={formatDisplayMoney(
-            getGameScore(progress),
-            state,
-            state.workspaces[state.activeMode],
-            locale,
-          )}
-        />
-      </div>
-      <div className="quest-card">
-        <p className="eyebrow">
-          {complete
-            ? t("quest.challenge")
-            : t("quest.month")
-                .replace("{month}", String(progress.month))
-                .replace("{total}", String(scenario.months))}
-        </p>
-        <h2>{complete ? t("quest.title") : t("dashboard.tips")}</h2>
-        {!complete && (
-          <div className="choice-grid">
-            {choices.map((choice) => (
-              <button
-                type="button"
-                className="choice-card"
-                key={choice.id}
-                onClick={() => onChoice(choice.id)}
-              >
-                {t(choice.label)}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="challenge-list">
-          <h3>{t("quest.challenge")}</h3>
-          {scenario.challenges.map((challenge, index) => (
-            <span
-              className={
-                progress.completedChallengeIds.includes(challenge)
-                  ? "challenge done"
-                  : "challenge"
-              }
-              key={challenge}
-            >
-              {progress.completedChallengeIds.includes(challenge)
-                ? "✓"
-                : index + 1}{" "}
-              {challenge
-                .replace(`${state.activeMode}-`, "")
-                .replaceAll("-", " ")}
-            </span>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
 
-function ReportsPage({
-  state,
-  workspace,
-  aggregate,
-  onCsv,
-  onPrint,
-  t,
-}: {
-  state: AppState;
-  workspace: Workspace;
-  aggregate: ReturnType<typeof aggregateWorkspace>;
-  onCsv: () => void;
-  onPrint: () => void;
-  t: (key: TranslationKey) => string;
-}) {
-  const shownCurrency = editorCurrency(state, workspace).currency;
-  const locale = localeFor(state.language, workspace.displayCurrency);
-  const nextFive = aggregate.calendarEntries
-    .filter((entry) => entry.status !== "Paid")
-    .slice(0, 5);
-  return (
-    <section className="page-section">
-      <div className="page-heading no-print">
-        <div>
-          <p className="eyebrow">{shownCurrency}</p>
-          <h1>{t("reports.title")}</h1>
-        </div>
-        <div className="report-actions">
-          <button type="button" className="button secondary" onClick={onCsv}>
-            {t("reports.downloadCsv")}
-          </button>
-          <button type="button" className="button primary" onClick={onPrint}>
-            {t("reports.print")}
-          </button>
-        </div>
-      </div>
-      <article className="print-summary">
-        <div className="print-header">
-          <div className="brand-mark">b.</div>
-          <div>
-            <p className="eyebrow">
-              {t("app.name")} · {shownCurrency}
-            </p>
-            <h1>{t("reports.title")}</h1>
-            <p>
-              {formatLocaleDate(todayDate(), state.language)} ·{" "}
-              {t("app.estimateNotice")}
-            </p>
-          </div>
-        </div>
-        <div className="metric-grid three">
-          <Metric
-            label={t("dashboard.principal")}
-            value={formatDisplayMoney(
-              aggregate.principalRemainingMinor,
-              state,
-              workspace,
-              locale,
-            )}
-          />
-          <Metric
-            label={t("dashboard.totalInterest")}
-            value={formatDisplayMoney(
-              aggregate.interestRemainingMinor,
-              state,
-              workspace,
-              locale,
-            )}
-          />
-          <Metric
-            label={t("dashboard.monthlyPayments")}
-            value={formatDisplayMoney(
-              aggregate.monthlyObligationsMinor,
-              state,
-              workspace,
-              locale,
-            )}
-          />
-        </div>
-        <h2>{t("reports.nextPayments")}</h2>
-        <table className="report-table">
-          <thead>
-            <tr>
-              <th>{t("loans.name")}</th>
-              <th>{t("common.dueDate")}</th>
-              <th>{t("common.amount")}</th>
-              <th>{t("common.status")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {nextFive.map((entry) => (
-              <tr key={`${entry.loanId}-${entry.installment.index}`}>
-                <td>{entry.loanName}</td>
-                <td>
-                  {formatLocaleDate(entry.installment.dueDate, state.language)}
-                </td>
-                <td>
-                  {formatDisplayMoney(
-                    entry.installment.amountMinor,
-                    state,
-                    workspace,
-                    locale,
-                  )}
-                </td>
-                <td>{t(statusLabels[entry.status])}</td>
-              </tr>
-            ))}
-            {nextFive.length === 0 && (
-              <tr>
-                <td colSpan={4}>{t("common.empty")}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-        <p className="small muted">{t("reports.fullSchedule")}</p>
-      </article>
-      <p className="no-print muted">{t("reports.fullSchedule")}</p>
-    </section>
-  );
-}

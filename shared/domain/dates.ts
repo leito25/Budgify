@@ -26,3 +26,8 @@ export function daysBetween(from: string, to: string): number {
     (parseDateOnly(to).getTime() - parseDateOnly(from).getTime()) / 86_400_000,
   );
 }
+
+export function todayDate(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}

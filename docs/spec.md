@@ -64,7 +64,7 @@ In Small Business, a Business settings page, opened from the user menu (separate
 ## Code layout
 
 - Reusable code lives in a shared top-level folder on each side, and feature areas import from it, never the reverse. Frontend: `shared/` holds domain logic (including editor currency and workspace updates), storage, the API client, Supabase auth and session, i18n, theme, search, tables, dialogs, form fields with their error messages, and the global styles and fonts. Backend: `api/shared/` holds sign-in checks, the database, tables, schemas, queries and settings.
-- Feature areas are `src/` (the app shell, sign-in screen, Small Business settings page and Financial Quest engine) and `api/routes/` with its search and sample-data modules. Code in `shared/` and `api/shared/` never imports from them. Layout tests (`tests/unit/layout.test.ts`, `tests/api/test_layout.py`) enforce this.
+- Feature areas are `src/` (the app shell, sign-in screen, Small Business settings page, Financial Quest, and Reports) and `api/routes/` with its search and sample-data modules. Code in `shared/` and `api/shared/` never imports from them. Layout tests (`tests/unit/layout.test.ts`, `tests/api/test_layout.py`) enforce this.
 
 ## Out of scope
 
