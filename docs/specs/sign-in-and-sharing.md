@@ -47,7 +47,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
   - **Sign out.**
 - The theme choice is remembered in the browser, across reloads and sign-ins. Light is the default.
 - The menu is keyboard-operable: it opens with Enter or Space, closes with Escape, and returns focus to the initials.
-- The language and workspace-mode controls stay in the navigation.
+- The language control and a read-only workspace indicator are in the top bar. The workspace is locked for the sign-in; signing out and in again is the only way to choose the other one (see [spec.md](../spec.md#accounts-and-workspaces)).
 
 ## Settings
 
