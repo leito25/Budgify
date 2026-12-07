@@ -397,4 +397,28 @@ export const es = {
   "quest.mastery.10.d": "Cerrar la tarjeta sin pagar el saldo.",
   "quest.mastery.10.explanation":
     "Un pequeño colchón de efectivo evita que vuelvas directo a una deuda de interés alto con el próximo gasto inesperado, y aun así reduces tu saldo.",
+
+  // Session workspace lock
+  "workspace.switchHint": "Cierra sesión para cambiar de espacio de trabajo",
+
+  // Money mastery levels
+  "quest.mastery.levelLabel": "Nivel {number}",
+  "quest.mastery.widgetLevel": "Nivel {level}",
+  "quest.mastery.levelComplete": "Nivel {number}, completado",
+  "quest.mastery.levelCurrent": "Nivel {number}, en progreso",
+  "quest.mastery.levelLocked": "Nivel {number}, bloqueado",
+
+  // Loans & income report
+  "reports.loansIncome.title": "Informe de préstamos e ingresos",
+  "reports.loansIncome.activeLoans": "Préstamos activos",
+  "reports.loansIncome.paidLoans": "Préstamos liquidados",
+  "reports.loansIncome.income": "Ingresos",
+  "reports.loansIncome.recurring": "Ingresos recurrentes",
+  "reports.loansIncome.oneTime": "Ingresos ocasionales",
+  "reports.loansIncome.monthlyNet": "Balance neto mensual",
+  "reports.loansIncome.dti": "Relación deuda-ingreso",
+  "reports.loansIncome.totalDebt": "Deuda activa total",
+  "reports.loansIncome.conversionNote":
+    "Tipo de cambio no disponible — se muestra en moneda base.",
+  "reports.loansIncome.downloadCsv": "Descargar CSV de préstamos e ingresos",
 } as const;
