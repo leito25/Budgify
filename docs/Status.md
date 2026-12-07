@@ -62,6 +62,7 @@
 - To clear sample Money Mastery progress in Supabase, run `npm run empty` with `DATABASE_URL` in `.env`, or in the SQL editor run `delete from challenge_progress where is_sample;`. Real progress has `is_sample` false and is never touched.
 - Finance minigame review fix: a Money Mastery save that finished after a sign-out, a store change or a reload could put the previous person's progress back on screen. `useChallengeProgress` now drops such a result and merges a kept one into the latest progress; a unit test covers sign-out during a pending save. `docs/REVIEW.md` now says to check every `await` that sets state, and to say when SQLite tests cannot prove row locking.
 - Finance minigame deploy check: full `npm run check` passes with 201 unit tests (vitest), 111 backend tests (pytest) and 204 end-to-end tests, with 8 expected skips (browser restart, screenshots and the pre-commit hook run in one project only). Gitleaks scanned 229 files and found nothing; Ruff and `ty` are clean. pytest still warns that Starlette's test client prefers `httpx2` to `httpx`. The screenshot test rewrote `docs/changes/dark-mode/loans-light.png`; it was restored.
+- Money mastery levels: wrote the intent (`docs/changes/money_mastery_levels/intent.md`) and updated the specs to match it: the scenario game and the Crisis to Success bar go, a 5-level path replaces them, and the tab is named Money Mastery. No code has changed yet; the plan comes next.
 
 ## Clearing sample data in Supabase
 
