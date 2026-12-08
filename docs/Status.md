@@ -63,6 +63,7 @@
 - Finance minigame review fix: a Money Mastery save that finished after a sign-out, a store change or a reload could put the previous person's progress back on screen. `useChallengeProgress` now drops such a result and merges a kept one into the latest progress; a unit test covers sign-out during a pending save. `docs/REVIEW.md` now says to check every `await` that sets state, and to say when SQLite tests cannot prove row locking.
 - Finance minigame deploy check: full `npm run check` passes with 201 unit tests (vitest), 111 backend tests (pytest) and 204 end-to-end tests, with 8 expected skips (browser restart, screenshots and the pre-commit hook run in one project only). Gitleaks scanned 229 files and found nothing; Ruff and `ty` are clean. pytest still warns that Starlette's test client prefers `httpx2` to `httpx`. The screenshot test rewrote `docs/changes/dark-mode/loans-light.png`; it was restored.
 - Prepared the session workspace lock intent (`docs/changes/session_workspace_lock/intent.md`), deciding that Reset is Personal-only and keeps the lock, other tabs follow, and people already signed in are locked to their last workspace. Updated the specifications to describe the intended behaviour. Added the area file `docs/specs/workspace-lock.md`. Not implemented yet: the app still has the workspace switcher; the plan comes next.
+- Wrote the session workspace lock plan (`docs/changes/session_workspace_lock/plan.md`). No code changed; the build comes next.
 
 ## Clearing sample data in Supabase
 
