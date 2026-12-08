@@ -1,7 +1,5 @@
 # Budgify product specification
 
-> Describes the planned money mastery levels change ([intent](./changes/money_mastery_levels/intent.md)), which is not built yet.
-
 ## Purpose
 
 Individuals and small businesses often cannot see the true cost of loans, credit-card installments, or late payments, or understand how debt affects their cash flow. They also lack a safe, engaging way to learn how credit and loans work. Budgify addresses this by making loan schedules, costs, and financial choices understandable in a bilingual planner with a level-based learning path.
@@ -45,7 +43,7 @@ In Small Business, a Business settings page, opened from the user menu (separate
 
 - Small Business data (loans, income entries, payments, and the business settings with their change record) is stored in Postgres on Supabase and reached only through the app's API, which checks the sign-in on every request. Failed saves are reported rather than silently treated as saved. Supabase starts with the Small Business sample data, but an existing database gets no sample company details; nothing is moved from a browser's local storage.
 - Each person's settings and their change history are stored in Postgres on Supabase, scoped to that person by their sign-in. The API takes the person from the session token, and Row Level Security repeats the rule in the database. Values are validated in the browser and again in the API. `npm run seed` restores the sample person's settings; `npm run empty` and the steps for clearing sample data in Supabase leave settings and history intact.
-- Personal workspace data and each workspace's display currency, language and theme stay in the browser: IndexedDB is preferred, with localStorage and memory-only fallbacks. The active storage mode is shown, and failed writes are reported rather than silently treated as durable.
+- Personal workspace data and each workspace's display currency, language and theme stay in the browser: IndexedDB is preferred, with localStorage and memory-only fallbacks. Scenario progress saved by earlier versions is deleted from the browser. The active storage mode is shown, and failed writes are reported rather than silently treated as durable.
 - The one exception to browser storage, besides settings, is the Money Mastery challenge progress. It belongs to the signed-in person, not to a workspace, and is stored in the database for Personal and Small Business alike. It is not shared between people. The backend checks every answer and step. It needs an internet connection and failed saves are reported. Existing users start at 0 challenges finished. See [specs/financial-quest.md](./specs/financial-quest.md).
 - Signing out ends the session and preserves the Personal data in the browser. Reset requires confirmation, clears the local Personal data and local settings, and restores Personal sample records. It does not touch shared Small Business data, settings, or the challenge progress stored in the database.
 - Local storage is not synced or recoverable across devices. Anyone using the same browser profile may access the Personal data, whoever is signed in; clearing browser/app data, private browsing, or memory-only storage can cause data loss.
