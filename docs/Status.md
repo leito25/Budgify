@@ -62,7 +62,7 @@
 - To clear sample Money Mastery progress in Supabase, run `npm run empty` with `DATABASE_URL` in `.env`, or in the SQL editor run `delete from challenge_progress where is_sample;`. Real progress has `is_sample` false and is never touched.
 - Finance minigame review fix: a Money Mastery save that finished after a sign-out, a store change or a reload could put the previous person's progress back on screen. `useChallengeProgress` now drops such a result and merges a kept one into the latest progress; a unit test covers sign-out during a pending save. `docs/REVIEW.md` now says to check every `await` that sets state, and to say when SQLite tests cannot prove row locking.
 - Finance minigame deploy check: full `npm run check` passes with 201 unit tests (vitest), 111 backend tests (pytest) and 204 end-to-end tests, with 8 expected skips (browser restart, screenshots and the pre-commit hook run in one project only). Gitleaks scanned 229 files and found nothing; Ruff and `ty` are clean. pytest still warns that Starlette's test client prefers `httpx2` to `httpx`. The screenshot test rewrote `docs/changes/dark-mode/loans-light.png`; it was restored.
-- Recorded the intent for the Loans & Income report (`docs/changes/loans_and_income_report/intent.md`) and its planned behavior (`docs/specs/loans-and-income-report.md`): it joins the existing reports, itemizes total active debt including late interest, and needs an overdue Small Business sample loan. Not yet planned or built.
+- Recorded the intent for the Loans & Income report (`docs/changes/loans_and_income_report/intent.md`) and updated `docs/spec.md` and the area files to describe the product as it will be once the change is merged. Not yet planned or built.
 
 ## Clearing sample data in Supabase
 

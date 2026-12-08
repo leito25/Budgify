@@ -1,30 +1,61 @@
-# Loans & Income report
+# Reports and the Loans & Income report
 
-**Status: planned, not yet built.**
+This area covers the Reports page and its two reports. The rest of the product is in [spec.md](../spec.md).
 
-## What it is
+## Reports page
 
-A report on the Reports page, in both Personal and Small Business, that brings together active and paid-off loans, recurring and one-time income, monthly obligations, net monthly balance and debt-to-income. It sits alongside the one-page loan summary and the amortization CSV, which keep their current behavior. It has its own preview, print (or save as PDF in the browser) and CSV export.
+The page holds two reports, chosen with a control at the top. Preview, print and CSV export always act on the chosen report.
+
+- **Loan summary:** a one-page printout with totals and the next five installments, and an amortization CSV with the complete schedule.
+- **Loans & Income:** the report described below.
+
+Both are available in Personal and Small Business, and each covers the active workspace only.
+
+## Contents
+
+The header holds the report title, the date, the workspace mode, the currency and the note that amounts are estimates. In Small Business it also holds the company name from [Business settings](./small-business-settings.md), if one is saved. Personal settings (name, address, email, phone) never appear.
+
+- **Summary:** total active debt and its three parts, monthly obligations, recurring income, monthly net balance, debt-to-income and one-time income.
+- **Active loans:** every loan that is not paid off, with name, description, status, original principal, remaining principal and next due date.
+- **Paid-off loans:** name, description and original principal.
+- **Recurring income** and **one-time income:** listed separately, with source, description, date received and amount.
+
+An empty section says there is nothing to show.
 
 ## Figures
 
-- Totals are calculated by pure domain logic in `shared/`, from fresh, settled workspace data.
-- Total active debt is remaining principal, remaining scheduled interest and estimated late interest, shown separately and then totalled.
-- Monthly obligations are unpaid installments due in the current calendar month plus overdue unpaid installments. They exclude late interest, and so do net monthly balance and debt-to-income.
-- Only recurring income counts toward cash flow and debt-to-income; one-time income appears separately. With no recurring income, debt-to-income is an em dash.
-- Amounts use the workspace's display currency and cached exchange rate. Stored amounts are not rewritten. With no rate, the report uses the base currency and says conversion is unavailable.
+- Total active debt is remaining principal plus remaining scheduled interest plus estimated late interest on unpaid installments. The three parts are shown separately.
+- Monthly obligations are unpaid installments due in the current calendar month plus overdue unpaid installments. They exclude late interest.
+- Monthly net balance is recurring income minus monthly obligations. It can be negative.
+- Debt-to-income is monthly obligations divided by recurring income. With no recurring income it is an em dash (`—`).
+- One-time income is not part of the net balance or debt-to-income.
+- Figures are calculated by domain logic in `shared/`, and match the Dashboard for the same data and date.
+- Only saved data counts. In Small Business the report loads the shared data and company name when it opens. Until both have loaded, or if either fails, it says so and offers no print or export.
 
-## Presentation
+## Currency
 
-- The preview is one continuous white sheet with Midnight ink (`#073B4C`), also in Dark mode. Printing breaks across pages.
-- In Small Business, the header shows the saved company name, if any, and the workspace mode. Personal settings never appear.
-- User-entered text is shown and exported as plain text, never as markup or spreadsheet formulas.
-- UI text is in English and Spanish.
+- The preview, printout and CSV use the workspace's display currency and the cached exchange rate. Stored amounts are not changed.
+- With no rate, they use the base currency and say that conversion is unavailable.
+- Totals are calculated in the base currency and then converted, so converted rows may differ from a total by rounding.
 
-## Sample data
+## Preview and print
 
-Both sample workspaces have active loans, an overdue example, and recurring and one-time income. One Small Business sample loan's first due date moves into the past, in fresh databases only.
+- The preview is one continuous sheet that grows with the data. Printing, or saving as PDF in the browser, breaks it into pages. App navigation and buttons are not printed.
+- The sheet is white with Midnight ink (`#073B4C`) in both Light and Dark modes. The page around it follows the theme.
+- Headings and text use Instrument Sans, and amounts, dates and percentages use JetBrains Mono. Sections have no outlines or single-edge borders.
+- Loan status is written in words, not shown by color alone. Money is always shown with its currency.
+- On a phone the sheet fits the screen width.
 
-## Not included
+## CSV
 
-Server-side PDF generation, emailing reports, combining both workspaces in one report, and historical or per-transaction exchange rates.
+- The CSV holds the same header details, summary and four sections as the preview.
+- Column headings name the currency of their amounts.
+
+## Text and language
+
+- Labels are in English and Spanish. User-entered text stays as entered.
+- Names, descriptions, income sources and the company name are plain text. They are never read as markup, and in the CSV they cannot run as spreadsheet formulas. Calculated amounts, including negative ones, stay numbers.
+
+## Not in this area
+
+Server-side PDF generation, emailing reports, one report combining both workspaces, historical or per-transaction exchange rates, and personal settings on generated documents.

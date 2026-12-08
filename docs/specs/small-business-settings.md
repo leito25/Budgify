@@ -4,7 +4,7 @@ This area covers the Small Business settings page: the business's own details an
 
 ## Purpose
 
-Loans, income entries and future business documents need the small business's own details. The settings page is the one place the team keeps them. This change stores and edits the settings. It does not yet print them on any document.
+Loans, income entries and future business documents need the small business's own details. The settings page is the one place the team keeps them. The company name appears on the [Loans & Income report](./loans-and-income-report.md). The other settings do not yet appear on any document.
 
 ## Opening the page
 
@@ -65,7 +65,7 @@ Loans, income entries and future business documents need the small business's ow
 
 - A new database starts with settings for a fictional small business that fits the sample data. Its last editor is the sample person with a made-up `.ng` email.
 - An existing database, including the team's Supabase database and local copies, does not get the fictional company. Its company details are blank, with these defaults: tax rate `0`, payment terms `30` days, quote prefix `QUO-` and invoice prefix `INV-`. Until someone saves a company name, the page asks for one and shows no last editor.
-- Only a brand new database gets the fictional company. Clearing loans and income, including the steps in `Status.md` for clearing sample data in Supabase, leaves the settings, the people list and the change record as they are, because they are business configuration, not transactional records. There are no `seed` or `empty` commands.
+- Only a brand new database gets the fictional company. Clearing loans and income, including the steps in `Status.md` for clearing sample data in Supabase, leaves the settings, the people list and the change record as they are, because they are business configuration, not transactional records. The `seed` and `empty` commands leave them alone too.
 
 ## Design
 
