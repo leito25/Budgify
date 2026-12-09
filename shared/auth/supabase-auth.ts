@@ -1,3 +1,4 @@
+import type { WorkspaceMode } from "../domain/types";
 import type { AuthConfig } from "./config";
 
 export interface SessionUser {
@@ -12,6 +13,10 @@ export interface Session {
   /** Milliseconds since the epoch. */
   expiresAt: number;
   user: SessionUser;
+  /** New at each sign-in. Missing only on a session saved before the lock. */
+  signInId?: string;
+  /** The workspace this sign-in is locked to, once chosen. */
+  workspace?: WorkspaceMode;
 }
 
 /** The email or password was wrong. Deliberately does not say which. */

@@ -170,6 +170,19 @@ const defaultMigrations: Record<number, Migration> = {
   },
 };
 
+/** The saved state, or null when the text is not data this version wrote. */
+function decode(raw: string): AppState | null {
+  try {
+    const envelope = JSON.parse(raw) as Partial<StoredEnvelope> | null;
+    return envelope?.schemaVersion === CURRENT_SCHEMA_VERSION &&
+      isAppState(envelope.data)
+      ? envelope.data
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function encode(state: AppState): string {
   return JSON.stringify({
     schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -310,14 +323,36 @@ export class StorageRepository {
     updateState: (current: AppState) => AppState,
   ): Promise<AppState> {
     return this.enqueueWrite(async () => {
-      if (!this.state)
-        throw new Error("Load the repository before writing app state.");
-      const workingCopy = JSON.parse(JSON.stringify(this.state)) as AppState;
-      const nextState = updateState(workingCopy);
+      // Another tab may have saved since, so the change goes on top of its data.
+      const nextState = updateState(await this.readSaved());
       nextState.schemaVersion = CURRENT_SCHEMA_VERSION;
       await this.persist(nextState);
       return nextState;
     });
+  }
+
+  /** Reads what is saved now, including other tabs' writes. */
+  async refresh(): Promise<AppState> {
+    return this.enqueueWrite(async () => {
+      this.state = await this.readSaved();
+      return this.state;
+    });
+  }
+
+  private async readSaved(): Promise<AppState> {
+    if (!this.state || !this.activeBackend)
+      throw new Error("Load the repository before writing app state.");
+    let raw: string | null;
+    try {
+      raw = await this.activeBackend.get(this.key);
+    } catch (error) {
+      throw new StorageWriteError(errorMessage(error));
+    }
+    if (raw === null) return JSON.parse(JSON.stringify(this.state)) as AppState;
+    const saved = decode(raw);
+    if (!saved)
+      throw new StorageWriteError("Saved app data can no longer be read.");
+    return saved;
   }
 
   async reset(initialState: AppState): Promise<AppState> {
@@ -344,12 +379,20 @@ export class StorageRepository {
   }
 
   private enqueueWrite(operation: () => Promise<AppState>): Promise<AppState> {
-    const result = this.writeQueue.then(operation);
+    const result = this.writeQueue.then(() => this.exclusively(operation));
     this.writeQueue = result.then(
       () => undefined,
       () => undefined,
     );
     return result;
+  }
+
+  /** One tab at a time, where the browser has Web Locks. */
+  private async exclusively(
+    operation: () => Promise<AppState>,
+  ): Promise<AppState> {
+    const locks = globalThis.navigator?.locks;
+    return locks ? await locks.request(this.key, operation) : operation();
   }
 
   private async persist(nextState: AppState): Promise<void> {

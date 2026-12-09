@@ -61,7 +61,7 @@ CI scans for secrets first, then runs the quick check, the translation parity ch
 
 ## Local Personal data
 
-The Personal workspace and each workspace's display currency, language, theme and Financial Quest progress are stored in the browser profile's IndexedDB, falling back to localStorage or temporary memory. A failed write is reported instead of silently switching storage. Signing out ends the session and keeps this data. **Reset sample data** erases it, after confirmation, restores the Personal sample records and does not touch shared Small Business data. `npm run reset` opens the app in the system browser; the reset itself is confirmed in the app.
+The Personal workspace and each workspace's display currency, language, theme and Financial Quest progress are stored in the browser profile's IndexedDB, falling back to localStorage or temporary memory. A failed write is reported instead of silently switching storage. Signing out ends the session and keeps this data. **Reset sample data**, offered only in a Personal session, erases it after confirmation, restores the Personal sample records, stays in Personal and does not touch shared Small Business data. After signing in you choose Personal or Small Business, which stays until you sign out; to change workspace, sign out and sign in again. `npm run reset` opens the app in the system browser; the reset itself is confirmed in the app.
 
 ## Privacy and limitations
 

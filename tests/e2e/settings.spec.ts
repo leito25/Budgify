@@ -183,6 +183,7 @@ test("one person never sees another person's settings or history", async ({
   await page.getByLabel("Email").fill("ana@budgify.ng");
   await page.getByLabel("Password").fill("test-password");
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await openSettings(page);
   await expect(field(page, "Name")).toHaveValue("Ana Torres");
   await expect(historyEntries(page)).toHaveCount(2);

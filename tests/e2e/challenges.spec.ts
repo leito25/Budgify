@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  changeWorkspace,
   chooseTheme,
+  signInAndChoose,
   fillSignIn,
   signIn,
   signOut,
@@ -106,7 +108,7 @@ test("progress survives a reload and a new sign-in", async ({ page }) => {
   await page.reload();
   await expect(widget(page).getByText("2/10").first()).toBeVisible();
   await signOut(page);
-  await fillSignIn(page);
+  await signInAndChoose(page);
   await expect(widget(page).getByText("2/10").first()).toBeVisible();
   await expect(
     widget(page).getByRole("button", { name: "Continue the challenges" }),
@@ -132,9 +134,7 @@ test("the same progress shows in Personal and in Small Business", async ({
 }) => {
   await signIn(page);
   await expect(widget(page).getByText("2/10").first()).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Workspace" })
-    .selectOption("business");
+  await changeWorkspace(page, "business");
   await expect(widget(page).getByText("2/10").first()).toBeVisible();
 });
 

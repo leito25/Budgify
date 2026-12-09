@@ -1,5 +1,13 @@
 import type { AppState } from "../storage/model";
-import type { Workspace } from "./types";
+import type { Workspace, WorkspaceMode } from "./types";
+
+/** The state with the session's locked workspace as the active one. */
+export function inWorkspace(
+  state: AppState,
+  locked: WorkspaceMode | undefined,
+): AppState {
+  return locked ? { ...state, activeMode: locked } : state;
+}
 
 /** Replaces the record with the same id, or appends it when it is new. */
 export function upsertById<T extends { id: string }>(

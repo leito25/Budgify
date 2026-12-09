@@ -369,8 +369,11 @@ export function stubFetch(
   return backend;
 }
 
-/** A saved session, so a test starts signed in. */
-export function seedSession(): void {
+/**
+ * A saved session, so a test starts signed in. With no workspace it is a
+ * session from before the lock, which adopts the saved one.
+ */
+export function seedSession(workspace?: "personal" | "business"): void {
   localStorage.setItem(
     "budgify-session",
     JSON.stringify({
@@ -378,6 +381,7 @@ export function seedSession(): void {
       refreshToken: "refresh-token",
       expiresAt: Date.now() + 3_600_000,
       user: { id: ANA.id, email: ANA.email, name: ANA.name },
+      ...(workspace && { signInId: "seeded-sign-in", workspace }),
     }),
   );
 }

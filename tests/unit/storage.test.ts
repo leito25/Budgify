@@ -366,7 +366,7 @@ describe("storage repository", () => {
     expect(await backend.get("budgify-state-backup-v3")).toBe(original);
   });
 
-  it("resets to Personal sample data only and asks for the workspace choice again", async () => {
+  it("resets to Personal sample data only, keeping the browser set up", async () => {
     const backend = new TestBackend("indexeddb");
     const repository = new StorageRepository([backend]);
     await repository.load(createInitialState("2026-11-23"));
@@ -380,7 +380,7 @@ describe("storage repository", () => {
     const saved = await restored.load(createInitialState("2026-11-23"));
     expect(saved.workspaces.personal.income[0].source).toBe("Saved income");
     const reset = await restored.reset(resetState("2026-11-23"));
-    expect(reset.hasChosenWorkspace).toBe(false);
+    expect(reset.hasChosenWorkspace).toBe(true);
     expect(reset.workspaces.personal.income[0].source).toBe("Monthly salary");
     expect(reset.workspaces.business.loans).toEqual([]);
   });
@@ -437,5 +437,42 @@ describe("storage repository", () => {
       repository.reset(resetState("2026-11-23")),
     ).rejects.toBeInstanceOf(StorageWriteError);
     expect(repository.getState()).toEqual(initial);
+  });
+});
+
+describe("two tabs on one browser", () => {
+  async function twoRepositories() {
+    const backend = new TestBackend("indexeddb");
+    const first = new StorageRepository([backend]);
+    const second = new StorageRepository([backend]);
+    await first.load(createInitialState("2026-11-23"));
+    await second.load(createInitialState("2026-11-23"));
+    return { backend, first, second };
+  }
+
+  it("keeps the other's changes when the stale one writes", async () => {
+    const { first, second } = await twoRepositories();
+    await first.update((state) => ({ ...state, theme: "dark" }));
+    const next = await second.update((state) => ({
+      ...state,
+      language: "es",
+    }));
+    expect(next).toMatchObject({ theme: "dark", language: "es" });
+  });
+
+  it("returns what the other saved on refresh", async () => {
+    const { first, second } = await twoRepositories();
+    await first.update((state) => ({ ...state, theme: "dark" }));
+    expect((await second.refresh()).theme).toBe("dark");
+    expect(second.getState()?.theme).toBe("dark");
+  });
+
+  it("does not overwrite data it cannot read", async () => {
+    const { backend, first } = await twoRepositories();
+    await backend.set("budgify-state", "invalid");
+    await expect(
+      first.update((state) => ({ ...state, theme: "dark" })),
+    ).rejects.toBeInstanceOf(StorageWriteError);
+    expect(await backend.get("budgify-state")).toBe("invalid");
   });
 });

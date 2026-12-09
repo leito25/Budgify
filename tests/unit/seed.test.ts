@@ -43,6 +43,6 @@ describe("reset state", () => {
     expect(state.workspaces.personal.loans).not.toEqual([]);
     expect(state.workspaces.business.loans).toEqual([]);
     expect(state.workspaces.business.payments).toEqual([]);
-    expect(state.hasChosenWorkspace).toBe(false);
+    expect(state.hasChosenWorkspace).toBe(true);
   });
 });

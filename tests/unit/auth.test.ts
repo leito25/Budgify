@@ -230,3 +230,135 @@ describe("app settings", () => {
     await expect(loadConfig()).rejects.toBeInstanceOf(ConfigError);
   });
 });
+
+describe("workspace lock", () => {
+  function saved() {
+    return JSON.parse(localStorage.getItem("budgify-session") ?? "null");
+  }
+
+  async function signedIn() {
+    const fetchMock = vi.fn(() => reply(200, tokenResponse("access-1")));
+    vi.stubGlobal("fetch", fetchMock);
+    const manager = new SessionManager(config, clock);
+    await manager.signIn("pat@budgify.ng", "secret-pass");
+    return { manager, fetchMock };
+  }
+
+  /** Starts a refresh that waits until `finish` is called. */
+  async function pendingRefresh() {
+    const { manager, fetchMock } = await signedIn();
+    let respond: (value: Response) => void = () => {};
+    fetchMock.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => (respond = resolve)),
+    );
+    now += 3_600_000;
+    const pending = manager.accessToken();
+    const finish = async () =>
+      respond(await reply(200, tokenResponse("access-2", "refresh-2")));
+    return { manager, fetchMock, pending, finish };
+  }
+
+  it("starts each sign-in unlocked, and locks the first choice", async () => {
+    const { manager } = await signedIn();
+    const first = manager.current()!.signInId;
+    expect(first).toBeTruthy();
+    expect(manager.current()!.workspace).toBeUndefined();
+
+    expect(manager.chooseWorkspace("business")).toBe(true);
+    expect(manager.chooseWorkspace("personal")).toBe(false);
+    expect(saved().workspace).toBe("business");
+
+    await manager.signIn("pat@budgify.ng", "secret-pass");
+    expect(manager.current()!.signInId).not.toBe(first);
+    expect(manager.current()!.workspace).toBeUndefined();
+  });
+
+  it("removes the lock on sign-out and on a refused refresh", async () => {
+    const { manager, fetchMock } = await signedIn();
+    manager.chooseWorkspace("personal");
+    manager.signOut();
+    expect(saved()).toBeNull();
+
+    await manager.signIn("pat@budgify.ng", "secret-pass");
+    manager.chooseWorkspace("personal");
+    fetchMock.mockImplementation(() => reply(400));
+    now += 3_600_000;
+    await expect(manager.accessToken()).rejects.toBeInstanceOf(SignedOutError);
+    expect(saved()).toBeNull();
+  });
+
+  it("keeps a workspace chosen while a refresh was pending", async () => {
+    const { manager, pending, finish } = await pendingRefresh();
+    const signInId = manager.current()!.signInId;
+    manager.chooseWorkspace("business");
+    await finish();
+    expect(await pending).toBe("access-2");
+    expect(saved()).toMatchObject({ signInId, workspace: "business" });
+  });
+
+  it("does not restore a session another tab signed out of", async () => {
+    const { pending, finish } = await pendingRefresh();
+    new SessionManager(config, clock).signOut();
+    await finish();
+    await expect(pending).rejects.toBeInstanceOf(SignedOutError);
+    expect(saved()).toBeNull();
+  });
+
+  it.each(["this tab", "another tab"])(
+    "keeps a new sign-in in %s over a late refresh",
+    async (where) => {
+      const { manager, fetchMock, pending, finish } = await pendingRefresh();
+      fetchMock.mockImplementation(() => reply(200, tokenResponse("access-9")));
+      const signer =
+        where === "this tab" ? manager : new SessionManager(config, clock);
+      await signer.signIn("sam@budgify.ng", "secret-pass");
+      signer.chooseWorkspace("personal");
+      await finish();
+      expect(await pending).toBe("access-9");
+      expect(saved()).toMatchObject({
+        accessToken: "access-9",
+        workspace: "personal",
+      });
+    },
+  );
+
+  function saveLegacySession() {
+    localStorage.setItem(
+      "budgify-session",
+      JSON.stringify({
+        accessToken: "access-1",
+        refreshToken: "refresh-1",
+        expiresAt: now + 3_600_000,
+        user: { id: "person-1", email: "pat@budgify.ng", name: null },
+      }),
+    );
+  }
+
+  it("locks a session saved before the lock to the last used workspace", () => {
+    saveLegacySession();
+    const manager = new SessionManager(config, clock);
+    manager.adoptLegacySession("business");
+    expect(saved()).toMatchObject({ workspace: "business" });
+    expect(saved().signInId).toBeTruthy();
+  });
+
+  it("leaves a legacy session with no choice unlocked", () => {
+    saveLegacySession();
+    new SessionManager(config, clock).adoptLegacySession(null);
+    expect(saved().signInId).toBeTruthy();
+    expect(saved().workspace).toBeUndefined();
+  });
+
+  it("picks up and reports a change saved by another tab", async () => {
+    const { manager } = await signedIn();
+    const listener = vi.fn();
+    const stop = manager.subscribe(listener);
+    new SessionManager(config, clock).signOut();
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "budgify-session" }),
+    );
+    expect(listener).toHaveBeenCalledWith(null);
+    expect(manager.current()).toBeNull();
+    stop();
+  });
+});

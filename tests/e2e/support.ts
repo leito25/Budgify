@@ -153,3 +153,24 @@ export async function getControlBoundaryContrast(
     .evaluate((element) => getComputedStyle(element).backgroundColor);
   return contrastRatio(border, background);
 }
+
+/** From the sign-in screen, through the workspace choice. */
+export async function signInAndChoose(page: Page, mode?: string) {
+  await fillSignIn(page);
+  if (mode) await page.getByLabel("Workspace").selectOption(mode);
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+export const indicator = (page: Page) => page.locator(".workspace-indicator");
+
+/** The only way to the other workspace: sign out, sign in and choose it. */
+export async function changeWorkspace(
+  page: Page,
+  mode: "personal" | "business",
+) {
+  await signOut(page);
+  await signInAndChoose(page, mode);
+  await expect(indicator(page)).toContainText(
+    mode === "personal" ? "Personal" : "Small Business",
+  );
+}
