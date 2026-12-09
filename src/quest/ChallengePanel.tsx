@@ -16,7 +16,7 @@ import type {
 } from "../../shared/api/use-challenge-progress";
 import type { TranslationKey } from "../../shared/i18n";
 import { fill, masteryKey } from "../../shared/i18n/mastery";
-import { ProgressBar } from "./ProgressBar";
+import { MasteryPath } from "./MasteryPath";
 
 type Translate = (key: TranslationKey) => string;
 
@@ -45,45 +45,6 @@ function feedbackFor(entry: ChallengeEntry): Feedback {
   if (entry.wrongAttempts > 0)
     return { icon: "✗", text: "quest.mastery.wrong", tone: "bad" };
   return { icon: "?", text: "quest.mastery.firstTry", tone: "info" };
-}
-
-function stepLabel(finished: boolean, isNext: boolean): TranslationKey {
-  if (finished) return "quest.mastery.navFinished";
-  return isNext ? "quest.mastery.navCurrent" : "quest.mastery.navLocked";
-}
-
-function ChallengeNav({
-  progress,
-  current,
-  t,
-  onSelect,
-}: {
-  progress: ChallengeProgress;
-  current: number;
-  t: Translate;
-  onSelect: (number: number) => void;
-}) {
-  const next = nextUnfinished(progress);
-  return (
-    <nav className="mastery-nav" aria-label={t("quest.mastery.navLabel")}>
-      {progress.challenges.map(({ number, finished }) => (
-        <button
-          type="button"
-          key={number}
-          className={finished ? "mastery-step done" : "mastery-step"}
-          aria-label={fill(t(stepLabel(finished, number === next)), {
-            number,
-          })}
-          aria-current={number === current ? "step" : undefined}
-          disabled={!isOpenable(progress, number)}
-          onClick={() => onSelect(number)}
-        >
-          {finished ? "✓ " : ""}
-          {number}
-        </button>
-      ))}
-    </nav>
-  );
 }
 
 function OptionList({
@@ -225,6 +186,15 @@ function failureKey(outcome: AnswerOutcome): TranslationKey | null {
     : "quest.mastery.saveError";
 }
 
+function PageHeading({ t }: { t: Translate }) {
+  return (
+    <div>
+      <h1 id="mastery-title">{t("nav.quest")}</h1>
+      <p className="muted">{t("quest.mastery.intro")}</p>
+    </div>
+  );
+}
+
 function NotReady({
   state,
   t,
@@ -235,8 +205,8 @@ function NotReady({
   onRetry: () => void;
 }) {
   return (
-    <section className="mastery-panel">
-      <h2>{t("quest.mastery.title")}</h2>
+    <section className="mastery-panel" aria-labelledby="mastery-title">
+      <PageHeading t={t} />
       {state.status === "error" ? (
         <>
           <p role="alert">{t("quest.mastery.loadError")}</p>
@@ -251,55 +221,63 @@ function NotReady({
   );
 }
 
+/** The challenge to show: the one asked for if it is open, else the current one. */
+function shownChallenge(
+  progress: ChallengeProgress,
+  selected: number | null,
+): number {
+  if (selected !== null && isOpenable(progress, selected)) return selected;
+  return nextUnfinished(progress) ?? 1;
+}
+
 export function ChallengePanel(props: ChallengePanelProps) {
   const { state, saving, selected, t, onSelect, onAnswer, onRetry } = props;
   const [failure, setFailure] = useState<TranslationKey | null>(null);
-  const next = state.status === "ready" ? nextUnfinished(state.progress) : null;
-  const unpinned = state.status === "ready" && selected === null;
+  const shown =
+    state.status === "ready" ? shownChallenge(state.progress, selected) : null;
   useEffect(() => {
     // Pin the opening challenge, so it stays on screen once it is finished.
-    if (unpinned) onSelect(next ?? 1);
-  }, [unpinned, next, onSelect]);
-  if (state.status !== "ready")
+    if (shown !== null && shown !== selected) onSelect(shown);
+  }, [shown, selected, onSelect]);
+  if (state.status !== "ready" || shown === null)
     return <NotReady state={state} t={t} onRetry={onRetry} />;
 
   const { progress } = state;
-  const wanted = selected ?? nextUnfinished(progress) ?? 1;
-  const entry = entryFor(progress, isOpenable(progress, wanted) ? wanted : 1);
+  const entry = entryFor(progress, shown);
   const select = (number: number) => {
     setFailure(null);
     onSelect(number);
   };
   const choose = async (option: OptionId) => {
-    if (!entry) return;
     setFailure(null);
-    setFailure(failureKey(await onAnswer(entry.number, option)));
+    setFailure(failureKey(await onAnswer(shown, option)));
   };
-  const finished = score(progress);
   return (
     <section className="mastery-panel" aria-labelledby="mastery-title">
-      <h2 id="mastery-title">{t("quest.mastery.title")}</h2>
-      <p className="muted">{t("quest.mastery.intro")}</p>
-      <ProgressBar count={finished} t={t} />
-      <ChallengeNav
-        progress={progress}
-        current={entry?.number ?? 1}
-        t={t}
-        onSelect={select}
-      />
-      {entry && (
-        <ChallengeCard
-          entry={entry}
-          saving={saving}
-          failure={failure}
+      <PageHeading t={t} />
+      <div className="mastery-layout">
+        <MasteryPath
+          progress={progress}
+          shown={shown}
           t={t}
           onSelect={select}
-          onChoose={(option) => void choose(option)}
         />
-      )}
-      {finished === CHALLENGE_COUNT && (
-        <p className="muted">{t("quest.mastery.allDone")}</p>
-      )}
+        <div>
+          {entry && (
+            <ChallengeCard
+              entry={entry}
+              saving={saving}
+              failure={failure}
+              t={t}
+              onSelect={select}
+              onChoose={(option) => void choose(option)}
+            />
+          )}
+          {score(progress) === CHALLENGE_COUNT && (
+            <p className="muted">{t("quest.mastery.allDone")}</p>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

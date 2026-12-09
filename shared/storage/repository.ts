@@ -57,7 +57,6 @@ interface LegacyAppState {
   theme?: Theme;
   exchangeRateCache?: ExchangeRateCache;
   workspaces: Record<WorkspaceMode, Workspace>;
-  gameProgress?: AppState["gameProgress"];
 }
 
 function isLegacyAppState(value: unknown): value is LegacyAppState {
@@ -89,6 +88,25 @@ function isAppState(value: unknown): value is AppState {
     typeof state.workspaces === "object" &&
     state.workspaces !== null
   );
+}
+
+/** Drops what the removed scenario game saved, and nothing else. */
+function withoutScenarioProgress(data: unknown): unknown {
+  if (typeof data !== "object" || data === null)
+    throw new Error("Saved app data has an invalid structure.");
+  const kept: Record<string, unknown> = { ...data };
+  delete kept.gameProgress;
+  return kept;
+}
+
+/** A migration backup without scenario progress, or null if it needs no change. */
+function cleanedBackup(raw: string): string | null {
+  const envelope = JSON.parse(raw) as { data?: object };
+  if (!envelope.data || !("gameProgress" in envelope.data)) return null;
+  return JSON.stringify({
+    ...envelope,
+    data: withoutScenarioProgress(envelope.data),
+  });
 }
 
 const defaultMigrations: Record<number, Migration> = {
@@ -168,6 +186,7 @@ const defaultMigrations: Record<number, Migration> = {
     delete migrated.hasSignedIn;
     return migrated;
   },
+  5: withoutScenarioProgress,
 };
 
 function encode(state: AppState): string {
@@ -298,11 +317,28 @@ export class StorageRepository {
         throw new Error("Migration produced invalid app data.");
       data.schemaVersion = CURRENT_SCHEMA_VERSION;
       await backend.set(this.key, encode(data));
+      await this.removeScenarioProgressFromBackups(backend);
       return data;
     } catch (error) {
       throw new RecoveryRequiredError(
         `Migration failed. A backup is available as ${backupKey}. ${errorMessage(error)}`,
       );
+    }
+  }
+
+  /** Best effort: a backup that cannot be cleaned must not stop the app loading. */
+  private async removeScenarioProgressFromBackups(
+    backend: StorageBackend,
+  ): Promise<void> {
+    for (let version = 0; version < CURRENT_SCHEMA_VERSION; version += 1) {
+      const backupKey = `${this.key}-backup-v${version}`;
+      try {
+        const raw = await backend.get(backupKey);
+        const cleaned = raw === null ? null : cleanedBackup(raw);
+        if (cleaned !== null) await backend.set(backupKey, cleaned);
+      } catch (error) {
+        this.warnings.push(`${backend.mode}: ${errorMessage(error)}`);
+      }
     }
   }
 

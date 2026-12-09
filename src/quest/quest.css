@@ -10,10 +10,7 @@
   box-shadow: var(--shadow-soft);
 }
 
-.mastery-panel {
-  margin-top: 18px;
-}
-
+.mastery-panel h1,
 .mastery-panel h2,
 .mastery-panel p {
   margin: 0;
@@ -25,50 +22,8 @@
     monospace;
 }
 
-.mastery-bar {
-  display: grid;
-  gap: 6px;
-}
-
-.mastery-track {
-  position: relative;
-  height: 16px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    var(--coral),
-    var(--marigold) 50%,
-    var(--sea-green)
-  );
-  box-shadow: inset 0 0 0 2px var(--muted);
-}
-
-.mastery-cover {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--surface-subtle);
-  box-shadow: inset 2px 0 0 var(--muted);
-  transition: width 0.3s ease;
-}
-
-.mastery-bar.compact .mastery-track {
-  height: 12px;
-}
-
-.mastery-ends {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.mastery-count {
-  color: var(--ink);
-  font-family: "JetBrains Mono", monospace;
+.mastery-widget-level {
+  font-weight: 700;
 }
 
 .mastery-cta {
@@ -83,39 +38,101 @@
   cursor: pointer;
 }
 
-.mastery-nav {
-  display: flex;
-  flex-wrap: wrap;
+.mastery-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+}
+
+.mastery-path {
+  display: grid;
+  gap: 20px;
+}
+
+.mastery-level {
+  display: grid;
+  justify-items: center;
   gap: 8px;
+  text-align: center;
+}
+
+.mastery-level h2 {
+  font-size: 16px;
+}
+
+.mastery-milestone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.mastery-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mastery-steps {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+}
+
+/* The stepped line winds left and right. */
+.mastery-steps li:nth-child(odd) {
+  transform: translateX(-36px);
+}
+
+.mastery-steps li:nth-child(even) {
+  transform: translateX(36px);
 }
 
 .mastery-step {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-content: center;
+  justify-items: center;
   border: 0;
-  border-radius: 12px;
-  background: var(--surface-subtle);
-  box-shadow: inset 0 0 0 2px var(--muted);
-  color: var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--muted);
   font:
-    600 14px "JetBrains Mono",
+    700 14px "JetBrains Mono",
     monospace;
   cursor: pointer;
 }
 
-.mastery-step.done {
-  background: var(--surface-success);
-  color: var(--ink-success);
+.mastery-step.completed {
+  background: var(--sea-green);
+  color: var(--ink-on-brand);
+}
+
+.mastery-step.current {
+  width: 76px;
+  height: 76px;
+  background: var(--marigold);
+  color: var(--ink-on-brand);
+}
+
+.mastery-step.locked {
+  background: var(--surface-subtle);
+  color: var(--muted);
+  cursor: not-allowed;
 }
 
 .mastery-step[aria-current="step"] {
-  box-shadow: inset 0 0 0 3px var(--ink);
-}
-
-.mastery-step:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  box-shadow: 0 0 0 6px var(--ink);
 }
 
 .mastery-card {
@@ -211,6 +228,16 @@
 
 .mastery-explanation h3 {
   margin: 0;
+}
+
+@media (max-width: 800px) {
+  .mastery-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mastery-panel .mastery-step:focus-visible {
+  outline-offset: 8px;
 }
 
 .mastery-widget button:focus-visible,

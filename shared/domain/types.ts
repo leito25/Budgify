@@ -73,14 +73,3 @@ export interface Workspace {
   payments: Payment[];
   income: IncomeEntry[];
 }
-
-export interface GameProgress {
-  mode: WorkspaceMode;
-  month: number;
-  cashMinor: number;
-  debtMinor: number;
-  bufferMinor: number;
-  interestAvoidedMinor: number;
-  completedChallengeIds: string[];
-  decisions: string[];
-}

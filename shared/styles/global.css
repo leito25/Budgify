@@ -278,7 +278,6 @@ h3 {
 .panel-card,
 .metric-card,
 .quest-promo,
-.quest-card,
 .print-summary {
   border-radius: var(--radius-panel);
   background: var(--panel);
@@ -877,54 +876,6 @@ table {
   font-size: 11px;
 }
 
-.quest-card {
-  padding: clamp(18px, 4vw, 30px);
-}
-
-.choice-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 20px 0;
-}
-
-.choice-card {
-  min-height: 82px;
-  padding: 15px;
-  border: 0;
-  border-radius: 13px;
-  background: var(--control-background);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--control-border);
-  font-weight: 700;
-  text-align: left;
-}
-
-.challenge-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 9px;
-  margin-top: 20px;
-}
-
-.challenge-list h3 {
-  width: 100%;
-}
-
-.challenge {
-  border-radius: 99px;
-  padding: 7px 11px;
-  background: var(--control-background);
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.challenge.done {
-  background: var(--surface-success);
-  color: var(--ink-success);
-}
-
 .report-actions {
   flex-wrap: wrap;
 }
@@ -1142,10 +1093,6 @@ table {
   }
 
   .form-grid,
-  .choice-grid {
-    grid-template-columns: 1fr;
-  }
-
   .payment-list {
     grid-template-columns: 1fr;
   }

@@ -144,7 +144,6 @@ export function createInitialState(
       ),
     },
     exchangeRateCache: {},
-    gameProgress: {},
   };
 }
 

@@ -29,15 +29,18 @@ describe("score widget", () => {
     expect(screen.getAllByText(`${finished}/10`).length).toBeGreaterThan(0);
   });
 
-  it("shows the bar with its ends and count", () => {
-    setup({ status: "ready", progress: makeProgress(4) });
-    const bar = screen.getByRole("progressbar");
-    expect(bar.getAttribute("aria-valuenow")).toBe("4");
-    expect(screen.getByText("Crisis")).toBeTruthy();
-    expect(screen.getByText("Success")).toBeTruthy();
+  it.each([
+    [0, "Level 1"],
+    [4, "Level 3"],
+    [10, "Level 5, complete"],
+  ])("with %i finished shows %s, the count and no bar", (finished, level) => {
+    setup({ status: "ready", progress: makeProgress(finished) });
+    expect(screen.getByText(level)).toBeTruthy();
+    expect(screen.getByText(`${finished}/10`)).toBeTruthy();
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
-  it("opens the Quest tab at the next unfinished challenge", async () => {
+  it("opens the path at the next unfinished challenge", async () => {
     const { user, onOpen } = setup({
       status: "ready",
       progress: makeProgress(3),

@@ -17,9 +17,14 @@ const t = (key: Parameters<typeof translate>[1]) => translate("en", key);
 
 /** The answer button for an option, found by its position in the list. */
 function option(id: "a" | "b" | "c" | "d") {
-  const buttons = within(screen.getByRole("list")).getAllByRole("button");
+  const list = document.querySelector<HTMLElement>(".mastery-options")!;
+  const buttons = within(list).getAllByRole("button");
   return buttons["abcd".indexOf(id)];
 }
+
+/** A path step by its accessible name. */
+const step = (name: string) =>
+  document.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
 
 function renderPanel(
   state: ChallengeState,
@@ -99,10 +104,80 @@ describe("challenge panel", () => {
     expect(onSelect).toHaveBeenLastCalledWith(2);
   });
 
-  it("locks challenges that are not reachable yet", () => {
-    setup(makeProgress(1));
-    const locked = screen.getByRole("button", { name: "Challenge 5, locked" });
-    expect((locked as HTMLButtonElement).disabled).toBe(true);
+  it("shows five levels, each with its milestone", () => {
+    setup(makeProgress(3));
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2, name: /^Level/ })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Level 1", "Level 2", "Level 3", "Level 4", "Level 5"]);
+    expect(screen.getByText("Level 1, complete")).toBeTruthy();
+    expect(screen.getByText("Level 2, in progress")).toBeTruthy();
+    expect(screen.getByText("Level 3, locked")).toBeTruthy();
+  });
+
+  it.each([
+    ["Challenge 1, finished", "completed"],
+    ["Challenge 4, next to play", "current"],
+    ["Challenge 5, locked", "locked"],
+  ])("gives %s its own label and icon", (name, icon) => {
+    setup(makeProgress(3));
+    const button = step(name);
+    expect(button.querySelector(`[data-icon="${icon}"]`)).toBeTruthy();
+  });
+
+  it("marks only the shown step as current", () => {
+    setup(makeProgress(3), undefined, 2);
+    expect(step("Challenge 2, finished").getAttribute("aria-current")).toBe(
+      "step",
+    );
+    expect(document.querySelectorAll("[aria-current]")).toHaveLength(1);
+  });
+
+  it("keeps a locked step reachable but does nothing with it", async () => {
+    const { user, onSelect } = setup(makeProgress(1), undefined, 2);
+    const locked = step("Challenge 5, locked") as HTMLButtonElement;
+    expect(locked.disabled).toBe(false);
+    expect(locked.getAttribute("aria-disabled")).toBe("true");
+    locked.focus();
+    expect(document.activeElement).toBe(locked);
+    await user.keyboard("{Enter}");
+    await user.click(locked);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("shows the current challenge when a locked one is asked for", () => {
+    const { onSelect } = setup(makeProgress(4), undefined, 7);
+    expect(screen.getByText("Challenge 5 of 10")).toBeTruthy();
+    expect(onSelect).toHaveBeenCalledWith(5);
+  });
+
+  it("unlocks the next level when a level's second challenge is finished", () => {
+    const view = (finished: number) => (
+      <ChallengePanel
+        state={{ status: "ready", progress: makeProgress(finished) }}
+        saving={false}
+        selected={2}
+        t={t}
+        onSelect={vi.fn()}
+        onAnswer={vi.fn()}
+        onRetry={vi.fn()}
+      />
+    );
+    const { rerender } = render(view(1));
+    expect(screen.getByText("Level 2, locked")).toBeTruthy();
+    rerender(view(2));
+    expect(screen.getByText("Level 1, complete")).toBeTruthy();
+    expect(screen.getByText("Level 2, in progress")).toBeTruthy();
+    expect(step("Challenge 3, next to play")).toBeTruthy();
+  });
+
+  it("unlocks nothing when a save fails", async () => {
+    const { user } = setup(makeProgress(1), undefined, 2);
+    await user.click(option("a"));
+    await screen.findByRole("alert");
+    expect(screen.getByText("Level 2, locked")).toBeTruthy();
+    expect(step("Challenge 3, locked")).toBeTruthy();
   });
 
   it("works with the keyboard", async () => {

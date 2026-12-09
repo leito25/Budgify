@@ -85,6 +85,17 @@ def test_challenges_go_in_order(client, ana):
     assert answer(client, ana, 2, right(2)).status_code == 200
 
 
+def test_four_finished_opens_only_the_fifth(client, engine: Engine, ana):
+    for number in range(1, 5):
+        answer(client, ana, number, right(number))
+    rows = select(func.count()).select_from(challenge_progress)
+    assert answer(client, ana, 6, right(6)).status_code == 409
+    assert answer(client, ana, 7, right(7)).status_code == 409
+    with engine.connect() as connection:
+        assert connection.execute(rows).scalar_one() == 4
+    assert answer(client, ana, 5, right(5)).status_code == 200
+
+
 def test_numbers_outside_the_range_are_not_found(client, ana):
     assert answer(client, ana, 0, {"option": "a"}).status_code == 404
     assert answer(client, ana, 11, {"option": "a"}).status_code == 404

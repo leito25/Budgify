@@ -212,7 +212,7 @@ describe("storage repository", () => {
     const repository = new StorageRepository([backend]);
     const loaded = await repository.load(createInitialState("2026-11-23"));
 
-    expect(loaded.schemaVersion).toBe(5);
+    expect(loaded.schemaVersion).toBe(6);
     expect(loaded).not.toHaveProperty("userName");
     expect(loaded).not.toHaveProperty("isSignedIn");
     expect(loaded).not.toHaveProperty("hasSignedIn");
@@ -232,7 +232,7 @@ describe("storage repository", () => {
     ).toEqual(loaded);
   });
 
-  it("migrates a legacy profile through every step to schema 5", async () => {
+  it("migrates a legacy profile through every step to schema 6", async () => {
     const backend = new TestBackend("indexeddb");
     const state = createInitialState("2026-11-23");
     const legacy: Record<string, unknown> = {
@@ -247,11 +247,89 @@ describe("storage repository", () => {
     await backend.set("budgify-state", original);
 
     const loaded = await new StorageRepository([backend]).load(state);
-    expect(loaded.schemaVersion).toBe(5);
+    expect(loaded.schemaVersion).toBe(6);
     expect(loaded.theme).toBe("light");
     expect(loaded.hasChosenWorkspace).toBe(true);
     expect(loaded.workspaces.personal.income[0].source).toBe("Monthly salary");
     expect(await backend.get("budgify-state-backup-v1")).toBe(original);
+  });
+
+  const scenario = { personal: { mode: "personal", month: 3 } };
+
+  /** A schema 5 state with a loan, income, a payment and scenario progress. */
+  function schemaV5() {
+    const state = createInitialState("2026-11-23");
+    state.hasChosenWorkspace = true;
+    state.workspaces.personal.payments = [
+      {
+        loanId: "personal-grocery",
+        installmentIndex: 1,
+        paidDate: "2026-11-22",
+        scheduledAmountMinor: 100,
+        penaltyMinor: 0,
+        totalPaidMinor: 100,
+      },
+    ];
+    const old = { ...state, schemaVersion: 5, gameProgress: scenario };
+    return {
+      state,
+      raw: JSON.stringify({ schemaVersion: 5, data: old }),
+    };
+  }
+
+  it("migrates schema 5 by removing only the scenario progress", async () => {
+    const backend = new TestBackend("indexeddb");
+    const { state, raw } = schemaV5();
+    await backend.set("budgify-state", raw);
+
+    const loaded = await new StorageRepository([backend]).load(
+      createInitialState("2026-11-23"),
+    );
+
+    expect(loaded).toEqual(state);
+    expect(await backend.get("budgify-state")).not.toContain("gameProgress");
+    expect(JSON.parse((await backend.get("budgify-state-backup-v5"))!)).toEqual(
+      { schemaVersion: 5, data: { ...state, schemaVersion: 5 } },
+    );
+  });
+
+  it("removes only the scenario progress from older backups", async () => {
+    const backend = new TestBackend("indexeddb");
+    const older = { userName: "Alex", gameProgress: scenario };
+    await backend.set(
+      "budgify-state-backup-v4",
+      JSON.stringify({ schemaVersion: 4, data: older }),
+    );
+    await backend.set("budgify-state-backup-v3", "not JSON");
+    await backend.set("budgify-state", schemaV5().raw);
+
+    await new StorageRepository([backend]).load(
+      createInitialState("2026-11-23"),
+    );
+
+    expect(JSON.parse((await backend.get("budgify-state-backup-v4"))!)).toEqual(
+      { schemaVersion: 4, data: { userName: "Alex" } },
+    );
+    expect(await backend.get("budgify-state-backup-v3")).toBe("not JSON");
+  });
+
+  it("still loads when a backup cannot be cleaned", async () => {
+    const backend = new TestBackend("indexeddb");
+    const { state, raw } = schemaV5();
+    await backend.set("budgify-state", raw);
+    const set = backend.set.bind(backend);
+    let backupWrites = 0;
+    vi.spyOn(backend, "set").mockImplementation(async (key, value) => {
+      if (key.endsWith("-v5") && ++backupWrites > 1)
+        throw new Error("write failed");
+      await set(key, value);
+    });
+
+    const repository = new StorageRepository([backend]);
+    expect(await repository.load(createInitialState("2026-11-23"))).toEqual(
+      state,
+    );
+    expect(repository.warnings).toContain("indexeddb: write failed");
   });
 
   it("accepts the system theme", async () => {
@@ -354,7 +432,7 @@ describe("storage repository", () => {
     const repository = new StorageRepository([backend]);
     const loaded = await repository.load(createInitialState("2026-11-23"));
 
-    expect(loaded.schemaVersion).toBe(5);
+    expect(loaded.schemaVersion).toBe(6);
     expect(loaded.exchangeRateCache).toEqual({});
     expect(loaded.workspaces.personal.baseCurrency).toBe("COP");
     expect(loaded.workspaces.personal.displayCurrency).toBe("COP");
