@@ -55,6 +55,7 @@ import { errorText } from "../shared/errors";
 import { useLiveExchangeRate } from "../shared/hooks/use-live-exchange-rate";
 import { makeId } from "../shared/ids";
 import { Dialog } from "../shared/ui/Dialog";
+import { downloadCsvFile } from "../shared/ui/download-csv";
 import { Field } from "../shared/ui/Field";
 import { statusBadge } from "../shared/ui/status-badge";
 import { validationMessage } from "../shared/ui/validation-message";
@@ -1430,6 +1431,21 @@ export default function App() {
     () => (apiClient ? new BusinessSettingsStore(apiClient) : null),
     [apiClient],
   );
+  const whenSaved = useCallback(
+    () => apiClient?.whenSaved() ?? Promise.resolve(),
+    [apiClient],
+  );
+  const reportSources = useMemo(
+    () =>
+      businessStore && businessSettingsStore
+        ? {
+            store: businessStore,
+            settingsStore: businessSettingsStore,
+            whenSaved,
+          }
+        : null,
+    [businessStore, businessSettingsStore, whenSaved],
+  );
   const profileStore = useMemo(
     () => (apiClient ? new ProfileStore(apiClient) : null),
     [apiClient],
@@ -1882,16 +1898,7 @@ export default function App() {
       todayDate(),
       { currency: conversion.currency, rate: conversion.rate },
     );
-    const url = URL.createObjectURL(
-      new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `budgify-${state?.activeMode ?? "workspace"}-amortization.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    downloadCsvFile(csv, `budgify-${state.activeMode}-amortization.csv`);
   }
 
   if (loading || auth.status === "loading")
@@ -2078,6 +2085,7 @@ export default function App() {
             aggregate={aggregate}
             onCsv={downloadCsv}
             onPrint={() => window.print()}
+            business={reportSources}
             t={t}
           />
         )}

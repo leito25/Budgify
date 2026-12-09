@@ -53,9 +53,32 @@ async function failure(response: Response): Promise<ApiError> {
 }
 
 export class ApiClient {
+  private readonly pendingWrites = new Set<Promise<unknown>>();
+
   constructor(private readonly options: ApiClientOptions) {}
 
-  async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const answer = this.send<T>(method, path, body);
+    if (method !== "GET") this.track(answer);
+    return answer;
+  }
+
+  /** Resolves once every save under way has succeeded or failed. */
+  async whenSaved(): Promise<void> {
+    await Promise.allSettled(this.pendingWrites);
+  }
+
+  private track(write: Promise<unknown>): void {
+    this.pendingWrites.add(write);
+    const done = () => void this.pendingWrites.delete(write);
+    void write.then(done, done);
+  }
+
+  private async send<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
     const token = await this.token();
     let response: Response;
     try {

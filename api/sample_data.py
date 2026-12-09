@@ -57,7 +57,7 @@ def _income(
 
 def _sample_loans(today: date) -> list[dict[str, object]]:
     return [
-        _loan("cafe", "Coffee equipment", 18_000_000, 18, today + timedelta(5), 0.24),
+        _loan("cafe", "Coffee equipment", 18_000_000, 18, today - timedelta(10), 0.24),
         _loan("bakery", "Bakery oven", 12_500_000, 12, today + timedelta(15), 0.22),
         _loan(
             "delivery", "Delivery equipment", 9_000_000, 10, today + timedelta(25), 0.2

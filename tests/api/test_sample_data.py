@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import Engine, func, select
 
@@ -49,10 +49,23 @@ def test_sample_dates_are_relative_to_the_given_date(engine: Engine):
             )
         ).all()
     assert due == [
-        ("Coffee equipment", "2026-11-28"),
+        ("Coffee equipment", "2026-11-13"),
         ("Bakery oven", "2026-12-08"),
         ("Delivery equipment", "2026-12-18"),
     ]
+
+
+def test_one_sample_business_loan_is_overdue(engine: Engine):
+    migrate(engine)
+    today = date(2026, 11, 23)
+    ensure_sample_data(engine, today, NOW)
+    # Five days of grace come before an installment is overdue.
+    overdue_before = (today - timedelta(5)).isoformat()
+    with engine.connect() as connection:
+        names = connection.execute(
+            select(loans.c.name).where(loans.c.first_due_date < overdue_before)
+        ).scalars()
+        assert names.all() == ["Coffee equipment"]
 
 
 def test_the_sample_person_has_a_made_up_ng_email(engine: Engine):

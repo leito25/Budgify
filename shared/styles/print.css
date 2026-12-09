@@ -29,6 +29,7 @@
   .top-bar,
   .app-footer,
   .no-print,
+  .name-notice,
   .storage-banner,
   .error-banner {
     display: none !important;

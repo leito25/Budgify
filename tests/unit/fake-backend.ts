@@ -69,7 +69,7 @@ export class FakeBackend {
   region = "CO";
   baseCurrency = "COP";
   loans: Json[] = [
-    sampleLoan("cafe", "Coffee equipment", 18_000_000, "2026-11-28"),
+    sampleLoan("cafe", "Coffee equipment", 18_000_000, "2026-11-13"),
     sampleLoan("bakery", "Bakery oven", 12_500_000, "2026-12-08"),
     sampleLoan("delivery", "Delivery equipment", 9_000_000, "2026-12-18"),
   ];

@@ -9,6 +9,7 @@ import "./business-settings/business-settings.css";
 import "../shared/styles/search.css";
 import "../shared/styles/menu.css";
 import "./quest/quest.css";
+import "./reports/reports.css";
 import "../shared/styles/print.css";
 
 createRoot(document.getElementById("root")!).render(

@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  linkSync,
   mkdtempSync,
   realpathSync,
   rmSync,
@@ -59,7 +60,8 @@ describe("agent hooks", () => {
     expect(runHook("protect-env.mjs", {}).status).not.toBe(0);
   });
 
-  it("blocks a failed quick check once, and lets a continued turn stop", () => {
+  // One launch of the hook per test, so each stays under the time limit.
+  function runStopHook(exitCode: "0" | "1", stopHookActive: boolean) {
     const directory = mkdtempSync(join(tmpdir(), "budgify-hook-"));
     try {
       const windows = process.platform === "win32";
@@ -71,33 +73,37 @@ describe("agent hooks", () => {
           : '#!/bin/sh\necho CHECK_SENTINEL\nexit "$HOOK_TEST_EXIT"\n',
       );
       if (!windows) chmodSync(npm, 0o755);
-      const env = {
-        ...process.env,
-        PATH: `${directory}${delimiter}${process.env.PATH}`,
-        HOOK_TEST_EXIT: "1",
-      };
-      const event = { cwd: process.cwd(), stop_hook_active: false };
-      const failed = runHook("check-stop.mjs", event, env);
-      expect(failed.status).toBe(0);
-      expect(JSON.parse(failed.stdout)).toMatchObject({
-        decision: "block",
-        reason: expect.stringContaining("CHECK_SENTINEL"),
-      });
-      const continued = runHook(
+      return runHook(
         "check-stop.mjs",
-        { ...event, stop_hook_active: true },
-        env,
+        { cwd: process.cwd(), stop_hook_active: stopHookActive },
+        {
+          ...process.env,
+          PATH: `${directory}${delimiter}${process.env.PATH}`,
+          HOOK_TEST_EXIT: exitCode,
+        },
       );
-      expect(JSON.parse(continued.stdout)).toEqual({});
-      expect(continued.stderr).toContain("CHECK_SENTINEL");
-      const passed = runHook("check-stop.mjs", event, {
-        ...env,
-        HOOK_TEST_EXIT: "0",
-      });
-      expect(JSON.parse(passed.stdout)).toEqual({});
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
+  }
+
+  it("blocks a failed quick check", () => {
+    const failed = runStopHook("1", false);
+    expect(failed.status).toBe(0);
+    expect(JSON.parse(failed.stdout)).toMatchObject({
+      decision: "block",
+      reason: expect.stringContaining("CHECK_SENTINEL"),
+    });
+  });
+
+  it("lets a continued turn stop, still reporting the failure", () => {
+    const continued = runStopHook("1", true);
+    expect(JSON.parse(continued.stdout)).toEqual({});
+    expect(continued.stderr).toContain("CHECK_SENTINEL");
+  });
+
+  it("allows a passing quick check", () => {
+    expect(JSON.parse(runStopHook("0", false).stdout)).toEqual({});
   });
 
   it("runs the check from the canonical working directory", () => {
@@ -132,27 +138,27 @@ describe("agent hooks", () => {
   });
 });
 
+// One script under five names: macOS spends time vetting every new executable.
+function writeStubCommands(directory: string) {
+  const windows = process.platform === "win32";
+  const extension = windows ? ".cmd" : "";
+  const stub = join(directory, `gitleaks${extension}`);
+  writeFileSync(
+    stub,
+    windows
+      ? '@echo off\r\nif not "%~n0"=="gitleaks" exit /b 0\r\n@echo %* | findstr /c:"--verbose" >nul\r\nif errorlevel 1 exit /b 2\r\n@echo %* | findstr /c:"--redact" >nul\r\nif errorlevel 1 exit /b 2\r\necho FINDING_DETAILS_REDACTED\r\nexit /b 1\r\n'
+      : '#!/bin/sh\n[ "${0##*/}" = gitleaks ] || exit 0\ncase " $* " in *" --verbose "*) ;; *) exit 2;; esac\ncase " $* " in *" --redact "*) echo FINDING_DETAILS_REDACTED;; esac\nexit 1\n',
+  );
+  if (!windows) chmodSync(stub, 0o755);
+  for (const command of ["npx", "npm", "ruff", "ty"])
+    linkSync(stub, join(directory, `${command}${extension}`));
+}
+
 describe("pre-commit hook", () => {
   it("reports redacted secret findings and skips tests", () => {
     const directory = mkdtempSync(join(tmpdir(), "budgify-check-"));
     try {
-      const windows = process.platform === "win32";
-      for (const command of ["npx", "npm", "ruff", "ty", "gitleaks"]) {
-        const path = join(directory, windows ? `${command}.cmd` : command);
-        const scan =
-          command === "gitleaks"
-            ? windows
-              ? '@echo %* | findstr /c:"--verbose" >nul\r\nif errorlevel 1 exit /b 2\r\n@echo %* | findstr /c:"--redact" >nul\r\nif errorlevel 1 exit /b 2\r\necho FINDING_DETAILS_REDACTED\r\nexit /b 1\r\n'
-              : 'case " $* " in *" --verbose "*) ;; *) exit 2;; esac\ncase " $* " in *" --redact "*) echo FINDING_DETAILS_REDACTED;; esac\nexit 1\n'
-            : windows
-              ? "exit /b 0\r\n"
-              : "exit 0\n";
-        writeFileSync(
-          path,
-          windows ? `@echo off\r\n${scan}` : `#!/bin/sh\n${scan}`,
-        );
-        if (!windows) chmodSync(path, 0o755);
-      }
+      writeStubCommands(directory);
 
       const result = spawnSync(
         process.execPath,
