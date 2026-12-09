@@ -153,3 +153,10 @@ export async function getControlBoundaryContrast(
     .evaluate((element) => getComputedStyle(element).backgroundColor);
   return contrastRatio(border, background);
 }
+
+/** Safari on macOS skips buttons and links with Tab; Option+Tab reaches every control. */
+export function tabKey(browserName: string): string {
+  return browserName === "webkit" && process.platform === "darwin"
+    ? "Alt+Tab"
+    : "Tab";
+}

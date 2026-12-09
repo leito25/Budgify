@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  tabKey,
   chooseTheme,
   contrastRatio,
   getContrastPair,
@@ -253,7 +254,11 @@ test("the page is accessible, readable and quiet in both themes", async ({
   expect(errors).toEqual([]);
 });
 
-test("the whole flow works with the keyboard alone", async ({ page }) => {
+test("the whole flow works with the keyboard alone", async ({
+  page,
+  browserName,
+}) => {
+  const tab = tabKey(browserName);
   await signIn(page, "personal", "US", SAM);
   await page.getByRole("button", { name: "Account menu" }).focus();
   await page.keyboard.press("Enter");
@@ -265,13 +270,13 @@ test("the whole flow works with the keyboard alone", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(field(page, "Name")).toBeFocused();
   await page.keyboard.type("Sam Rivera");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await page.keyboard.type("Calle 1\nMedellín");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await page.keyboard.type("sam.rivera@budgify.ng");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await page.keyboard.type("+57 300 000 0000");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await expect(save(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Settings saved.")).toBeVisible();

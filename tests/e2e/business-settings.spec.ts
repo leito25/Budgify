@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  tabKey,
   chooseTheme,
   contrastRatio,
   fillSignIn,
@@ -253,7 +254,9 @@ for (const theme of ["Light", "Dark"]) {
 
 test("the page works with the keyboard alone, from the menu to Save", async ({
   page,
+  browserName,
 }) => {
+  const tab = tabKey(browserName);
   await signIn(page, "business", "CO");
   await page.getByRole("button", { name: "Account menu" }).focus();
   await page.keyboard.press("Enter");
@@ -268,7 +271,7 @@ test("the page works with the keyboard alone, from the menu to Save", async ({
   const visited: string[] = [];
   const save = page.getByRole("button", { name: "Save" });
   for (let step = 0; step < 60 && !(await save.evaluate(isFocused)); step++) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tab);
     visited.push(await page.evaluate(() => document.activeElement?.id ?? ""));
   }
   const fields = visited.filter((id) => id.startsWith("biz-"));
