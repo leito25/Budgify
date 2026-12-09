@@ -398,11 +398,11 @@ export const en = {
 
   // Loans & income report
   "reports.loansIncome.title": "Loans & Income Report",
-  "reports.loansIncome.activeLoans": "Active Loans",
-  "reports.loansIncome.paidLoans": "Paid-off Loans",
+  "reports.loansIncome.activeLoans": "Active loans",
+  "reports.loansIncome.paidLoans": "Paid-off loans",
   "reports.loansIncome.income": "Income",
-  "reports.loansIncome.recurring": "Recurring Income",
-  "reports.loansIncome.oneTime": "One-time Income",
+  "reports.loansIncome.recurring": "Recurring income",
+  "reports.loansIncome.oneTime": "One-time income",
   "reports.loansIncome.monthlyNet": "Monthly net balance",
   "reports.loansIncome.dti": "Debt-to-income",
   "reports.loansIncome.totalDebt": "Total active debt",

@@ -92,3 +92,4 @@ Money Mastery challenge progress is separate: `npm run empty` also removes sampl
 - Use a dark border for the workspace-type control in dark mode instead of white.
 - Use a dark border for the currency control in dark mode instead of white.
 - Use a dark border for the language control in dark mode instead of white.
+- Fixed the Loans & Income UI check findings: Spanish decimal mark in percentages, the Reports header label, the page language attribute, empty rows on phones and report heading capitalization.

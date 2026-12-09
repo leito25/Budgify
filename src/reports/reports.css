@@ -111,6 +111,10 @@
     gap: 12px;
   }
 
+  .report-sheet td:empty {
+    display: none;
+  }
+
   .report-sheet td::before {
     content: attr(data-label);
     color: var(--print-muted);

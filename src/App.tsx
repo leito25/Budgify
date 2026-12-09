@@ -84,6 +84,7 @@ import type {
 import { referenceRates } from "../shared/data/reference-rates";
 import {
   formatLocaleDate,
+  formatPercent,
   localeFor,
   translate,
   type Language,
@@ -135,6 +136,18 @@ const navigation: { view: ViewName; label: TranslationKey; icon: string }[] = [
   { view: "calendar", label: "nav.calendar", icon: "▦" },
   { view: "quest", label: "nav.quest", icon: "✧" },
 ];
+
+/** Header labels of the pages that are not in the main navigation list. */
+const otherPageLabels: Partial<Record<ViewName, TranslationKey>> = {
+  reports: "reports.title",
+  settings: "settings.title",
+  "business-settings": "menu.businessSettings",
+};
+
+function pageLabel(view: ViewName): TranslationKey {
+  const listed = navigation.find((item) => item.view === view);
+  return otherPageLabels[view] ?? listed?.label ?? "nav.dashboard";
+}
 
 /** The hash is a page name, optionally followed by a record to highlight: `#loans/<id>`. */
 function parseHash(): { view: ViewName; highlight?: string } {
@@ -398,7 +411,7 @@ function LedgerPage({
           value={
             aggregate.debtToIncomePercent === null
               ? t("dashboard.noIncome")
-              : `${aggregate.debtToIncomePercent.toFixed(1)}%`
+              : formatPercent(aggregate.debtToIncomePercent, state.language)
           }
         />
       </div>
@@ -1533,6 +1546,9 @@ export default function App() {
   }, [leaveSettings]);
 
   const language = state?.language ?? "en";
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
   const t = (key: TranslationKey) => translate(language, key);
   // Only a fresh, successful load can say the name is missing.
   const nameNotice =
@@ -2190,18 +2206,7 @@ export default function App() {
     return (
       <header className="top-bar">
         <a className="wordmark" href="#dashboard">
-          {t("app.name")}{" "}
-          <span>
-            /{" "}
-            {t(
-              view === "settings"
-                ? "settings.title"
-                : view === "business-settings"
-                  ? "menu.businessSettings"
-                  : (navigation.find((item) => item.view === view)?.label ??
-                    "nav.dashboard"),
-            )}
-          </span>
+          {t("app.name")} <span>/ {t(pageLabel(view))}</span>
         </a>
         <SearchBox
           key={`${state.activeMode}-${language}-${session?.user.id ?? ""}`}

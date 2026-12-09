@@ -209,3 +209,24 @@ test("the report fits a phone screen", async ({ page }) => {
     expect(width, `${mode} widens the page`).toBeLessThanOrEqual(375);
   }
 });
+
+test("the header and page language follow the Reports page", async ({
+  page,
+}) => {
+  await signInToReport(page);
+  const wordmark = page.locator(".wordmark");
+  await expect(wordmark).toContainText("Reports");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.getByRole("combobox", { name: "Language" }).selectOption("es");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(wordmark).toContainText("Informes");
+  await expect(figure(page, "Relación deuda-ingreso")).toHaveText("19,6%");
+});
+
+test("a phone leaves out empty report values", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await signInToReport(page);
+  const salary = row(page, "Monthly salary");
+  await expect(salary.locator('[data-label="Source"]')).toBeVisible();
+  await expect(salary.locator('[data-label="Description"]')).toBeHidden();
+});

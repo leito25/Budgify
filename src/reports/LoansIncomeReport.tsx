@@ -7,7 +7,6 @@ import {
   buildLoansIncomeCsv,
   CASHFLOW_FIGURES,
   DEBT_FIGURES,
-  formatDebtToIncome,
   type ReportContext,
 } from "../../shared/domain/loans-income-csv";
 import {
@@ -18,7 +17,11 @@ import {
 } from "../../shared/domain/loans-income-report";
 import { statusLabels } from "../../shared/domain/status";
 import type { IncomeEntry, Workspace } from "../../shared/domain/types";
-import { formatLocaleDate, type TranslationKey } from "../../shared/i18n";
+import {
+  formatLocaleDate,
+  formatPercent,
+  type TranslationKey,
+} from "../../shared/i18n";
 import type { AppState } from "../../shared/storage/model";
 import { downloadCsvFile } from "../../shared/ui/download-csv";
 import {
@@ -197,7 +200,12 @@ function Summary({ report, context, t }: SheetProps) {
         <div>
           <dt>{t("reports.loansIncome.dti")}</dt>
           <dd className="figure">
-            {formatDebtToIncome(report.summary.debtToIncomePercent)}
+            {report.summary.debtToIncomePercent === null
+              ? "—"
+              : formatPercent(
+                  report.summary.debtToIncomePercent,
+                  context.language,
+                )}
           </dd>
         </div>
       </dl>

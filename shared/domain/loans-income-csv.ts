@@ -35,7 +35,7 @@ export const CASHFLOW_FIGURES: [MoneyFigure, TranslationKey][] = [
   ["oneTimeIncomeMinor", "reports.loansIncome.oneTime"],
 ];
 
-export function formatDebtToIncome(percent: number | null): string {
+function formatDebtToIncome(percent: number | null): string {
   return percent === null ? "—" : `${percent.toFixed(1)}%`;
 }
 

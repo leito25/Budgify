@@ -5,6 +5,7 @@ import {
   contrastRatio,
   getContrastPair,
   openMenu,
+  nextControlKey,
   signIn,
   signOut,
   watchBrowserErrors,
@@ -253,7 +254,10 @@ test("the page is accessible, readable and quiet in both themes", async ({
   expect(errors).toEqual([]);
 });
 
-test("the whole flow works with the keyboard alone", async ({ page }) => {
+test("the whole flow works with the keyboard alone", async ({
+  page,
+  browserName,
+}) => {
   await signIn(page, "personal", "US", SAM);
   await page.getByRole("button", { name: "Account menu" }).focus();
   await page.keyboard.press("Enter");
@@ -271,7 +275,7 @@ test("the whole flow works with the keyboard alone", async ({ page }) => {
   await page.keyboard.type("sam.rivera@budgify.ng");
   await page.keyboard.press("Tab");
   await page.keyboard.type("+57 300 000 0000");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(nextControlKey(browserName));
   await expect(save(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Settings saved.")).toBeVisible();

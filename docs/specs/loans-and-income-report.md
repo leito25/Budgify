@@ -54,7 +54,7 @@ An empty section says there is nothing to show.
 ## Text and language
 
 - Labels are in English and Spanish. User-entered text stays as entered.
-- Names, descriptions, income sources and the company name are plain text. They are never read as markup, and in the CSV they cannot run as spreadsheet formulas. Calculated amounts, including negative ones, stay numbers.
+- Percentages on screen and in print use the language's decimal mark. CSV numbers use a decimal point.\n- On a phone, empty values are left out.\n- Names, descriptions, income sources and the company name are plain text. They are never read as markup, and in the CSV they cannot run as spreadsheet formulas. Calculated amounts, including negative ones, stay numbers.
 
 ## Not in this area
 
