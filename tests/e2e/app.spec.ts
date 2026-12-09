@@ -628,8 +628,13 @@ test("captures dashboard and loans in both themes", async ({
   test.skip(testInfo.project.name !== "chromium");
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // Write to the test output folder, not docs/changes/dark-mode: the
+  // committed screenshots were rewritten by every full run (three changes).
+  // Set UPDATE_SCREENSHOTS=1 to refresh the committed ones on purpose.
   const screenshotPath = (name: string) =>
-    join(process.cwd(), "docs", "changes", "dark-mode", name);
+    process.env.UPDATE_SCREENSHOTS
+      ? join(process.cwd(), "docs", "changes", "dark-mode", name)
+      : testInfo.outputPath(name);
 
   await page.screenshot({
     path: screenshotPath("dashboard-light.png"),

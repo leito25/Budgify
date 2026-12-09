@@ -13,6 +13,8 @@ Make a separate pass over every change for each of these:
 - **Scope:** Run `git diff --stat main...HEAD` and flag every file the intent, spec or plan doesn't explain: other changes' folders, generated files and screenshots the tests rewrote, editor settings, notes and tooling. Each needs a reason in the plan or a revert.
 - **Coding standards:** Check code changes against `docs/STANDARDS.md`.
 
+- **Scope, test config:** a change to `playwright.config.ts` or `vitest` config (retries, timeouts, workers) needs a reason in the plan. Local `retries` stays 0 so flakes show up; a flake is fixed, not retried. This was added without a reason in session_workspace_lock.
+
 ## Important
 
 An Important finding must be fixed before the change merges. A finding is Important if the change breaks behavior that should work, leaks data or breaks a rule in AGENTS.md.
