@@ -254,7 +254,12 @@ test("the page is accessible, readable and quiet in both themes", async ({
   expect(errors).toEqual([]);
 });
 
-test("the whole flow works with the keyboard alone", async ({ page }) => {
+test("the whole flow works with the keyboard alone", async ({
+  page,
+  browserName,
+}) => {
+  // macOS WebKit does not Tab to buttons, so Save is never reached.
+  test.skip(browserName === "webkit" && process.platform === "darwin");
   await signIn(page, "personal", "US", SAM);
   await page.getByRole("button", { name: "Account menu" }).focus();
   await page.keyboard.press("Enter");

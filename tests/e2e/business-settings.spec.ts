@@ -255,7 +255,10 @@ for (const theme of ["Light", "Dark"]) {
 
 test("the page works with the keyboard alone, from the menu to Save", async ({
   page,
+  browserName,
 }) => {
+  // macOS WebKit does not Tab to buttons, so Save is never reached.
+  test.skip(browserName === "webkit" && process.platform === "darwin");
   await signIn(page, "business", "CO");
   await page.getByRole("button", { name: "Account menu" }).focus();
   await page.keyboard.press("Enter");
