@@ -1,0 +1,134 @@
+.report-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+/* The sheet is the printed page, so it stays light in both themes. */
+.report-sheet {
+  --ink: var(--print-ink);
+  --muted: var(--print-muted);
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  padding: clamp(16px, 4vw, 36px);
+  background: var(--print-page);
+  color: var(--print-ink);
+  color-scheme: light;
+  font-family: "Instrument Sans", Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.report-sheet h2,
+.report-sheet h3 {
+  font-family: "Instrument Sans", Arial, sans-serif;
+}
+
+.report-sheet h3 {
+  margin-bottom: 10px;
+}
+
+.report-company {
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+
+.report-sheet .figure {
+  font-family: "JetBrains Mono", monospace;
+}
+
+.report-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.report-figures div {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--print-panel);
+  break-inside: avoid;
+}
+
+.report-figures dt {
+  color: var(--print-muted);
+  font-size: 12px;
+}
+
+.report-figures dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.report-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.report-sheet th,
+.report-sheet td {
+  padding: 6px;
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+
+.report-sheet tbody tr:nth-child(odd) {
+  background: var(--print-panel);
+}
+
+.report-sheet tr {
+  break-inside: avoid;
+}
+
+.report-sheet h3 {
+  break-after: avoid;
+}
+
+/* On a phone each row becomes a list of labelled values. */
+@media screen and (max-width: 600px) {
+  .report-sheet table,
+  .report-sheet tbody,
+  .report-sheet tr,
+  .report-sheet td {
+    display: block;
+  }
+
+  .report-sheet thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .report-sheet td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .report-sheet td:empty {
+    display: none;
+  }
+
+  .report-sheet td::before {
+    content: attr(data-label);
+    color: var(--print-muted);
+    font-family: "Instrument Sans", Arial, sans-serif;
+  }
+}
+
+@media print {
+  .report-sheet {
+    display: block;
+    padding: 0;
+  }
+
+  .report-sheet > * {
+    margin-bottom: 18px;
+  }
+}

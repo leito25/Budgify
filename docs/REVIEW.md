@@ -10,7 +10,7 @@ Make a separate pass over every change for each of these:
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 - **Matches spec.md and the current change plan:** the change does what those documents say, with nothing missing and nothing extra.
 - **Spec drift:** Flag code or behavior that `spec.md` does not describe.
-- **Scope:** Run `git diff --stat main...HEAD` and flag every file the intent, spec or plan doesn't explain: other changes' folders, generated files and screenshots the tests rewrote, editor settings, notes and tooling. Each needs a reason in the plan or a revert.
+- **Scope:** Run `git diff --stat main...HEAD` and flag every file the intent, spec or plan doesn't explain: other changes' folders, generated files and screenshots the tests rewrote, editor settings, notes and tooling. Each needs a reason in the plan or a revert. Read the hunks in expected files too: a fix made while building or testing (a flaky test, a UI check finding, a correction to another area's spec) needs its own line in the plan. Unexplained changes were found in business-settings and again in loans-and-income-report.
 - **Coding standards:** Check code changes against `docs/STANDARDS.md`.
 
 ## Important

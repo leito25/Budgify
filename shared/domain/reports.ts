@@ -1,12 +1,9 @@
+import { csvCell } from "./csv";
 import { estimateLateInterest } from "./late-interest";
 import { convertMinorUnits, decimalPlaces } from "./money";
 import { generateSchedule } from "./schedule";
 import type { Language } from "../i18n";
 import type { Currency, Loan, Payment } from "./types";
-
-function csvCell(value: string | number): string {
-  return `"${String(value).replace(/"/g, '""')}"`;
-}
 
 function amount(amountMinor: number, currency: Currency): string {
   return (amountMinor / 10 ** decimalPlaces(currency)).toFixed(

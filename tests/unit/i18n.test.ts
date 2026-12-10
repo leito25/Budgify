@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { en } from "../../shared/i18n/en";
 import { es } from "../../shared/i18n/es";
-import { formatLocaleDate, translate } from "../../shared/i18n";
+import { formatLocaleDate, formatPercent, translate } from "../../shared/i18n";
 import { masteryKey } from "../../shared/i18n/mastery";
 
 describe("translations", () => {
@@ -33,5 +33,12 @@ describe("translations", () => {
     expect(translate("es", "nav.dashboard")).toBe("Panel");
     expect(formatLocaleDate("2026-11-23", "es")).toContain("2026");
     expect(formatLocaleDate("2026-11-23", "en")).toContain("2026");
+  });
+});
+
+describe("formatPercent", () => {
+  it("shows one decimal with the language's decimal mark", () => {
+    expect(formatPercent(19.64, "en")).toBe("19.6%");
+    expect(formatPercent(2, "es")).toBe("2,0%");
   });
 });

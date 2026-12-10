@@ -5,6 +5,7 @@ import {
   contrastRatio,
   fillSignIn,
   getContrastPair,
+  nextControlKey,
   openMenu,
   signIn,
   signOut,
@@ -253,6 +254,7 @@ for (const theme of ["Light", "Dark"]) {
 
 test("the page works with the keyboard alone, from the menu to Save", async ({
   page,
+  browserName,
 }) => {
   await signIn(page, "business", "CO");
   await page.getByRole("button", { name: "Account menu" }).focus();
@@ -268,7 +270,7 @@ test("the page works with the keyboard alone, from the menu to Save", async ({
   const visited: string[] = [];
   const save = page.getByRole("button", { name: "Save" });
   for (let step = 0; step < 60 && !(await save.evaluate(isFocused)); step++) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(nextControlKey(browserName));
     visited.push(await page.evaluate(() => document.activeElement?.id ?? ""));
   }
   const fields = visited.filter((id) => id.startsWith("biz-"));

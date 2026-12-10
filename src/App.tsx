@@ -55,6 +55,7 @@ import { errorText } from "../shared/errors";
 import { useLiveExchangeRate } from "../shared/hooks/use-live-exchange-rate";
 import { makeId } from "../shared/ids";
 import { Dialog } from "../shared/ui/Dialog";
+import { downloadCsvFile } from "../shared/ui/download-csv";
 import { Field } from "../shared/ui/Field";
 import { statusBadge } from "../shared/ui/status-badge";
 import { validationMessage } from "../shared/ui/validation-message";
@@ -83,6 +84,7 @@ import type {
 import { referenceRates } from "../shared/data/reference-rates";
 import {
   formatLocaleDate,
+  formatPercent,
   localeFor,
   translate,
   type Language,
@@ -134,6 +136,18 @@ const navigation: { view: ViewName; label: TranslationKey; icon: string }[] = [
   { view: "calendar", label: "nav.calendar", icon: "▦" },
   { view: "quest", label: "nav.quest", icon: "✧" },
 ];
+
+/** Header labels of the pages that are not in the main navigation list. */
+const otherPageLabels: Partial<Record<ViewName, TranslationKey>> = {
+  reports: "reports.title",
+  settings: "settings.title",
+  "business-settings": "menu.businessSettings",
+};
+
+function pageLabel(view: ViewName): TranslationKey {
+  const listed = navigation.find((item) => item.view === view);
+  return otherPageLabels[view] ?? listed?.label ?? "nav.dashboard";
+}
 
 /** The hash is a page name, optionally followed by a record to highlight: `#loans/<id>`. */
 function parseHash(): { view: ViewName; highlight?: string } {
@@ -397,7 +411,7 @@ function LedgerPage({
           value={
             aggregate.debtToIncomePercent === null
               ? t("dashboard.noIncome")
-              : `${aggregate.debtToIncomePercent.toFixed(1)}%`
+              : formatPercent(aggregate.debtToIncomePercent, state.language)
           }
         />
       </div>
@@ -1430,6 +1444,21 @@ export default function App() {
     () => (apiClient ? new BusinessSettingsStore(apiClient) : null),
     [apiClient],
   );
+  const whenSaved = useCallback(
+    () => apiClient?.whenSaved() ?? Promise.resolve(),
+    [apiClient],
+  );
+  const reportSources = useMemo(
+    () =>
+      businessStore && businessSettingsStore
+        ? {
+            store: businessStore,
+            settingsStore: businessSettingsStore,
+            whenSaved,
+          }
+        : null,
+    [businessStore, businessSettingsStore, whenSaved],
+  );
   const profileStore = useMemo(
     () => (apiClient ? new ProfileStore(apiClient) : null),
     [apiClient],
@@ -1517,6 +1546,9 @@ export default function App() {
   }, [leaveSettings]);
 
   const language = state?.language ?? "en";
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
   const t = (key: TranslationKey) => translate(language, key);
   // Only a fresh, successful load can say the name is missing.
   const nameNotice =
@@ -1882,16 +1914,7 @@ export default function App() {
       todayDate(),
       { currency: conversion.currency, rate: conversion.rate },
     );
-    const url = URL.createObjectURL(
-      new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `budgify-${state?.activeMode ?? "workspace"}-amortization.csv`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    downloadCsvFile(csv, `budgify-${state.activeMode}-amortization.csv`);
   }
 
   if (loading || auth.status === "loading")
@@ -2078,6 +2101,7 @@ export default function App() {
             aggregate={aggregate}
             onCsv={downloadCsv}
             onPrint={() => window.print()}
+            business={reportSources}
             t={t}
           />
         )}
@@ -2182,18 +2206,7 @@ export default function App() {
     return (
       <header className="top-bar">
         <a className="wordmark" href="#dashboard">
-          {t("app.name")}{" "}
-          <span>
-            /{" "}
-            {t(
-              view === "settings"
-                ? "settings.title"
-                : view === "business-settings"
-                  ? "menu.businessSettings"
-                  : (navigation.find((item) => item.view === view)?.label ??
-                    "nav.dashboard"),
-            )}
-          </span>
+          {t("app.name")} <span>/ {t(pageLabel(view))}</span>
         </a>
         <SearchBox
           key={`${state.activeMode}-${language}-${session?.user.id ?? ""}`}

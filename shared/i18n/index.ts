@@ -24,6 +24,15 @@ export function formatLocaleDate(value: string, language: Language): string {
   }).format(date);
 }
 
+/** One decimal, with the decimal mark of the language. */
+export function formatPercent(percent: number, language: Language): string {
+  const number = new Intl.NumberFormat(language === "es" ? "es-CO" : "en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(percent);
+  return `${number}%`;
+}
+
 export function localeFor(language: Language, currency: Currency): string {
   if (language === "es") return currency === "COP" ? "es-CO" : "es-US";
   return currency === "COP" ? "en-CO" : "en-US";
