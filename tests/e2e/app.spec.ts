@@ -634,8 +634,8 @@ test("captures dashboard and loans in both themes", async ({
   test.skip(testInfo.project.name !== "chromium");
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  const screenshotPath = (name: string) =>
-    join(process.cwd(), "docs", "changes", "dark-mode", name);
+  // Kept with the test results, so a run never rewrites tracked files.
+  const screenshotPath = (name: string) => testInfo.outputPath(name);
 
   await page.screenshot({
     path: screenshotPath("dashboard-light.png"),
