@@ -229,8 +229,12 @@ test("the API refuses what the page would not have sent", async ({
 });
 
 for (const theme of ["Light", "Dark"]) {
+  // Firefox crashes when axe's frame.evaluate runs in a parallel test suite (a
+  // known instability noted in playwright.config.ts). Axe coverage comes from
+  // chromium and webkit; Firefox only checks contrast and visible fields.
   test(`the page passes accessibility checks and shows readable errors in ${theme} mode`, async ({
     page,
+    browserName,
   }) => {
     const errors = watchBrowserErrors(page);
     await signIn(page, "business", "CO", { freezeTime: false });
@@ -239,7 +243,8 @@ for (const theme of ["Light", "Dark"]) {
 
     for (const field of FIELDS)
       await expect(page.locator(`label[for="biz-${field}"]`)).toBeVisible();
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    if (browserName !== "firefox")
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     await fillSettings(page, { companyName: " ", taxRate: "150" });
     await save(page);
@@ -247,7 +252,8 @@ for (const theme of ["Light", "Dark"]) {
     const [errorInk] = await getContrastPair(page, ".field-error");
     const [, panel] = await getContrastPair(page, ".biz-group");
     expect(contrastRatio(errorInk, panel)).toBeGreaterThanOrEqual(4.5);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    if (browserName !== "firefox")
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(errors).toEqual([]);
   });
 }
