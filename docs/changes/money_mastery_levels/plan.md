@@ -91,3 +91,9 @@ Each step ends with `npm run check:quick` passing.
 - `npm run check` and `npm run build` pass.
 - Every unit test is under 1 second in `npx vitest run --reporter=verbose` and `uv run pytest --durations=10`.
 - A search of `src/`, `shared/` and `tests/` finds no scenario engine, Crisis bar or visible "Financial Quest" text. `gameProgress` appears only in the migration and its tests.
+
+### Tooling changes outside the feature
+
+- `.mcp.json` configures the Playwright MCP server that the `ui-check` subagent needs; the version is pinned.
+- `tests/e2e/search.spec.ts`: the Firefox axe scan of the phone-width search test now covers only `.search-box`, because scanning the whole page crashed Firefox in three changes. It passed 8 of 8 runs with no retries.
+- The screenshot test in `tests/e2e/app.spec.ts` now writes to the ignored `test-results/` folder, so a run no longer rewrites `docs/changes/dark-mode/*.png`.

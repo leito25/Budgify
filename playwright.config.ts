@@ -39,8 +39,7 @@ export default defineConfig({
   // Firefox crashes in the accessibility checks with more than two workers.
   workers: 2,
   forbidOnly: Boolean(process.env.CI),
-  // Firefox sometimes crashes the page inside axe; one retry absorbs that locally.
-  retries: process.env.CI ? 2 : 1,
+  retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { trace: "retain-on-failure" },
   projects: projects.map(({ name, port, use }) => ({
