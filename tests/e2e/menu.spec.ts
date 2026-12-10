@@ -3,10 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   chooseTheme,
   contrastRatio,
-  fillSignIn,
   getContrastPair,
   openMenu,
   signIn,
+  signInAndChoose,
   signOut,
   watchBrowserErrors,
 } from "./support";
@@ -81,7 +81,7 @@ test("the theme choice is remembered across sign-out and sign-in", async ({
   await signOut(page);
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
-  await fillSignIn(page);
+  await signInAndChoose(page);
   await expect(
     page.getByRole("button", { name: "Account menu" }),
   ).toBeVisible();

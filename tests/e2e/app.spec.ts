@@ -5,9 +5,11 @@ import { join } from "node:path";
 import { chromium, expect, test, type BrowserContext } from "@playwright/test";
 
 import {
+  changeWorkspace,
   chooseTheme,
+  indicator,
+  signInAndChoose,
   fillLoanForm,
-  fillSignIn,
   getContrastPair,
   getControlBoundaryContrast,
   contrastRatio,
@@ -74,24 +76,18 @@ test("currency display converts values and persists independently per workspace"
     "COP",
   );
 
-  await page
-    .getByRole("combobox", { name: "Workspace" })
-    .selectOption("business");
+  await changeWorkspace(page, "business");
   await expect(page.getByRole("combobox", { name: "Currency" })).toHaveValue(
     "COP",
   );
   await page.getByRole("combobox", { name: "Currency" }).selectOption("USD");
   await page.reload();
-  await expect(page.getByRole("combobox", { name: "Workspace" })).toHaveValue(
-    "business",
-  );
+  await expect(indicator(page)).toContainText("Small Business");
   await expect(page.getByRole("combobox", { name: "Currency" })).toHaveValue(
     "USD",
   );
 
-  await page
-    .getByRole("combobox", { name: "Workspace" })
-    .selectOption("personal");
+  await changeWorkspace(page, "personal");
   await expect(page.getByRole("combobox", { name: "Currency" })).toHaveValue(
     "COP",
   );
@@ -199,7 +195,7 @@ test("sign-out keeps Personal data until a confirmed reset", async ({
   ).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Email")).toBeVisible();
-  await fillSignIn(page);
+  await signInAndChoose(page);
   await expect(
     page.getByRole("row").filter({ hasText: "Saved personal loan" }),
   ).toBeVisible();
@@ -217,10 +213,11 @@ test("sign-out keeps Personal data until a confirmed reset", async ({
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Reset sample data" }).click();
-  await expect(page.getByLabel("Region")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Your money, in motion." }),
+  ).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Region")).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(indicator(page)).toContainText("Personal");
   await page.getByRole("link", { name: "Loans & Installments" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "Saved personal loan" }),
@@ -340,7 +337,7 @@ test("the session and Personal data survive a browser restart", async ({
     const signedOutErrors = watchBrowserErrors(signedOut);
     await signedOut.goto("/");
     await expect(signedOut.getByLabel("Email")).toBeVisible();
-    await fillSignIn(signedOut);
+    await signInAndChoose(signedOut);
     await signedOut.getByRole("link", { name: "Loans & Installments" }).click();
     await expect(
       signedOut.getByRole("row").filter({ hasText: "Restart saved loan" }),
@@ -420,8 +417,7 @@ test("a schema-4 profile is migrated, keeping Personal data and a backup", async
   expect(await readBackup()).toContain("Alex");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Reset sample data" }).click();
-  await expect(page.getByLabel("Region")).toBeVisible();
-  expect(await readBackup()).toBeUndefined();
+  await expect.poll(readBackup).toBeUndefined();
   expect(errors).toEqual([]);
 });
 
@@ -525,9 +521,7 @@ test("Rate Helper shows workspace-specific reference rates and disclaimer", asyn
     }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close dialog" }).click();
-  await page
-    .getByRole("combobox", { name: "Workspace" })
-    .selectOption("business");
+  await changeWorkspace(page, "business");
   await page.getByRole("button", { name: "Add loan" }).click();
   await page.getByRole("button", { name: "Rate Helper" }).click();
   await expect(
@@ -634,8 +628,13 @@ test("captures dashboard and loans in both themes", async ({
   test.skip(testInfo.project.name !== "chromium");
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  // Kept with the test results, so a run never rewrites tracked files.
-  const screenshotPath = (name: string) => testInfo.outputPath(name);
+  // Write to the test output folder, not docs/changes/dark-mode: the
+  // committed screenshots were rewritten by every full run (three changes).
+  // Set UPDATE_SCREENSHOTS=1 to refresh the committed ones on purpose.
+  const screenshotPath = (name: string) =>
+    process.env.UPDATE_SCREENSHOTS
+      ? join(process.cwd(), "docs", "changes", "dark-mode", name)
+      : testInfo.outputPath(name);
 
   await page.screenshot({
     path: screenshotPath("dashboard-light.png"),
@@ -815,9 +814,7 @@ test("quest progress is deterministic, persists, and remains separate by mode", 
     await expect(page.getByText(`Month ${month + 3} of 6`)).toBeVisible();
   }
   await expect(page.getByText("Month 6 of 6")).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "Workspace" })
-    .selectOption("business");
+  await changeWorkspace(page, "business");
   await page
     .getByRole("link", { name: "Financial Quest", exact: true })
     .click();
@@ -843,8 +840,11 @@ test("reset restores sample data and mobile layout has no horizontal overflow", 
       `horizontal overflow at ${width}px`,
     ).toBeLessThanOrEqual(width);
     if (width <= 390) {
-      for (const name of ["Espacio de trabajo", "Idioma"]) {
-        const bounds = await page.getByRole("combobox", { name }).boundingBox();
+      for (const control of [
+        indicator(page),
+        page.getByRole("combobox", { name: "Idioma" }),
+      ]) {
+        const bounds = await control.boundingBox();
         expect(bounds).not.toBeNull();
         expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
       }
@@ -859,8 +859,6 @@ test("reset restores sample data and mobile layout has no horizontal overflow", 
   await page.getByRole("combobox", { name: "Idioma" }).selectOption("en");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Reset sample data" }).click();
-  await expect(page.getByLabel("Region")).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("link", { name: "Loans & Installments" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "Grocery installment" }),

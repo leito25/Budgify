@@ -8,7 +8,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
 - Sign-in uses Supabase Auth with an email and password. There is no sign-up page, password reset, Google sign-in or magic link. People are added in Supabase's dashboard.
 - The sign-in screen has an email field, a password field and one Sea Green button with Midnight text. A wrong email or password shows a plain message in text, not by color alone. It does not say which of the two was wrong.
 - The browser holds only Supabase's publishable key and the session it receives. The backend checks the session token on every request and takes the person from the token, never from the request body or URL.
-- The session is restored when the app reopens. Signing out ends it and returns to the sign-in screen.
+- The session is restored when the app reopens. Signing out ends it, clears the workspace lock and returns to the sign-in screen. After signing in, the person chooses a workspace (see [workspace-lock.md](./workspace-lock.md)).
 - Signing in needs an internet connection.
 - Everyone who can sign in can do everything. There are no roles or permissions.
 
@@ -47,7 +47,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
   - **Sign out.**
 - The theme choice is remembered in the browser, across reloads and sign-ins. Light is the default.
 - The menu is keyboard-operable: it opens with Enter or Space, closes with Escape, and returns focus to the initials.
-- The language and workspace-mode controls stay in the navigation.
+- The language control and a read-only workspace indicator are in the top bar. The workspace is locked for the sign-in; signing out and in again is the only way to choose the other one (see [workspace-lock.md](./workspace-lock.md)).
 
 ## Settings
 

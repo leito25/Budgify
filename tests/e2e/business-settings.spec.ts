@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  changeWorkspace,
   chooseTheme,
   contrastRatio,
   fillSignIn,
@@ -93,7 +94,7 @@ test("the menu has Business settings in Small Business and not in Personal", asy
   await expect(page.getByRole("menuitemradio")).toHaveCount(3);
   await page.keyboard.press("Escape");
 
-  await page.getByLabel("Workspace").selectOption("business");
+  await changeWorkspace(page, "business");
   await openMenu(page);
   await expect(page.getByRole("menuitem")).toHaveText([
     "Settings",
@@ -151,6 +152,7 @@ test("changes are saved, survive a reload and are seen by the second person", as
 
   await signOut(page);
   await fillSignIn(page, "sam@budgify.ng");
+  await page.getByRole("button", { name: "Continue" }).click();
   await openSettings(page);
   await expect(page.locator("#biz-companyName")).toHaveValue(company);
   await expect(page.locator("#biz-taxRate")).toHaveValue("7.5");
@@ -262,6 +264,8 @@ test("the page works with the keyboard alone, from the menu to Save", async ({
   page,
   browserName,
 }) => {
+  // macOS WebKit does not Tab to buttons, so Save is never reached.
+  test.skip(browserName === "webkit" && process.platform === "darwin");
   await signIn(page, "business", "CO");
   await page.getByRole("button", { name: "Account menu" }).focus();
   await page.keyboard.press("Enter");
@@ -334,11 +338,11 @@ test("the page works in Spanish", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("changing the workspace to Personal on the page returns to the Dashboard", async ({
+test("a new Personal sign-in leaves the page for the Dashboard", async ({
   page,
 }) => {
   await signInToBusinessSettings(page);
-  await page.getByLabel("Workspace").selectOption("personal");
+  await changeWorkspace(page, "personal");
   await expect(
     page.getByRole("heading", { name: "Your money, in motion." }),
   ).toBeVisible();

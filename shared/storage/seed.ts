@@ -148,8 +148,13 @@ export function createInitialState(
   };
 }
 
+/** A Personal reset: sample records again, with the browser still set up. */
 export function resetState(
   today = new Date().toISOString().slice(0, 10),
+  regions: Partial<Record<WorkspaceMode, Region>> = {},
 ): AppState {
-  return createInitialState(today);
+  return {
+    ...createInitialState(today, regions),
+    hasChosenWorkspace: true,
+  };
 }

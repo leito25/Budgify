@@ -9,7 +9,7 @@ Loans, income entries and future business documents need the small business's ow
 ## Opening the page
 
 - **Business settings** is an item in the user menu under the person's initials, after the person's own **Settings** item. It appears only while the Small Business workspace is active. The Personal workspace does not show it. The page's address is `#business-settings`.
-- If the person switches to Personal while on the page, the app returns to the Dashboard.
+- Opening `#business-settings` in a Personal session goes to the Personal Dashboard and does not change the workspace.
 - The page needs an internet connection, like the rest of Small Business.
 
 ## Fields

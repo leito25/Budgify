@@ -55,7 +55,7 @@ This area covers the 10 Money Mastery challenges in the Financial Quest tab, the
 
 - Existing databases get the new storage with no rows, so everyone starts at 0.
 - `npm run seed` may add sample progress for the demo accounts. `npm run empty` removes the sample progress along with the other sample records. The steps in `docs/Status.md` for clearing sample data in Supabase cover it as well.
-- Reset in the browser clears the local Personal data and settings only. It does not change progress stored in the database.
+- Reset in the browser, offered only in a Personal session, clears the local Personal data and settings only. It does not change progress stored in the database.
 
 ## Look
 

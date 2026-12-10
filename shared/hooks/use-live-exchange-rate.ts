@@ -1,39 +1,34 @@
 import { useEffect } from "react";
 import { cacheExchangeRate, fetchExchangeRate } from "../domain/exchange-rates";
 import type { Currency } from "../domain/types";
+import { errorText } from "../errors";
 import type { AppState } from "../storage/model";
-import type { StorageRepository } from "../storage/repository";
 
+/** `save` and `onError` must be stable, and drop work from an earlier sign-in. */
 export function useLiveExchangeRate(
-  repository: StorageRepository | null,
   baseCurrency: Currency | null,
   displayCurrency: Currency | null,
-  setState: (next: AppState) => void,
-  setError: (message: string) => void,
+  save: (update: (current: AppState) => AppState) => Promise<unknown>,
+  onError: (message: string) => void,
 ): void {
   useEffect(() => {
-    if (!repository || !baseCurrency || !displayCurrency) return;
+    if (!baseCurrency || !displayCurrency) return;
     if (baseCurrency === displayCurrency) return;
     let active = true;
     void fetchExchangeRate(baseCurrency, displayCurrency).then((rate) => {
       if (!active || rate === null) return;
-      void repository
-        .update((current) => ({
-          ...current,
-          exchangeRateCache: cacheExchangeRate(
-            current.exchangeRateCache,
-            baseCurrency,
-            displayCurrency,
-            rate,
-          ),
-        }))
-        .then(setState)
-        .catch((caught) =>
-          setError(caught instanceof Error ? caught.message : String(caught)),
-        );
+      void save((current) => ({
+        ...current,
+        exchangeRateCache: cacheExchangeRate(
+          current.exchangeRateCache,
+          baseCurrency,
+          displayCurrency,
+          rate,
+        ),
+      })).catch((caught: unknown) => onError(errorText(caught)));
     });
     return () => {
       active = false;
     };
-  }, [repository, baseCurrency, displayCurrency, setState, setError]);
+  }, [baseCurrency, displayCurrency, save, onError]);
 }

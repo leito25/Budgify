@@ -15,8 +15,6 @@ import {
   type AppState,
 } from "../../shared/storage/model";
 import { createInitialState } from "../../shared/storage/seed";
-import { LocalStorageBackend } from "../../shared/storage/fallback";
-import { StorageRepository } from "../../shared/storage/repository";
 import { seedSession, stubFetch, TEST_PASSWORD } from "./fake-backend";
 
 Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
@@ -126,6 +124,15 @@ function fillSignIn(email: string, password: string) {
     target: { value: password },
   });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+}
+
+/** From the sign-in screen, through the workspace choice. */
+async function signInAgain(mode?: WorkspaceMode) {
+  await screen.findByLabelText("Email");
+  fillSignIn("ana@budgify.ng", TEST_PASSWORD);
+  const workspaceField = await screen.findByLabelText("Workspace");
+  if (mode) fireEvent.change(workspaceField, { target: { value: mode } });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 }
 
 /** Signs in to Small Business and waits for the server's records. */
@@ -321,65 +328,6 @@ describe("app workflows", () => {
     );
   });
 
-  it("caches a delayed rate under its requested pair after a queued workspace switch", async () => {
-    let respond!: (response: Response) => void;
-    stubFetch(
-      vi.fn().mockImplementation(
-        () =>
-          new Promise<Response>((resolve) => {
-            respond = resolve;
-          }),
-      ),
-    );
-    await signIn();
-    fireEvent.change(screen.getByLabelText("Currency"), {
-      target: { value: "COP" },
-    });
-    await waitFor(() => expect(respond).toBeDefined());
-
-    let release!: () => void;
-    const blocked = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    let started!: () => void;
-    const startedWrite = new Promise<void>((resolve) => {
-      started = resolve;
-    });
-    const originalSet = LocalStorageBackend.prototype.set;
-    vi.spyOn(LocalStorageBackend.prototype, "set").mockImplementation(
-      async function (this: LocalStorageBackend, key, value) {
-        const state = (JSON.parse(value) as { data: AppState }).data;
-        if (
-          key === "budgify-state" &&
-          state.activeMode === "business" &&
-          !state.exchangeRateCache["USD:COP"]
-        ) {
-          started();
-          await blocked;
-        }
-        return originalSet.call(this, key, value);
-      },
-    );
-    const updates = vi.spyOn(StorageRepository.prototype, "update");
-    fireEvent.change(screen.getByLabelText("Workspace"), {
-      target: { value: "business" },
-    });
-    await startedWrite;
-    respond(
-      new Response(
-        JSON.stringify({ result: "success", rates: { COP: 4000 } }),
-        { status: 200 },
-      ),
-    );
-    await waitFor(() => expect(updates).toHaveBeenCalledTimes(2));
-    release();
-    await waitFor(() =>
-      expect(savedState().exchangeRateCache["USD:COP"]).toBe(4000),
-    );
-    expect(savedState().activeMode).toBe("business");
-    expect(savedState().exchangeRateCache["COP:COP"]).toBeUndefined();
-  });
-
   it("shows the selected display currency without changing stored base values", async () => {
     stubFetch(
       vi
@@ -410,7 +358,7 @@ describe("app workflows", () => {
     signOut();
     await screen.findByLabelText("Email");
     expect(document.documentElement.dataset.theme).toBe("dark");
-    fillSignIn("ana@budgify.ng", TEST_PASSWORD);
+    await signInAgain();
     await screen.findByRole("heading", { name: "Your money, in motion." });
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
@@ -635,7 +583,7 @@ describe("app workflows", () => {
     await screen.findByLabelText("Email");
     expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
     expect(localStorage.getItem("budgify-session")).toBeNull();
-    fillSignIn("ana@budgify.ng", TEST_PASSWORD);
+    await signInAgain();
     await screen.findByRole("heading", { name: "Financial Quest" });
     fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
       target: { value: "es" },
@@ -671,15 +619,6 @@ describe("app workflows", () => {
     expect(backend.requests).toContain("POST /api/loans");
   });
 
-  it("resets Personal data and asks for the workspace choice again", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    await signIn();
-    fireEvent.click(screen.getByRole("button", { name: "Reset sample data" }));
-    await screen.findByLabelText("Region");
-    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
-    expect(screen.queryByLabelText("Email")).toBeNull();
-  });
-
   it("shows Small Business records from the server, not from the browser", async () => {
     const backend = await signInToBusiness();
     await navigate("Loans & Installments");
@@ -711,21 +650,6 @@ describe("app workflows", () => {
       screen.getByRole("heading", { name: "Business settings" }),
     ).toBeTruthy();
     expect(window.location.hash).toBe("#business-settings");
-  });
-
-  it("returns to the Dashboard when the workspace changes to Personal", async () => {
-    await signInToBusiness();
-    openMenu();
-    fireEvent.click(
-      screen.getByRole("menuitem", { name: "Business settings" }),
-    );
-    await screen.findByLabelText("Company name");
-    fireEvent.change(screen.getByLabelText("Workspace"), {
-      target: { value: "personal" },
-    });
-    await screen.findByRole("heading", { name: "Your money, in motion." });
-    expect(screen.queryByLabelText("Company name")).toBeNull();
-    expect(window.location.hash).toBe("#dashboard");
   });
 
   it("shows who added each Small Business record", async () => {
@@ -1028,5 +952,306 @@ describe("settings in the app", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Email must look like name@example.com.",
     );
+  });
+});
+
+describe("workspace lock", () => {
+  const HOME = "Your money, in motion.";
+  const HINT = "Sign out to switch workspace";
+
+  /** Opens the app already locked, without walking through sign-in. */
+  async function openLocked(mode: WorkspaceMode, backend = stubFetch()) {
+    seedWorkspace(mode, mode === "personal" ? "US" : "CO");
+    seedSession(mode);
+    render(<App />);
+    await screen.findByRole("heading", { name: HOME });
+    return backend;
+  }
+
+  function indicator(): HTMLElement {
+    return document.querySelector<HTMLElement>(".workspace-indicator")!;
+  }
+
+  function change(label: string, value: string) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+
+  function addIncome(source: string) {
+    fireEvent.click(screen.getByRole("button", { name: "Add income" }));
+    change("Source", source);
+    change("Amount", "10");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  }
+
+  /** Writes the session as another tab would, and tells this one. */
+  function fromAnotherTab(session: object | null) {
+    if (session) {
+      const saved = JSON.parse(localStorage.getItem("budgify-session")!);
+      localStorage.setItem(
+        "budgify-session",
+        JSON.stringify({ ...saved, ...session }),
+      );
+    } else localStorage.removeItem("budgify-session");
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "budgify-session" }),
+    );
+  }
+
+  /** Holds the first matching request until `release` gives it an answer. */
+  function holdRequest(
+    backend: ReturnType<typeof stubFetch>,
+    method: string,
+    path: string,
+  ) {
+    const handle = backend.handle.bind(backend);
+    let answer!: (response?: Response) => void;
+    const held = new Promise<Response | undefined>(
+      (resolve) => (answer = resolve),
+    );
+    const request = { started: false };
+    backend.handle = async (url, init) => {
+      if (
+        request.started ||
+        (init?.method ?? "GET") !== method ||
+        !url.startsWith(path)
+      )
+        return handle(url, init);
+      request.started = true;
+      return (await held) ?? handle(url, init);
+    };
+    return {
+      request,
+      release: async (response?: Response) => {
+        answer(response);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      },
+    };
+  }
+
+  it.each([
+    ["personal", "Personal", "Personal"],
+    ["business", "Small Business", "Pequeña empresa"],
+  ] as const)(
+    "names the %s workspace without offering a switch",
+    async (mode, english, spanish) => {
+      await openLocked(mode);
+      expect(screen.queryByRole("combobox", { name: "Workspace" })).toBeNull();
+      expect(indicator().textContent).toBe(`Workspace: ${english}${HINT}`);
+      expect(indicator().title).toBe(HINT);
+      change("Language", "es");
+      await waitFor(() => expect(indicator().textContent).toContain(spanish));
+      expect(indicator().title).toBe(
+        "Cierra sesión para cambiar de espacio de trabajo",
+      );
+    },
+  );
+
+  it("keeps the workspace across a reload without asking", async () => {
+    await openLocked("business");
+    cleanup();
+    render(<App />);
+    await screen.findByRole("heading", { name: HOME });
+    expect(indicator().textContent).toContain("Small Business");
+  });
+
+  it("asks again after sign-out, leaving Personal data and currencies", async () => {
+    await openLocked("personal");
+    const before = savedState().workspaces;
+    signOut();
+    await signInAgain("business");
+    await screen.findByRole("heading", { name: HOME });
+    expect(indicator().textContent).toContain("Small Business");
+    expect(savedState().workspaces).toEqual(before);
+  });
+
+  it("asks again after the API refuses the session", async () => {
+    const backend = await openLocked("business");
+    const before = savedState().workspaces;
+    await navigate("Income & Balance");
+    const handle = backend.handle.bind(backend);
+    backend.handle = (url, init) =>
+      url.startsWith("/api/")
+        ? Promise.resolve(new Response(null, { status: 401 }))
+        : handle(url, init);
+    addIncome("Refused");
+    await screen.findByLabelText("Email");
+    backend.handle = handle;
+    fillSignIn("ana@budgify.ng", TEST_PASSWORD);
+    await screen.findByRole("button", { name: "Continue" });
+    expect(savedState().workspaces).toEqual(before);
+  });
+
+  it("prefills each workspace's currency and does not ask for region again", async () => {
+    await openLocked("personal");
+    signOut();
+    await screen.findByLabelText("Email");
+    fillSignIn("ana@budgify.ng", TEST_PASSWORD);
+    const currency = (await screen.findByLabelText(
+      "Currency",
+    )) as HTMLSelectElement;
+    expect(screen.queryByLabelText("Region")).toBeNull();
+    expect(currency.value).toBe("USD");
+    change("Workspace", "business");
+    expect(currency.value).toBe("COP");
+    change("Currency", "USD");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("heading", { name: HOME });
+    expect(savedState().workspaces.business.displayCurrency).toBe("USD");
+    expect(savedState().workspaces.personal.displayCurrency).toBe("USD");
+    expect(savedState().workspaces.business.region).toBe("CO");
+  });
+
+  it("shows the Dashboard for #business-settings in Personal", async () => {
+    window.location.hash = "business-settings";
+    const backend = await openLocked("personal");
+    expect(window.location.hash).toBe("#dashboard");
+    expect(screen.queryByLabelText("Company name")).toBeNull();
+    expect(backend.requests).not.toContain("GET /api/business-settings");
+  });
+
+  it("sends nothing to Small Business routes from Personal", async () => {
+    const backend = await openLocked("personal");
+    await navigate("Income & Balance");
+    addIncome("Local only");
+    await findRow(/Local only/);
+    change("Search loans and income", "micro");
+    await screen.findByRole("option", { name: /Personal microloan/ });
+    expect(
+      backend.requests.filter((request) =>
+        /\/api\/(workspace|loans|income|search|business-settings)/.test(
+          request,
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("leaves Personal records alone while Small Business records change", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const backend = await openLocked("business");
+    const personal = savedState().workspaces.personal;
+    await navigate("Income & Balance");
+    addIncome("Shared sale");
+    const row = await findRow(/Shared sale/);
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    change("Source", "Edited sale");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const edited = await findRow(/Edited sale/);
+    fireEvent.click(within(edited).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(queryRow(/Edited sale/)).toBeNull());
+    await navigate("Payment Calendar");
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Mark paid in full" })[0],
+    );
+    await waitFor(() => expect(backend.payments).toHaveLength(1));
+    change("Currency", "USD");
+    await waitFor(() =>
+      expect(savedState().workspaces.business.displayCurrency).toBe("USD"),
+    );
+    expect(savedState().workspaces.personal).toEqual(personal);
+  });
+
+  async function replaceSignIn() {
+    signOut();
+    await signInAgain("business");
+    await screen.findByRole("heading", { name: "Income & Balance" });
+    await findRow(/Monthly sales/);
+  }
+
+  it.each([
+    ["save", undefined],
+    ["401", new Response(null, { status: 401 })],
+  ])("ignores a late %s from an earlier sign-in", async (_, response) => {
+    const backend = await openLocked("business");
+    await navigate("Income & Balance");
+    const held = holdRequest(backend, "POST", "/api/income");
+    addIncome("Late sale");
+    await waitFor(() => expect(held.request.started).toBe(true));
+    await replaceSignIn();
+    fireEvent.click(screen.getByRole("button", { name: "Add income" }));
+    await held.release(response);
+    expect(screen.queryByLabelText("Email")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(queryRow(/Late sale/)).toBeNull();
+    expect(screen.getByLabelText("Source")).toBeTruthy();
+  });
+
+  it("ignores a late load error from an earlier sign-in", async () => {
+    const backend = stubFetch();
+    const held = holdRequest(backend, "GET", "/api/workspace");
+    seedWorkspace("business", "CO");
+    seedSession("business");
+    window.location.hash = "income";
+    render(<App />);
+    await waitFor(() => expect(held.request.started).toBe(true));
+    await replaceSignIn();
+    await held.release(new Response(null, { status: 500 }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(getRow(/Monthly sales/)).toBeTruthy();
+  });
+
+  it("ignores a late exchange rate from an earlier sign-in", async () => {
+    let respond: ((response: Response) => void) | undefined;
+    const rates = vi.fn(
+      () => new Promise<Response>((resolve) => (respond = resolve)),
+    );
+    await openLocked("personal", stubFetch(rates));
+    change("Currency", "COP");
+    await waitFor(() => expect(respond).toBeDefined());
+    signOut();
+    await screen.findByLabelText("Email");
+    fillSignIn("ana@budgify.ng", TEST_PASSWORD);
+    await screen.findByRole("button", { name: "Continue" });
+    change("Currency", "USD");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("heading", { name: HOME });
+    respond!(
+      new Response(JSON.stringify({ result: "success", rates: { COP: 4000 } })),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(savedState().exchangeRateCache).toEqual({});
+  });
+
+  it("goes to sign-in, closing an open form, when another tab signs out", async () => {
+    await openLocked("personal");
+    await navigate("Income & Balance");
+    fireEvent.click(screen.getByRole("button", { name: "Add income" }));
+    fromAnotherTab(null);
+    await screen.findByLabelText("Email");
+    expect(screen.queryByLabelText("Source")).toBeNull();
+  });
+
+  it("moves to the workspace another tab chose, closing an open form", async () => {
+    await openLocked("personal");
+    await navigate("Income & Balance");
+    fireEvent.click(screen.getByRole("button", { name: "Add income" }));
+    change("Source", "Unsaved");
+    fromAnotherTab({ signInId: "other-sign-in", workspace: "business" });
+    await findRow(/Monthly sales/);
+    expect(indicator().textContent).toContain("Small Business");
+    expect(screen.queryByLabelText("Source")).toBeNull();
+    expect(
+      savedState().workspaces.personal.income.map((entry) => entry.source),
+    ).not.toContain("Unsaved");
+  });
+
+  it("resets a Personal session and stays in Personal", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await openLocked("personal");
+    await navigate("Income & Balance");
+    addIncome("Before reset");
+    await findRow(/Before reset/);
+    fireEvent.click(screen.getByRole("button", { name: "Reset sample data" }));
+    await screen.findByRole("heading", { name: HOME });
+    expect(indicator().textContent).toContain("Personal");
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    expect(savedState()).toMatchObject({ hasChosenWorkspace: true });
+    expect(savedState().workspaces.personal.income).toHaveLength(2);
+  });
+
+  it("offers no Reset in Small Business", async () => {
+    await openLocked("business");
+    expect(
+      screen.queryByRole("button", { name: "Reset sample data" }),
+    ).toBeNull();
   });
 });

@@ -1,3 +1,5 @@
+import type { WorkspaceMode } from "../domain/types";
+import { makeId } from "../ids";
 import type { AuthConfig } from "./config";
 import {
   InvalidCredentialsError,
@@ -28,9 +30,8 @@ function isSession(value: unknown): value is Session {
   );
 }
 
-function readSaved(): Session | null {
+function parseSaved(raw: string | null): Session | null {
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     return isSession(parsed) ? parsed : null;
   } catch {
@@ -38,26 +39,42 @@ function readSaved(): Session | null {
   }
 }
 
-function writeSaved(session: Session | null): void {
-  try {
-    if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    else localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // The session still works for this page when storage is unavailable.
-  }
+/** True while the saved record still holds the tokens a refresh started from. */
+function sameTokens(first: Session, second: Session): boolean {
+  return (
+    first.signInId === second.signInId &&
+    first.refreshToken === second.refreshToken
+  );
 }
 
 /** Keeps the signed-in session, restores it after a reload and refreshes its token. */
 export class SessionManager {
-  private session: Session | null = readSaved();
-  private refreshing: Promise<Session> | null = null;
+  private session: Session | null = null;
+  private raw: string | null = null;
+  /** True while storage refuses writes, so this page's copy is the only one. */
+  private unsaved = false;
+  private refusedSignIn: { signInId?: string } | null = null;
+  private refreshing: { from: Session; result: Promise<Session> } | null = null;
 
   constructor(
     private readonly config: AuthConfig,
     private readonly clock: () => number = Date.now,
-  ) {}
+  ) {
+    this.current();
+  }
 
+  /** The session as saved now, which another tab may have changed. */
   current(): Session | null {
+    if (this.unsaved) return this.session;
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (raw !== this.raw) {
+        this.raw = raw;
+        this.session = parseSaved(raw);
+      }
+    } catch {
+      // The session still works for this page when storage is unavailable.
+    }
     return this.session;
   }
 
@@ -68,29 +85,73 @@ export class SessionManager {
       password,
       this.clock(),
     );
-    this.save(session);
-    return session;
+    const signedIn = { ...session, signInId: makeId() };
+    this.save(signedIn);
+    return signedIn;
   }
 
   signOut(): void {
     this.save(null);
   }
 
+  /** True when the server ended this sign-in, rather than the person. */
+  wasRefused(signInId: string | undefined): boolean {
+    return (
+      this.refusedSignIn !== null && this.refusedSignIn.signInId === signInId
+    );
+  }
+
+  /** Locks this sign-in to a workspace. Refused once one is set. */
+  chooseWorkspace(workspace: WorkspaceMode): boolean {
+    const session = this.current();
+    if (!session || session.workspace) return false;
+    this.save({ ...session, workspace });
+    return true;
+  }
+
+  /** A session saved before the lock keeps the workspace it was last using. */
+  adoptLegacySession(lastUsed: WorkspaceMode | null): void {
+    const session = this.current();
+    if (!session || session.signInId) return;
+    this.save({
+      ...session,
+      signInId: makeId(),
+      workspace: lastUsed ?? undefined,
+    });
+  }
+
+  /** Asks for the workspace again, after the local data had to be reset. */
+  releaseWorkspace(): void {
+    const session = this.current();
+    if (session)
+      this.save({ ...session, signInId: makeId(), workspace: undefined });
+  }
+
+  /** Reports sessions saved by other tabs. Returns the unsubscribe function. */
+  subscribe(listener: (session: Session | null) => void): () => void {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === SESSION_KEY || event.key === null)
+        listener(this.current());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }
+
   /** The saved session with a fresh token, or null when there is none to restore. */
   async restore(): Promise<Session | null> {
-    if (!this.session) return null;
+    if (!this.current()) return null;
     try {
       await this.accessToken();
     } catch (error) {
       if (error instanceof SignedOutError) return null;
       // No connection: keep the session and let the next request report it.
     }
-    return this.session;
+    return this.current();
   }
 
   /** A token that is valid now. Throws SignedOutError when the session cannot continue. */
   async accessToken(): Promise<string> {
-    const session = this.session;
+    const session = this.current();
     if (!session) throw new SignedOutError();
     if (session.expiresAt - this.clock() > REFRESH_MARGIN_MS)
       return session.accessToken;
@@ -98,8 +159,9 @@ export class SessionManager {
   }
 
   private refresh(session: Session): Promise<Session> {
-    if (this.refreshing) return this.refreshing;
-    const pending: Promise<Session> = refreshSession(
+    if (this.refreshing && sameTokens(this.refreshing.from, session))
+      return this.refreshing.result;
+    const result: Promise<Session> = refreshSession(
       this.config,
       session.refreshToken,
       this.clock(),
@@ -107,34 +169,47 @@ export class SessionManager {
       .then((next) => this.applyRefreshed(session, next))
       .catch((error: unknown) => {
         if (error instanceof InvalidCredentialsError) {
-          // Only the session that was refused ends; a newer sign-in carries on.
-          if (this.session !== session && this.session) return this.session;
+          // Only the session that was refused ends; a newer one carries on.
+          const now = this.current();
+          if (now && !sameTokens(now, session)) return now;
+          this.refusedSignIn = { signInId: session.signInId };
           this.save(null);
           throw new SignedOutError();
         }
         throw error;
       })
       .finally(() => {
-        if (this.refreshing === pending) this.refreshing = null;
+        if (this.refreshing?.result === result) this.refreshing = null;
       });
-    this.refreshing = pending;
-    return pending;
+    this.refreshing = { from: session, result };
+    return result;
   }
 
-  /** Keeps a refreshed session only when the session it was started from is still current. */
+  /** Keeps a refreshed token only when the session it was started from is still saved. */
   private applyRefreshed(started: Session, next: Session): Session {
-    if (this.session === started) {
-      this.save(next);
-      return next;
-    }
-    // The user signed out or in while the refresh ran: drop its result.
-    if (this.session) return this.session;
-    throw new SignedOutError();
+    const now = this.current();
+    // Signed out while the refresh ran: drop its result.
+    if (!now) throw new SignedOutError();
+    if (!sameTokens(now, started)) return now;
+    const refreshed = {
+      ...next,
+      signInId: now.signInId,
+      workspace: now.workspace,
+    };
+    this.save(refreshed);
+    return refreshed;
   }
 
   private save(session: Session | null): void {
-    this.refreshing = null;
     this.session = session;
-    writeSaved(session);
+    const raw = session ? JSON.stringify(session) : null;
+    try {
+      if (raw) localStorage.setItem(SESSION_KEY, raw);
+      else localStorage.removeItem(SESSION_KEY);
+      this.raw = raw;
+      this.unsaved = false;
+    } catch {
+      this.unsaved = true;
+    }
   }
 }

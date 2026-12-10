@@ -35,6 +35,8 @@ import { QuestPage } from "./quest/QuestPage";
 import { ScoreWidget } from "./quest/ScoreWidget";
 import { ReportsPage } from "./reports/ReportsPage";
 import { SessionManager } from "../shared/auth/session";
+import { apiOptionsFor } from "../shared/auth/session-api";
+import { WorkspaceIndicator } from "../shared/components/WorkspaceIndicator";
 import type { Session } from "../shared/auth/supabase-auth";
 import { AuditNote, personLabel } from "../shared/components/AuditNote";
 import { DataTable, type DataColumn } from "../shared/components/DataTable";
@@ -47,6 +49,7 @@ import {
   minorUnitsFromEditorInput,
 } from "../shared/domain/editor-currency";
 import {
+  inWorkspace,
   removeById,
   updateActiveWorkspace,
   upsertById,
@@ -1421,20 +1424,16 @@ export default function App() {
     },
     [manager],
   );
+  const signInId = session?.signInId;
+  const lockedWorkspace = session?.workspace;
   const apiClient = useMemo(
     () =>
       manager
-        ? new ApiClient({
-            getToken: () => manager.accessToken(),
-            onSignedOut: (refusedToken) => {
-              // A late 401 for an earlier sign-in must not end the current one.
-              const current = manager.current()?.accessToken;
-              if (refusedToken === undefined || refusedToken === current)
-                endSession(true);
-            },
-          })
+        ? new ApiClient(
+            apiOptionsFor(manager, signInId, () => endSession(true)),
+          )
         : null,
-    [manager, endSession],
+    [manager, signInId, endSession],
   );
   const businessStore = useMemo(
     () => (apiClient ? new BusinessStore(apiClient) : null),
@@ -1479,9 +1478,7 @@ export default function App() {
   const [masteryChallenge, setMasteryChallenge] = useState<number | null>(null);
   const business = useBusinessData(
     businessStore,
-    session !== null &&
-      localState?.hasChosenWorkspace === true &&
-      localState.activeMode === "business",
+    lockedWorkspace === "business",
   );
   const businessReady =
     business.state.status === "ready" ? business.state.data : null;
@@ -1489,11 +1486,11 @@ export default function App() {
     () =>
       localState
         ? withBusinessData(
-            localState,
-            localState.activeMode === "business" ? businessReady : null,
+            inWorkspace(localState, lockedWorkspace),
+            lockedWorkspace === "business" ? businessReady : null,
           )
         : null,
-    [localState, businessReady],
+    [localState, lockedWorkspace, businessReady],
   );
 
   useEffect(() => {
@@ -1528,6 +1525,49 @@ export default function App() {
     };
   }, []);
 
+  // A session saved before the lock needs the local data to know what to keep.
+  useEffect(() => {
+    if (!manager || !localState || !session || session.signInId) return;
+    queueMicrotask(() => {
+      manager.adoptLegacySession(
+        localState.hasChosenWorkspace ? localState.activeMode : null,
+      );
+      setSession(manager.current());
+    });
+  }, [manager, localState, session]);
+
+  // Other tabs share the sign-in, so this one follows them.
+  useEffect(
+    () =>
+      manager?.subscribe(() => {
+        const follow = () => {
+          setSession(manager.current());
+          setSessionExpired(false);
+        };
+        if (!repository) return follow();
+        void repository
+          .refresh()
+          .then(setState)
+          // Unreadable data is reported by the next save.
+          .catch(() => undefined)
+          .finally(follow);
+      }),
+    [manager, repository],
+  );
+
+  // Nothing open or unsaved carries over to another sign-in or workspace.
+  const sessionKey = `${signInId}:${lockedWorkspace}`;
+  const [screenKey, setScreenKey] = useState(sessionKey);
+  if (screenKey !== sessionKey) {
+    setScreenKey(sessionKey);
+    setLoanDialog(null);
+    setIncomeDialog(null);
+    setUpgradePrompt(false);
+    setMasteryChallenge(null);
+    // A load error has no state behind it, and must stay on screen.
+    if (localState) setError("");
+  }
+
   useEffect(() => {
     const onHashChange = () => {
       const next = parseHash();
@@ -1540,7 +1580,7 @@ export default function App() {
 
   // Business settings belong to Small Business, so Personal never stays on that page.
   const leaveSettings =
-    view === "business-settings" && state?.activeMode === "personal";
+    view === "business-settings" && lockedWorkspace === "personal";
   useEffect(() => {
     if (leaveSettings) window.location.hash = "dashboard";
   }, [leaveSettings]);
@@ -1564,12 +1604,38 @@ export default function App() {
       )
     : null;
 
+  const isCurrent = useCallback(
+    () => manager !== null && manager.current()?.signInId === signInId,
+    [manager, signInId],
+  );
+
+  /** Saves to this browser, unless the sign-in that asked has been replaced. */
+  const writeLocal = useCallback(
+    async (update: (current: AppState) => AppState): Promise<boolean> => {
+      if (!repository || !manager) return false;
+      let applied = false;
+      const next = await repository.update((current) => {
+        if (!isCurrent()) return current;
+        applied = true;
+        return update(inWorkspace(current, manager.current()?.workspace));
+      });
+      setState(next);
+      setStorageMode(repository.mode);
+      return applied;
+    },
+    [repository, manager, isCurrent],
+  );
+  const reportRateError = useCallback(
+    (message: string) => {
+      if (isCurrent()) setError(message);
+    },
+    [isCurrent],
+  );
   useLiveExchangeRate(
-    repository,
     workspace?.baseCurrency ?? null,
     workspace?.displayCurrency ?? null,
-    setState,
-    setError,
+    writeLocal,
+    reportRateError,
   );
 
   async function persist(
@@ -1577,12 +1643,11 @@ export default function App() {
   ): Promise<boolean> {
     if (!repository) return false;
     try {
-      const next = await repository.update(update);
-      setState(next);
-      setStorageMode(repository.mode);
-      setError("");
-      return true;
+      const applied = await writeLocal(update);
+      if (applied) setError("");
+      return applied;
     } catch (caught) {
+      if (!isCurrent()) return false;
       setError(
         caught instanceof Error
           ? `${t("storage.writeError")} ${errorText(caught)}`
@@ -1616,7 +1681,9 @@ export default function App() {
     mode: WorkspaceMode,
     currency: Currency,
   ) {
-    await persist((current) => {
+    const saved = await persist((current) => {
+      // Another tab of this sign-in may have chosen first.
+      if (manager?.current()?.workspace) return current;
       if (!current.hasChosenWorkspace) {
         const seeded = createInitialState(
           todayDate(),
@@ -1627,31 +1694,35 @@ export default function App() {
         seeded.activeMode = mode;
         seeded.language = current.language;
         seeded.theme = current.theme;
-        seeded.workspaces[mode].baseCurrency = currency;
-        seeded.workspaces[mode].displayCurrency = currency;
         return seeded;
       }
-      return { ...current, activeMode: mode };
+      return updateActiveWorkspace(
+        { ...current, activeMode: mode },
+        (chosen) => ({ ...chosen, displayCurrency: currency }),
+      );
     });
+    if (!saved || !manager || !isCurrent()) return;
+    manager.chooseWorkspace(mode);
+    setSession(manager.current());
   }
 
-  async function switchMode(mode: WorkspaceMode) {
-    if (state?.activeMode !== mode)
-      await persist((current) => ({ ...current, activeMode: mode }));
-  }
+  const remoteStore = lockedWorkspace === "business" ? businessStore : null;
 
-  const remoteStore =
-    localState?.activeMode === "business" ? businessStore : null;
-
+  /** A save sent before a sign-out cannot be recalled, but changes nothing here. */
   async function saveRemote(action: () => Promise<void>): Promise<boolean> {
     try {
       await action();
-      setError("");
-      return true;
     } catch (caught) {
-      setError(`${t("api.saveError")} ${errorText(caught)}`);
+      if (isCurrent()) setError(`${t("api.saveError")} ${errorText(caught)}`);
       return false;
     }
+    if (!isCurrent()) return false;
+    setError("");
+    return true;
+  }
+
+  function changeShared(apply: Parameters<typeof business.change>[0]) {
+    if (isCurrent()) business.change(apply);
   }
 
   async function saveLoan(loan: Loan): Promise<boolean> {
@@ -1674,7 +1745,7 @@ export default function App() {
         const saved = existing
           ? await remoteStore.updateLoan({ ...loan, id: existing.id })
           : await remoteStore.createLoan(loan);
-        business.change((data) => ({
+        changeShared((data) => ({
           ...data,
           loans: upsertById(data.loans, saved),
         }));
@@ -1706,7 +1777,7 @@ export default function App() {
     if (remoteStore) {
       await saveRemote(async () => {
         await remoteStore.deleteLoan(loan.id);
-        business.change((data) => ({
+        changeShared((data) => ({
           ...data,
           loans: removeById(data.loans, loan.id),
           payments: data.payments.filter(
@@ -1734,7 +1805,7 @@ export default function App() {
         const saved = existing
           ? await remoteStore.updateIncome(entry)
           : await remoteStore.createIncome(entry);
-        business.change((data) => ({
+        changeShared((data) => ({
           ...data,
           income: upsertById(data.income, saved),
         }));
@@ -1753,7 +1824,7 @@ export default function App() {
     if (remoteStore) {
       await saveRemote(async () => {
         await remoteStore.deleteIncome(entry.id);
-        business.change((data) => ({
+        changeShared((data) => ({
           ...data,
           income: removeById(data.income, entry.id),
         }));
@@ -1790,7 +1861,7 @@ export default function App() {
       if (settled) return;
       await saveRemote(async () => {
         const saved = await remoteStore.settle(payment);
-        business.change((data) => ({
+        changeShared((data) => ({
           ...data,
           payments: [...data.payments, saved],
         }));
@@ -1823,14 +1894,23 @@ export default function App() {
   async function resetApp() {
     if (!state || !repository || !window.confirm(t("common.resetConfirm")))
       return;
+    // The sign-in may have changed while the question was open.
+    if (!isCurrent()) return;
     try {
-      const next = await repository.reset(resetState(todayDate()));
+      const next = await repository.reset(
+        resetState(todayDate(), {
+          personal: state.workspaces.personal.region,
+          business: state.workspaces.business.region,
+        }),
+      );
       setState(next);
       setStorageMode(repository.mode);
+      if (!isCurrent()) return;
       setError("");
       void go("dashboard");
     } catch (caught) {
-      setError(`${t("storage.writeError")} ${errorText(caught)}`);
+      if (isCurrent())
+        setError(`${t("storage.writeError")} ${errorText(caught)}`);
     }
   }
 
@@ -1939,6 +2019,8 @@ export default function App() {
                   setStorageMode(repository.mode);
                   setError("");
                   setRecovery(false);
+                  manager?.releaseWorkspace();
+                  setSession(manager?.current() ?? null);
                   void go("dashboard");
                 })
                 .catch((caught: unknown) => setError(errorText(caught)));
@@ -1984,9 +2066,16 @@ export default function App() {
         onLanguage={(next) => void updateLanguage(next)}
       />
     );
-  if (!state.hasChosenWorkspace)
+  if (!session.signInId)
+    return (
+      <main className="loading-screen" aria-live="polite">
+        Budgify
+      </main>
+    );
+  if (!session.workspace)
     return (
       <WorkspaceSetup
+        key={session.signInId}
         state={state}
         storageMode={storageMode}
         onChoose={chooseWorkspace}
@@ -2105,16 +2194,11 @@ export default function App() {
             t={t}
           />
         )}
-        <footer className="app-footer">
-          <span>{t("app.estimateNotice")}</span>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => void resetApp()}
-          >
-            {t("common.reset")}
-          </button>
-        </footer>
+        <AppFooter
+          workspace={state.activeMode}
+          onReset={() => void resetApp()}
+          t={t}
+        />
       </>
     );
   }
@@ -2209,25 +2293,13 @@ export default function App() {
           {t("app.name")} <span>/ {t(pageLabel(view))}</span>
         </a>
         <SearchBox
-          key={`${state.activeMode}-${language}-${session?.user.id ?? ""}`}
+          key={`${sessionKey}-${language}`}
           search={searchRecords}
           onSelect={openResult}
           t={t}
         />
         <div className="toolbar-controls">
-          <label className="visually-group">
-            <span className="sr-only">{t("signin.mode")}</span>
-            <select
-              aria-label={t("signin.mode")}
-              value={state.activeMode}
-              onChange={(event) =>
-                void switchMode(event.target.value as WorkspaceMode)
-              }
-            >
-              <option value="personal">{t("workspace.personal")}</option>
-              <option value="business">{t("workspace.business")}</option>
-            </select>
-          </label>
+          <WorkspaceIndicator workspace={state.activeMode} t={t} />
           <label className="visually-group">
             <span className="sr-only">{t("common.currency")}</span>
             <select
@@ -2311,10 +2383,34 @@ export default function App() {
       </aside>
       <main className="main-content">
         {renderHeader()}
-        <div className="content-wrap">{renderPage()}</div>
+        <div className="content-wrap" key={sessionKey}>
+          {renderPage()}
+        </div>
       </main>
       {renderDialogs()}
     </div>
+  );
+}
+
+/** Reset clears Personal data, so only a Personal session offers it. */
+function AppFooter({
+  workspace,
+  onReset,
+  t,
+}: {
+  workspace: WorkspaceMode;
+  onReset: () => void;
+  t: (key: TranslationKey) => string;
+}) {
+  return (
+    <footer className="app-footer">
+      <span>{t("app.estimateNotice")}</span>
+      {workspace === "personal" && (
+        <button type="button" className="text-button" onClick={onReset}>
+          {t("common.reset")}
+        </button>
+      )}
+    </footer>
   );
 }
 
@@ -2366,9 +2462,17 @@ function WorkspaceSetup({
     state.workspaces[state.activeMode].region,
   );
   const [mode, setMode] = useState<WorkspaceMode>(state.activeMode);
+  const firstSetup = !state.hasChosenWorkspace;
   const [currency, setCurrency] = useState<Currency>(
-    state.workspaces[state.activeMode].baseCurrency,
+    state.workspaces[state.activeMode][
+      firstSetup ? "baseCurrency" : "displayCurrency"
+    ],
   );
+  function selectMode(next: WorkspaceMode) {
+    setMode(next);
+    // Each workspace remembers its own currency; a new browser has none yet.
+    if (!firstSetup) setCurrency(state.workspaces[next].displayCurrency);
+  }
   return (
     <main className="signin-screen">
       <form
@@ -2381,26 +2485,32 @@ function WorkspaceSetup({
         <div className="brand-mark">b.</div>
         <p className="eyebrow">{t("app.name")}</p>
         <h1>{t("signin.title")}</h1>
-        <label>
-          {t("workspace.region")}
-          <select
-            value={region}
-            onChange={(event) => {
-              const nextRegion = event.target.value as Region;
-              setRegion(nextRegion);
-              setCurrency(nextRegion === "CO" ? "COP" : "USD");
-            }}
-          >
-            <option value="CO">{t("workspace.colombia")}</option>
-            <option value="US">{t("workspace.us")}</option>
-          </select>
-        </label>
-        <p className="small muted">{t("signin.regionNote")}</p>
+        {firstSetup && (
+          <>
+            <label>
+              {t("workspace.region")}
+              <select
+                value={region}
+                onChange={(event) => {
+                  const nextRegion = event.target.value as Region;
+                  setRegion(nextRegion);
+                  setCurrency(nextRegion === "CO" ? "COP" : "USD");
+                }}
+              >
+                <option value="CO">{t("workspace.colombia")}</option>
+                <option value="US">{t("workspace.us")}</option>
+              </select>
+            </label>
+            <p className="small muted">{t("signin.regionNote")}</p>
+          </>
+        )}
         <label>
           {t("signin.mode")}
           <select
             value={mode}
-            onChange={(event) => setMode(event.target.value as WorkspaceMode)}
+            onChange={(event) =>
+              selectMode(event.target.value as WorkspaceMode)
+            }
           >
             <option value="personal">{t("workspace.personal")}</option>
             <option value="business">{t("workspace.business")}</option>
