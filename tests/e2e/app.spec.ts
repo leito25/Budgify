@@ -587,7 +587,7 @@ test("main screens have no automated accessibility violations", async ({
     { name: "loans", link: "Loans & Installments" },
     { name: "income", link: "Income & Balance" },
     { name: "calendar", link: "Payment Calendar" },
-    { name: "quest", link: "Financial Quest" },
+    { name: "quest", link: "Money Mastery" },
     { name: "reports", link: "Reports" },
   ];
   for (const screen of screens) {
@@ -628,13 +628,9 @@ test("captures dashboard and loans in both themes", async ({
   test.skip(testInfo.project.name !== "chromium");
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  // Write to the test output folder, not docs/changes/dark-mode: the
-  // committed screenshots were rewritten by every full run (three changes).
-  // Set UPDATE_SCREENSHOTS=1 to refresh the committed ones on purpose.
-  const screenshotPath = (name: string) =>
-    process.env.UPDATE_SCREENSHOTS
-      ? join(process.cwd(), "docs", "changes", "dark-mode", name)
-      : testInfo.outputPath(name);
+  // Written to the ignored test-results folder so a run never rewrites the
+  // screenshots committed under docs/changes/dark-mode.
+  const screenshotPath = (name: string) => testInfo.outputPath(name);
 
   await page.screenshot({
     path: screenshotPath("dashboard-light.png"),
@@ -793,32 +789,61 @@ test("calendar payment updates status, dashboard, and report exports", async ({
   expect(errors).toEqual([]);
 });
 
-test("quest progress is deterministic, persists, and remains separate by mode", async ({
+test("saved scenario progress is removed and Personal loans remain", async ({
   page,
 }) => {
   const errors = watchBrowserErrors(page);
   await signIn(page);
-  await page
-    .getByRole("link", { name: "Financial Quest", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Pay down high-interest debt" })
-    .click();
-  await expect(page.getByText("Month 2 of 6")).toBeVisible();
+  // Put the saved state back to schema 5, as the previous version wrote it.
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("budgify");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction("records", "readwrite");
+      const store = transaction.objectStore("records");
+      const request = store.get("budgify-state");
+      request.onsuccess = () => {
+        const record = JSON.parse(request.result) as {
+          schemaVersion: number;
+          data: Record<string, unknown>;
+        };
+        record.schemaVersion = 5;
+        record.data.schemaVersion = 5;
+        record.data.gameProgress = { personal: { month: 3 } };
+        store.put(JSON.stringify(record), "budgify-state");
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    database.close();
+  });
+
   await page.reload();
-  await expect(page.getByText("Month 2 of 6")).toBeVisible();
-  for (let month = 0; month < 4; month += 1) {
-    await page
-      .getByRole("button", { name: "Build an emergency buffer" })
-      .click();
-    await expect(page.getByText(`Month ${month + 3} of 6`)).toBeVisible();
-  }
-  await expect(page.getByText("Month 6 of 6")).toBeVisible();
-  await changeWorkspace(page, "business");
-  await page
-    .getByRole("link", { name: "Financial Quest", exact: true })
-    .click();
-  await expect(page.getByText("Month 1 of 6")).toBeVisible();
+  await page.getByRole("link", { name: "Loans & Installments" }).click();
+  await expect(
+    page.getByRole("row").filter({ hasText: "Personal microloan" }),
+  ).toBeVisible();
+  const saved = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("budgify");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const records = await new Promise<unknown[]>((resolve, reject) => {
+      const request = database
+        .transaction("records")
+        .objectStore("records")
+        .getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return JSON.stringify(records);
+  });
+  expect(saved).not.toContain("gameProgress");
   expect(errors).toEqual([]);
 });
 

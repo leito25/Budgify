@@ -144,6 +144,10 @@ async function signInToBusiness() {
   return backend;
 }
 
+const options = () => [
+  ...document.querySelectorAll<HTMLElement>(".mastery-options button"),
+];
+
 function savedState(): AppState {
   const raw = localStorage.getItem("budgify-state");
   if (!raw) throw new Error("Missing saved state");
@@ -552,44 +556,39 @@ describe("app workflows", () => {
     expect(print).toHaveBeenCalledOnce();
   });
 
-  it("plays a quest scenario through to the end", async () => {
-    await signIn();
-    await navigate("Financial Quest");
-    // Scoped to the scenario, so each query stays quick as the page grows.
-    const scenario = () =>
-      within(document.querySelector<HTMLElement>(".quest-card")!);
-    fireEvent.click(
-      scenario().getByRole("button", { name: "Pay down high-interest debt" }),
-    );
-    await screen.findByText("Month 2 of 6");
-    fireEvent.click(screen.getByRole("button", { name: "Restart scenario" }));
-    await screen.findByText("Month 1 of 6");
-    for (let month = 2; month <= 6; month += 1) {
-      fireEvent.click(
-        scenario().getByRole("button", { name: "Build an emergency buffer" }),
-      );
-      await screen.findByText(`Month ${month} of 6`);
-    }
-    fireEvent.click(
-      scenario().getByRole("button", { name: "Build an emergency buffer" }),
-    );
-    await screen.findByRole("heading", { name: "Financial Quest", level: 2 });
-  });
-
   it("signs out and back in, keeping Personal data and settings", async () => {
     await signIn();
-    await navigate("Financial Quest");
+    await navigate("Money Mastery");
     signOut();
     await screen.findByLabelText("Email");
     expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
     expect(localStorage.getItem("budgify-session")).toBeNull();
     await signInAgain();
-    await screen.findByRole("heading", { name: "Financial Quest" });
+    await screen.findByRole("heading", { name: "Money Mastery" });
     fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
       target: { value: "es" },
     });
-    await screen.findByRole("heading", { name: "Reto financiero" });
+    await screen.findByRole("heading", { name: "Money Mastery" });
     expect(savedState().workspaces.personal.loans).toHaveLength(2);
+  });
+
+  it("does not carry the selected challenge to the next sign-in", async () => {
+    await signIn();
+    await navigate("Money Mastery");
+    await screen.findByText("Challenge 1 of 10");
+    fireEvent.click(options()[1]);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Next challenge" }),
+    );
+    await screen.findByText("Challenge 2 of 10");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Challenge 1, finished" }),
+    );
+    await screen.findByText("Challenge 1 of 10");
+    signOut();
+    await screen.findByLabelText("Email");
+    await signInAgain();
+    await screen.findByText("Challenge 2 of 10");
   });
 
   it("enforces the business limit until upgrade", async () => {

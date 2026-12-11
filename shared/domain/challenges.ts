@@ -1,6 +1,8 @@
 /** Money Mastery: the rules the page can check without knowing any answer. */
 
 export const CHALLENGE_COUNT = 10;
+export const LEVEL_COUNT = 5;
+const CHALLENGES_PER_LEVEL = CHALLENGE_COUNT / LEVEL_COUNT;
 export const OPTION_IDS = ["a", "b", "c", "d"] as const;
 
 export type OptionId = (typeof OPTION_IDS)[number];
@@ -38,10 +40,6 @@ export function score(progress: ChallengeProgress): number {
   return progress.challenges.filter((entry) => entry.finished).length;
 }
 
-export function barFraction(progress: ChallengeProgress): number {
-  return score(progress) / CHALLENGE_COUNT;
-}
-
 export function nextUnfinished(progress: ChallengeProgress): number | null {
   const next = progress.challenges.find((entry) => !entry.finished);
   return next ? next.number : null;
@@ -69,6 +67,50 @@ export function isOpenable(
     entryFor(progress, number)?.finished === true ||
     nextUnfinished(progress) === number
   );
+}
+
+export type PathState = "completed" | "current" | "locked";
+
+export interface Step {
+  number: number;
+  state: PathState;
+}
+
+export interface Level {
+  number: number;
+  state: PathState;
+  steps: Step[];
+}
+
+function stepState(entry: ChallengeEntry, next: number | null): PathState {
+  if (entry.finished) return "completed";
+  return entry.number === next ? "current" : "locked";
+}
+
+function levelState(steps: Step[]): PathState {
+  if (steps.every((step) => step.state === "completed")) return "completed";
+  return steps.some((step) => step.state === "current") ? "current" : "locked";
+}
+
+/** The loaded challenges grouped in pairs, in playing order. */
+export function levels(progress: ChallengeProgress): Level[] {
+  const next = nextUnfinished(progress);
+  return Array.from({ length: LEVEL_COUNT }, (_, index) => {
+    const first = index * CHALLENGES_PER_LEVEL;
+    const steps = progress.challenges
+      .slice(first, first + CHALLENGES_PER_LEVEL)
+      .map((entry) => ({
+        number: entry.number,
+        state: stepState(entry, next),
+      }));
+    return { number: index + 1, state: levelState(steps), steps };
+  });
+}
+
+/** The level holding the next challenge, or the last one when all are finished. */
+export function currentLevel(progress: ChallengeProgress): number {
+  const next = nextUnfinished(progress);
+  return next === null ? LEVEL_COUNT : Math.ceil(next / CHALLENGES_PER_LEVEL);
 }
 
 /** What the page can check before it asks the server to save an answer. */

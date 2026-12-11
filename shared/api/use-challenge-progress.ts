@@ -7,6 +7,7 @@ import {
   type ChallengeProgress,
   type OptionId,
 } from "../domain/challenges";
+import type { WorkspaceMode } from "../domain/types";
 import { ApiError } from "./client";
 import type { ChallengeStore } from "./challenge-store";
 
@@ -32,19 +33,21 @@ export interface ChallengeHandle {
 }
 
 /**
- * Loads progress fresh whenever it is enabled, and shows nothing from before the load.
- * An answer changes the progress only with what the server saved.
+ * Loads progress fresh whenever it is enabled or the workspace changes, and shows
+ * nothing from before the load. An answer changes the progress only with what the
+ * server saved.
  */
 export function useChallengeProgress(
   store: ChallengeStore | null,
   enabled: boolean,
+  workspace: WorkspaceMode,
 ): ChallengeHandle {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [saving, setSaving] = useState(false);
   // A ref, so a second click in the same moment is stopped before state updates.
   const inFlight = useRef(false);
-  // Bumped whenever the store, enabled flag or reload changes, so a late save is dropped.
+  // Bumped on every new load, so a late save is not applied to it.
   const generation = useRef(0);
 
   useEffect(() => {
@@ -59,7 +62,7 @@ export function useChallengeProgress(
       generation.current += 1;
       setLoaded(null);
     };
-  }, [store, enabled, attempt]);
+  }, [store, enabled, workspace, attempt]);
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
   const progress = loaded?.status === "ready" ? loaded.progress : null;
@@ -74,8 +77,9 @@ export function useChallengeProgress(
       const startedAt = generation.current;
       try {
         const response = await store.answer(number, option);
-        // Drop the result if the session or load it belongs to has changed.
-        if (generation.current === startedAt) {
+        // A newer load may have missed this save, so ignore it and load again.
+        if (generation.current !== startedAt) reload();
+        else {
           setLoaded((current) =>
             current?.status === "ready"
               ? {
@@ -87,13 +91,9 @@ export function useChallengeProgress(
         }
         return { status: "saved", response };
       } catch (error) {
-        // The server disagreed with the page, so show what it holds.
-        if (
-          error instanceof ApiError &&
-          error.status === 409 &&
-          generation.current === startedAt
-        )
-          reload();
+        // The server disagreed with the page, or a newer load may be out of date.
+        const refused = error instanceof ApiError && error.status === 409;
+        if (refused || generation.current !== startedAt) reload();
         const unreachable = error instanceof ApiError && error.status === null;
         return { status: "failed", unreachable };
       } finally {

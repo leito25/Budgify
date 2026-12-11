@@ -34,7 +34,7 @@ For development with hot reload, run `npm run dev:api` and `npm run dev` in two 
 
 ### Sample data commands
 
-`npm run seed` restores the sample settings and history for the sample person, and the Small Business sample records if none remain. `npm run seed -- --email you@example.com` gives the sample settings to an account that has already signed in. An account that already has settings is refused unless you add `--force`, which replaces them and their history. `npm run empty` deletes loans, payments and income and never touches anyone's settings or history. Both read `DATABASE_URL` from `.env` and are safe to run twice.
+`npm run seed` restores the sample settings and history for the sample person, and the Small Business sample records if none remain. `npm run seed -- --email <email>` gives the sample settings to an account that has already signed in. An account that already has settings is refused unless you add `--force`, which replaces them and their history. `npm run empty` deletes loans, payments and income and never touches anyone's settings or history. Both read `DATABASE_URL` from `.env` and are safe to run twice.
 
 Signing in and using Small Business need an internet connection. The Personal workspace keeps working in an already-open page without one. There is no service worker, so an offline first visit or reload is not guaranteed.
 
@@ -61,7 +61,7 @@ CI scans for secrets first, then runs the quick check, the translation parity ch
 
 ## Local Personal data
 
-The Personal workspace and each workspace's display currency, language, theme and Financial Quest progress are stored in the browser profile's IndexedDB, falling back to localStorage or temporary memory. A failed write is reported instead of silently switching storage. Signing out ends the session and keeps this data. **Reset sample data**, offered only in a Personal session, erases it after confirmation, restores the Personal sample records, stays in Personal and does not touch shared Small Business data. After signing in you choose Personal or Small Business, which stays until you sign out; to change workspace, sign out and sign in again. `npm run reset` opens the app in the system browser; the reset itself is confirmed in the app.
+The Personal workspace and each workspace's display currency, language and theme are stored in the browser profile's IndexedDB, falling back to localStorage or temporary memory. A failed write is reported instead of silently switching storage. Money Mastery progress is kept on the server, not here. Saved data is at schema 6: upgrading deletes the progress of the removed scenario game. Signing out ends the session and keeps this data. **Reset sample data**, offered only in a Personal session, erases it after confirmation, restores the Personal sample records, stays in Personal and does not touch shared Small Business data. After signing in you choose Personal or Small Business, which stays until you sign out; to change workspace, sign out and sign in again. `npm run reset` opens the app in the system browser; the reset itself is confirmed in the app.
 
 ## Privacy and limitations
 
