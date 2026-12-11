@@ -4,6 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   chooseTheme,
   signIn,
+  signInAndChoose,
+  signOut,
   unique,
   watchBrowserErrors,
   type SignInOptions,
@@ -197,10 +199,10 @@ test("the report fits a phone screen", async ({ page }) => {
   for (const mode of ["personal", "business"]) {
     if (mode === "personal") await signInToReport(page);
     else {
-      await page.getByLabel("Workspace").selectOption(mode);
-      await page
-        .getByRole("button", { name: "Loans & Income", exact: true })
-        .click();
+      await signOut(page);
+      // Region is only shown on first setup; subsequent sign-ins skip it.
+      await signInAndChoose(page, "business");
+      await openReport(page);
       await expect(row(page, "Coffee equipment")).toBeVisible();
     }
     const width = await page.evaluate(
