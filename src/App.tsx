@@ -187,6 +187,10 @@ function writeHash(view: ViewName): void {
   window.location.hash = view;
 }
 
+function scrollToTop(): void {
+  document.documentElement.scrollTop = 0;
+}
+
 function getViewFromHash(): ViewName {
   return parseHash().view;
 }
@@ -1789,6 +1793,8 @@ export default function App() {
     if (next?.signInId) preferences.carryOver(next.signInId);
     setSession(next);
     void go("dashboard");
+    // The Save button can be far down a phone's screen.
+    scrollToTop();
   }
 
   function saveFromTopBar(changes: PreferenceChanges) {

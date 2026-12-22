@@ -63,6 +63,26 @@ describe("workspace preferences section", () => {
     expect(view.save).toHaveBeenCalledWith({ language: "es" });
   });
 
+  it("forgets an edit that was put back, so it follows later changes", () => {
+    const view = open();
+    change("Currency", "USD");
+    change("Currency", "COP");
+    view.rerender({ ...IN_USE, currency: "USD" });
+    expect(field("Currency").value).toBe("USD");
+    submit();
+    expect(view.save).not.toHaveBeenCalled();
+  });
+
+  it("drops an edit once that choice changes elsewhere", () => {
+    const view = open();
+    change("Currency", "USD");
+    view.rerender({ ...IN_USE, currency: "USD" });
+    view.rerender(IN_USE);
+    expect(field("Currency").value).toBe("COP");
+    submit();
+    expect(view.save).not.toHaveBeenCalled();
+  });
+
   it("disables its controls while saving", () => {
     open(undefined, true);
     expect(field("Workspace").disabled).toBe(true);

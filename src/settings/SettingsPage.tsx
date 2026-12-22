@@ -90,10 +90,10 @@ export function SettingsPage({
       <div className="page-heading">
         <div>
           <h1>{t("settings.title")}</h1>
-          <p className="muted">{t("settings.intro")}</p>
         </div>
       </div>
       {preferences}
+      <p className="muted settings-intro">{t("settings.intro")}</p>
       {profile.profile ? (
         <SettingsForm
           saved={profile.profile}
@@ -173,7 +173,8 @@ function SettingsForm({
   // A person with no name yet is here to add one. Decided once, so a save never moves focus.
   const [focusName] = useState(!saved.name);
   useEffect(() => {
-    if (focusName) controls.current.name?.focus();
+    // Without scrolling, so the page still opens at its top on a phone.
+    if (focusName) controls.current.name?.focus({ preventScroll: true });
   }, [focusName]);
 
   function focusFirst(found: ProfileErrors) {

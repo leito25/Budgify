@@ -4,6 +4,10 @@
   gap: 18px;
 }
 
+.settings-intro {
+  margin: 0;
+}
+
 .settings-form {
   display: grid;
   gap: 16px;

@@ -21,7 +21,19 @@ export function WorkspacePreferencesSection({
   // Only what the person touched, so the rest follows the choices in use.
   const [edits, setEdits] = useState<PreferenceChanges>({});
   const [failed, setFailed] = useState(false);
+  const [seen, setSeen] = useState(inUse);
   const shown = { ...inUse, ...edits };
+
+  // A choice put in use elsewhere replaces any unsaved edit of it.
+  const moved = Object.keys(changedPreferences(seen, inUse));
+  if (moved.length > 0) {
+    setSeen(inUse);
+    setEdits(
+      Object.fromEntries(
+        Object.entries(edits).filter(([name]) => !moved.includes(name)),
+      ),
+    );
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -36,6 +48,14 @@ export function WorkspacePreferencesSection({
     }
   }
 
+  /** Choosing the value in use again is no longer an edit. */
+  function choose(name: keyof Preferences, value: string) {
+    const next = { ...edits, [name]: value };
+    if (value === inUse[name]) delete next[name];
+    setEdits(next);
+    setFailed(false);
+  }
+
   const field = <Field extends keyof Preferences>(
     name: Field,
     label: string,
@@ -47,8 +67,7 @@ export function WorkspacePreferencesSection({
         value={shown[name]}
         disabled={saving}
         onChange={(event) => {
-          setEdits({ ...edits, [name]: event.target.value });
-          setFailed(false);
+          choose(name, event.target.value);
         }}
       >
         {options.map(([value, text]) => (
@@ -77,8 +96,8 @@ export function WorkspacePreferencesSection({
           ["USD", "USD"],
         ])}
         {field("language", t("common.language"), [
-          ["en", "English"],
-          ["es", "Español"],
+          ["en", t("language.english")],
+          ["es", t("language.spanish")],
         ])}
       </div>
       <button type="submit" className="button sea-green" disabled={saving}>
