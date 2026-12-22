@@ -34,7 +34,7 @@ An empty section says there is nothing to show.
 
 ## Currency
 
-- The preview, printout and CSV use the workspace's display currency and the cached exchange rate. Stored amounts are not changed.
+- The preview, printout and CSV use the account's display currency and the cached exchange rate. Stored amounts are not changed.
 - With no rate, they use the base currency and say that conversion is unavailable.
 - Totals are calculated in the base currency and then converted, so converted rows may differ from a total by rounding.
 

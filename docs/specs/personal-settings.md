@@ -13,7 +13,8 @@ This area covers the Settings page, where a signed-in person keeps their own det
 ## Settings page
 
 - It opens from the user menu, under the person's initials, with a **Settings** entry. It is reachable from both workspaces, because the settings belong to the account and not to a workspace.
-- The page has four labeled fields (Name, Address, Email, Phone) and one Sea Green **Save** button with Midnight text. The address is a multi-line text box. Phone and email are shown in JetBrains Mono.
+- The page has a **Workspace preferences** section with its own fields and button, described in [workspace-preferences.md](./workspace-preferences.md). The rest of this file covers the person's own details.
+- The details have four labeled fields (Name, Address, Email, Phone) and one Sea Green **Save** button with Midnight text. The address is a multi-line text box. Phone and email are shown in JetBrains Mono.
 - Panels are rounded with no outline and follow the light or dark theme.
 - Under the fields the page shows **Last updated** with the date and time of the latest save, in the person's local time. Before the first save it says "Not saved yet".
 - Below that is the **History** list, described below.
@@ -67,6 +68,6 @@ The browser page and the API apply the same rules to every value. The API never 
 - Small Business billing fields such as tax rates, payment terms, and quote or invoice prefixes.
 - Using the settings on generated documents, reports or exports.
 - Avatar or logo uploads.
-- Personal preferences. Theme, language and display currency stay where they are.
+- Workspace type, display currency and language in the settings record or its history. They are a separate record, described in [workspace-preferences.md](./workspace-preferences.md).
 - Changing the sign-in email or password.
 - Deleting the account or its history.

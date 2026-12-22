@@ -70,3 +70,8 @@ An account with no saved choices, such as every existing account on the first si
 - A reload reads the saved choices again and applies all three, so a workspace changed on another device replaces this session's lock (other tabs follow, unsaved forms close).
 - A choice from any control (Continue, top bar, or the Settings section's Save button) takes effect only after the cloud save succeeds; on failure the earlier choice stays with an error, and a failed load offers Retry and Sign out.
 - Personal Reset clears browser data only; the account's saved workspace, currency and language stay and are applied again straight after.
+- A save sends only the choices the person changed, so an out-of-date tab or device cannot undo another choice; when two saves change the same choice, the later one wins.
+- A saved workspace change opens the new workspace's Dashboard and discards unsaved forms, including personal details; a currency or language change stays on the page.
+- A session already signed in when this ships, with a lock but no saved choices, gets the workspace screen on its next reload instead of having its lock saved for it.
+- The indicator hint "Sign out to switch workspace" becomes "Change workspace in Settings", since the old text would be wrong.
+- The signed-out screen keeps the last used language; another account with no saved choices starts in English unless it picks a language on that screen.
