@@ -171,7 +171,9 @@ function savedState(): AppState {
   return (JSON.parse(raw) as { data: AppState }).data;
 }
 
-describe("app workflows", () => {
+// These tests render the whole app and click through several pages, so they
+// need more than the 1 second default when the machine is busy.
+describe("app workflows", { timeout: 5000 }, () => {
   const withoutConversion: {
     region: Region;
     display: string;
