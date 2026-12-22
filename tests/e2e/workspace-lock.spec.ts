@@ -29,9 +29,13 @@ for (const [mode, name] of [
       await expect(
         page.getByRole("combobox", { name: "Workspace" }),
       ).toHaveCount(0);
+      // The app loads the person's settings history on every page load. A reload that cancels
+      // that request midway makes WebKit log a console error, which is not an app error.
+      await page.waitForLoadState("networkidle");
       await page.reload();
       await expect(home(page)).toBeVisible();
     }
+    await page.waitForLoadState("networkidle");
     expect(errors).toEqual([]);
   });
 }
