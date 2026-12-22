@@ -22,7 +22,9 @@ function storeOver() {
 function setup(enabled = true) {
   const backend = stubFetch();
   const store = storeOver();
-  const hook = renderHook(() => useChallengeProgress(store, enabled));
+  const hook = renderHook(() =>
+    useChallengeProgress(store, enabled, "personal"),
+  );
   return { backend, hook };
 }
 
@@ -87,36 +89,78 @@ describe("challenge store and hook", () => {
   it("shows an error when progress cannot load", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
     const store = storeOver();
-    const hook = renderHook(() => useChallengeProgress(store, true));
+    const hook = renderHook(() =>
+      useChallengeProgress(store, true, "personal"),
+    );
     await waitFor(() => expect(hook.result.current.state.status).toBe("error"));
   });
-  it("drops a save that finishes after sign-out", async () => {
-    const backend = stubFetch();
+
+  /** A store whose save waits until the test lets it finish. */
+  async function pendingSave() {
+    stubFetch();
     const real = storeOver();
-    const progress = await real.load();
-    let finishSave: (value: unknown) => void = () => {};
+    let finishSave: () => Promise<void> = () => Promise.resolve();
+    const load = vi.fn(() => real.load());
     const slow = {
-      load: () => Promise.resolve(progress),
-      answer: () => new Promise((resolve) => (finishSave = resolve)),
+      load,
+      answer: (number: number, option: "b") =>
+        new Promise((resolve) => {
+          finishSave = async () => resolve(await real.answer(number, option));
+        }),
     } as unknown as ChallengeStore;
     const hook = renderHook(
-      ({ enabled }) => useChallengeProgress(slow, enabled),
-      { initialProps: { enabled: true } },
+      ({ enabled, workspace }) =>
+        useChallengeProgress(slow, enabled, workspace),
+      {
+        initialProps: {
+          enabled: true,
+          workspace: "personal" as "personal" | "business",
+        },
+      },
     );
-    await waitFor(() => expect(hook.result.current.state.status).toBe("ready"));
+    const ready = () =>
+      waitFor(() => expect(hook.result.current.state.status).toBe("ready"));
+    await ready();
     let pending!: Promise<unknown>;
     act(() => {
       pending = hook.result.current.answer(1, "b");
     });
-    hook.rerender({ enabled: false });
+    const finish = () =>
+      act(async () => {
+        await finishSave();
+        await pending;
+      });
+    return { hook, load, ready, finish };
+  }
+
+  it("ignores a save that finishes after sign-out", async () => {
+    const { hook, load, finish } = await pendingSave();
+    hook.rerender({ enabled: false, workspace: "personal" });
+    await finish();
     expect(hook.result.current.state.status).toBe("idle");
-    const saved = await real.answer(1, "b");
-    await act(async () => {
-      finishSave(saved);
-      await pending;
-    });
-    hook.rerender({ enabled: true });
-    expect(hook.result.current.state.status).toBe("loading");
-    expect(backend.requests.length).toBeGreaterThan(0);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [
+      "a workspace change",
+      (hook: Awaited<ReturnType<typeof pendingSave>>["hook"]) =>
+        hook.rerender({ enabled: true, workspace: "business" }),
+    ],
+    [
+      "a reload",
+      (hook: Awaited<ReturnType<typeof pendingSave>>["hook"]) =>
+        act(() => hook.result.current.reload()),
+    ],
+  ])("loads again when a save finishes after %s", async (_, change) => {
+    const { hook, load, ready, finish } = await pendingSave();
+    change(hook);
+    await ready();
+    // This load started before the save was made, so it does not include it.
+    expect(firstFinished(hook.result.current.state)).toBe(false);
+    await finish();
+    await ready();
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(firstFinished(hook.result.current.state)).toBe(true);
   });
 });

@@ -1,11 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  tabKey,
   chooseTheme,
   contrastRatio,
   getContrastPair,
   openMenu,
-  nextControlKey,
   signIn,
   signOut,
   watchBrowserErrors,
@@ -259,8 +259,7 @@ test("the whole flow works with the keyboard alone", async ({
   page,
   browserName,
 }) => {
-  // macOS WebKit does not Tab to buttons, so Save is never reached.
-  test.skip(browserName === "webkit" && process.platform === "darwin");
+  const tab = tabKey(browserName);
   await signIn(page, "personal", "US", SAM);
   await page.getByRole("button", { name: "Account menu" }).focus();
   await page.keyboard.press("Enter");
@@ -272,13 +271,13 @@ test("the whole flow works with the keyboard alone", async ({
   await page.keyboard.press("Enter");
   await expect(field(page, "Name")).toBeFocused();
   await page.keyboard.type("Sam Rivera");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await page.keyboard.type("Calle 1\nMedellín");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await page.keyboard.type("sam.rivera@budgify.ng");
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   await page.keyboard.type("+57 300 000 0000");
-  await page.keyboard.press(nextControlKey(browserName));
+  await page.keyboard.press(tab);
   await expect(save(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Settings saved.")).toBeVisible();

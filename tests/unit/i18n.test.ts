@@ -21,6 +21,20 @@ describe("translations", () => {
     }
   });
 
+  it("labels the levels in both languages", () => {
+    const keys = [
+      "quest.mastery.levelLabel",
+      "quest.mastery.widgetLevel",
+      "quest.mastery.levelComplete",
+      "quest.mastery.levelCurrent",
+      "quest.mastery.levelLocked",
+    ] as const;
+    for (const key of keys) {
+      expect(translate("en", key)).toMatch(/^Level \{/);
+      expect(translate("es", key)).toMatch(/^Nivel \{/);
+    }
+  });
+
   it("uses no exclamation marks in the Money Mastery text", () => {
     const text = [...Object.entries(en), ...Object.entries(es)]
       .filter(([key]) => key.startsWith("quest.mastery"))

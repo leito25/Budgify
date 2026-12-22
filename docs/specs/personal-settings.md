@@ -8,7 +8,7 @@ This area covers the Settings page, where a signed-in person keeps their own det
 - The record belongs to the signed-in account. It is stored in Postgres on Supabase, not in `.env` and not in the browser.
 - The settings email is a contact email. It is separate from the sign-in email, may differ from it or be blank, and changing it does not change the sign-in.
 - The address is one multi-line free-text field.
-- Only these settings and their history are stored per person. Personal loans, income, payments and Financial Quest progress stay in the browser, as described in [spec.md](../spec.md).
+- Only these settings and their history are stored per person. Personal loans, income and payments stay in the browser, as described in [spec.md](../spec.md).
 
 ## Settings page
 

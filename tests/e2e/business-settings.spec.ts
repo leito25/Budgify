@@ -2,11 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
   changeWorkspace,
+  tabKey,
   chooseTheme,
   contrastRatio,
   fillSignIn,
   getContrastPair,
-  nextControlKey,
   openMenu,
   signIn,
   signOut,
@@ -264,8 +264,7 @@ test("the page works with the keyboard alone, from the menu to Save", async ({
   page,
   browserName,
 }) => {
-  // macOS WebKit does not Tab to buttons, so Save is never reached.
-  test.skip(browserName === "webkit" && process.platform === "darwin");
+  const tab = tabKey(browserName);
   await signIn(page, "business", "CO");
   await page.getByRole("button", { name: "Account menu" }).focus();
   await page.keyboard.press("Enter");
@@ -280,7 +279,7 @@ test("the page works with the keyboard alone, from the menu to Save", async ({
   const visited: string[] = [];
   const save = page.getByRole("button", { name: "Save" });
   for (let step = 0; step < 60 && !(await save.evaluate(isFocused)); step++) {
-    await page.keyboard.press(nextControlKey(browserName));
+    await page.keyboard.press(tab);
     visited.push(await page.evaluate(() => document.activeElement?.id ?? ""));
   }
   const fields = visited.filter((id) => id.startsWith("biz-"));

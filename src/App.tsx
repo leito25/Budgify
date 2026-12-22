@@ -31,7 +31,6 @@ import { SettingsPage } from "./settings/SettingsPage";
 import { BusinessSettingsPage } from "./business-settings/BusinessSettingsPage";
 
 import { ChallengePanel } from "./quest/ChallengePanel";
-import { QuestPage } from "./quest/QuestPage";
 import { ScoreWidget } from "./quest/ScoreWidget";
 import { ReportsPage } from "./reports/ReportsPage";
 import { SessionManager } from "../shared/auth/session";
@@ -64,7 +63,6 @@ import { statusBadge } from "../shared/ui/status-badge";
 import { validationMessage } from "../shared/ui/validation-message";
 import { aggregateWorkspace } from "../shared/domain/aggregates";
 import { canCreateActiveLoan } from "../shared/domain/business-limit";
-import { createGameProgress, applyGameChoice } from "./quest/engine";
 import { settleInstallment } from "../shared/domain/late-interest";
 import { todayDate } from "../shared/domain/dates";
 import { deriveLoanStatus, statusLabels } from "../shared/domain/status";
@@ -1393,6 +1391,7 @@ export default function App() {
     null,
   );
   const [upgradePrompt, setUpgradePrompt] = useState(false);
+  const [masteryChallenge, setMasteryChallenge] = useState<number | null>(null);
 
   const resolvedTheme = useResolvedTheme(localState?.theme ?? "light");
   useLayoutEffect(() => {
@@ -1421,6 +1420,7 @@ export default function App() {
       manager?.signOut();
       setSession(null);
       setSessionExpired(expired);
+      setMasteryChallenge(null);
     },
     [manager],
   );
@@ -1474,8 +1474,11 @@ export default function App() {
     () => (apiClient ? new ChallengeStore(apiClient) : null),
     [apiClient],
   );
-  const challenges = useChallengeProgress(challengeStore, session !== null);
-  const [masteryChallenge, setMasteryChallenge] = useState<number | null>(null);
+  const challenges = useChallengeProgress(
+    challengeStore,
+    session !== null,
+    localState?.activeMode ?? "personal",
+  );
   const business = useBusinessData(
     businessStore,
     lockedWorkspace === "business",
@@ -1573,6 +1576,7 @@ export default function App() {
       const next = parseHash();
       setView(next.view);
       setHighlight(next.highlight);
+      if (next.view !== "quest") setMasteryChallenge(null);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -1956,33 +1960,6 @@ export default function App() {
     if (accepted) setUpgradePrompt(false);
   }
 
-  async function chooseGame(choiceId: string) {
-    if (!state) return;
-    await persist((current) => {
-      const currentProgress =
-        current.gameProgress[current.activeMode] ??
-        createGameProgress(current.activeMode);
-      return {
-        ...current,
-        gameProgress: {
-          ...current.gameProgress,
-          [current.activeMode]: applyGameChoice(currentProgress, choiceId),
-        },
-      };
-    });
-  }
-
-  async function restartGame() {
-    if (!state) return;
-    await persist((current) => ({
-      ...current,
-      gameProgress: {
-        ...current.gameProgress,
-        [current.activeMode]: createGameProgress(current.activeMode),
-      },
-    }));
-  }
-
   function downloadCsv() {
     if (!workspace || !state) return;
     const conversion = editorCurrency(state, workspace);
@@ -2161,14 +2138,6 @@ export default function App() {
             state={state}
             workspace={activeWorkspace}
             onMarkPaid={(loanId, index) => void markPaid(loanId, index)}
-            t={t}
-          />
-        )}
-        {view === "quest" && (
-          <QuestPage
-            state={state}
-            onChoice={(choice) => void chooseGame(choice)}
-            onRestart={() => void restartGame()}
             t={t}
           />
         )}

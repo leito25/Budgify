@@ -154,12 +154,8 @@ export async function getControlBoundaryContrast(
   return contrastRatio(border, background);
 }
 
-/**
- * The key that moves focus to the next control, buttons included. Safari
- * (and so WebKit on macOS) skips buttons with plain Tab unless a system
- * setting is on; Option+Tab always includes them.
- */
-export function nextControlKey(browserName: string): string {
+/** Safari on macOS skips buttons and links with Tab; Option+Tab reaches every control. */
+export function tabKey(browserName: string): string {
   return browserName === "webkit" && process.platform === "darwin"
     ? "Alt+Tab"
     : "Tab";

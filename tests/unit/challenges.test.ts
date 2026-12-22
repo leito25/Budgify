@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
-  barFraction,
   checkAnswer,
   ctaState,
+  currentLevel,
+  levels,
   isOpenable,
   nextUnfinished,
   score,
 } from "../../shared/domain/challenges";
 import { makeProgress } from "../fixtures/challenges";
 
-describe("score and bar", () => {
+describe("score", () => {
   it("count the finished challenges", () => {
     expect(score(makeProgress(0))).toBe(0);
     expect(score(makeProgress(4))).toBe(4);
-    expect(barFraction(makeProgress(4))).toBe(0.4);
-    expect(barFraction(makeProgress(10))).toBe(1);
   });
 
   it("count a revealed challenge as finished", () => {
@@ -92,5 +91,61 @@ describe("the checks the page makes before saving", () => {
       ok: false,
       reason: "saving",
     });
+  });
+});
+
+describe("levels", () => {
+  it.each([
+    [0, 1, 1],
+    [1, 1, 2],
+    [2, 2, 3],
+    [4, 3, 5],
+    [9, 5, 10],
+    [10, 5, null],
+  ])("with %i finished the level is %i", (finished, level, next) => {
+    const progress = makeProgress(finished);
+    expect(currentLevel(progress)).toBe(level);
+    expect(nextUnfinished(progress)).toBe(next);
+  });
+
+  it("groups the challenges in pairs with a state for each", () => {
+    const path = levels(makeProgress(3));
+    expect(path.map((level) => level.steps.map((step) => step.number))).toEqual(
+      [
+        [1, 2],
+        [3, 4],
+        [5, 6],
+        [7, 8],
+        [9, 10],
+      ],
+    );
+    expect(path.map((level) => level.state)).toEqual([
+      "completed",
+      "current",
+      "locked",
+      "locked",
+      "locked",
+    ]);
+    expect(path[1].steps.map((step) => step.state)).toEqual([
+      "completed",
+      "current",
+    ]);
+    expect(path[2].steps.map((step) => step.state)).toEqual([
+      "locked",
+      "locked",
+    ]);
+  });
+
+  it("completes every level when all are finished", () => {
+    const states = levels(makeProgress(10)).map((level) => level.state);
+    expect(new Set(states)).toEqual(new Set(["completed"]));
+  });
+
+  it("counts a revealed challenge as finished", () => {
+    const progress = makeProgress(1, {
+      2: { finished: true, revealed: true, wrongAttempts: 2 },
+    });
+    expect(levels(progress)[0].state).toBe("completed");
+    expect(currentLevel(progress)).toBe(2);
   });
 });

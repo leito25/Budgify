@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import {
+  CHALLENGE_COUNT,
   ctaState,
+  currentLevel,
   nextUnfinished,
   score,
 } from "../../shared/domain/challenges";
 import type { ChallengeState } from "../../shared/api/use-challenge-progress";
 import type { TranslationKey } from "../../shared/i18n";
 import { fill } from "../../shared/i18n/mastery";
-import { ProgressBar } from "./ProgressBar";
 
 const CTA_LABELS = {
   start: "quest.mastery.cta.start",
@@ -18,7 +19,7 @@ const CTA_LABELS = {
 interface ScoreWidgetProps {
   state: ChallengeState;
   t: (key: TranslationKey) => string;
-  /** Opens the Financial Quest tab at this challenge. */
+  /** Opens the Money Mastery tab at this challenge. */
   onOpen: (number: number) => void;
   onRetry: () => void;
 }
@@ -36,12 +37,17 @@ function Body({ state, t, onOpen, onRetry }: ScoreWidgetProps): ReactNode {
   if (state.status !== "ready")
     return <p className="muted small">{t("quest.mastery.loading")}</p>;
   const finished = score(state.progress);
+  const level = currentLevel(state.progress);
   return (
     <>
+      <span className="mastery-widget-level">
+        {finished === CHALLENGE_COUNT
+          ? fill(t("quest.mastery.levelComplete"), { number: level })
+          : fill(t("quest.mastery.widgetLevel"), { level })}
+      </span>
       <strong className="mastery-score">
         {fill(t("quest.mastery.count"), { count: finished })}
       </strong>
-      <ProgressBar count={finished} compact t={t} />
       <button
         type="button"
         className="mastery-cta"
