@@ -5,7 +5,7 @@ import {
   chooseTheme,
   indicator,
   signIn,
-  signInAndChoose,
+  signInAgain,
   signOut,
   watchBrowserErrors,
 } from "./support";
@@ -40,7 +40,7 @@ for (const [mode, name] of [
   });
 }
 
-test("changing workspace keeps Personal records and both currencies", async ({
+test("changing workspace keeps Personal records and the currency", async ({
   page,
 }) => {
   await signIn(page);
@@ -51,17 +51,16 @@ test("changing workspace keeps Personal records and both currencies", async ({
   const before = await rows.count();
 
   await changeWorkspace(page, "business");
-  await currency(page).selectOption("USD");
+  await expect(currency(page)).toHaveValue("COP");
   await changeWorkspace(page, "personal");
 
   await expect(currency(page)).toHaveValue("COP");
+  await page.getByRole("link", { name: "Income & Balance" }).click();
   await expect(rows).toHaveCount(before);
   await expect(rows.filter({ hasText: "Monthly salary" })).toBeVisible();
-  await changeWorkspace(page, "business");
-  await expect(currency(page)).toHaveValue("USD");
 });
 
-test("an expired session leads to sign-in and then the choice", async ({
+test("an expired session leads to sign-in and the saved workspace", async ({
   page,
 }) => {
   await signIn(page, "business", "CO");
@@ -71,8 +70,8 @@ test("an expired session leads to sign-in and then the choice", async ({
   await page.reload();
   await expect(page.getByText("Your session ended.")).toBeVisible();
   await page.unroute("**/api/**");
-  await signInAndChoose(page, "personal");
-  await expect(indicator(page)).toContainText("Personal");
+  await signInAgain(page);
+  await expect(indicator(page)).toContainText("Small Business");
 });
 
 test("#business-settings in a Personal session lands on the Dashboard", async ({
@@ -86,7 +85,7 @@ test("#business-settings in a Personal session lands on the Dashboard", async ({
   await expect(indicator(page)).toContainText("Personal");
 });
 
-test("other tabs follow a sign-out and a new choice", async ({
+test("other tabs follow a sign-out and a workspace change", async ({
   page,
   context,
 }) => {
@@ -98,7 +97,8 @@ test("other tabs follow a sign-out and a new choice", async ({
 
   await signOut(page);
   await expect(other.getByLabel("Email")).toBeVisible();
-  await signInAndChoose(page, "business");
+  await signInAgain(page);
+  await changeWorkspace(page, "business");
   await expect(indicator(other)).toContainText("Small Business");
   await expect(other.getByLabel("Source")).toHaveCount(0);
   await expect(

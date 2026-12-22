@@ -78,6 +78,7 @@
 - Money mastery levels build: removed the scenario game and the Crisis to Success bar, renamed the tab to Money Mastery, added the 5-level path and the level on the Dashboard widget, reloads challenge progress on a workspace change or after a late save, and moved browser data to schema 6, which deletes scenario progress. An older build refuses schema 6 data, so a rollback needs a fix forward.
 - Money mastery levels deploy check: the independent review found nothing Important. Full `npm run check` passes with 386 unit tests (vitest), 259 backend tests (pytest) and 316 end-to-end tests, with 8 expected skips (browser restart, screenshots and the pre-commit hook run in one project only). Gitleaks scanned 278 files and found nothing; Ruff and `ty` are clean. pytest still warns that Starlette's test client prefers `httpx2` to `httpx`. Two earlier full runs each failed on one Firefox accessibility test (the phone-width search test, then the Business settings Light-mode test) with "Page crashed" inside axe; the Business settings test also failed alone with no retries, and the last full run passed. **The Firefox axe crash is an unfixed flake that has now appeared in four changes**: it hits any full-page axe scan in Firefox, so scoping one scan (done for the search test, 8 of 8 runs passed) does not fix it. A real fix, such as a shared axe helper that scans smaller regions or a lower Firefox worker count, still needs to be made.
 - Harness changes at deploy: the screenshot test now writes to the ignored `test-results/` folder, so it no longer rewrites `docs/changes/dark-mode/*.png` (a repeat of four earlier changes); the four PNGs were restored to their `main` versions, and `.mcp.json` is now pinned to `@playwright/mcp@0.0.86` and explained in the plan. The local Playwright retry from the build commit was reverted. `docs/REVIEW.md` and `docs/IMPROVE.md` were updated to match.
+- Preferences in the cloud: workspace, display currency and language are now saved per account (`preferences` table, migration `m0003`, `/api/preferences`), restored at sign-in and reload, and changed from the new Workspace preferences section in Settings or the top bar. Checked here with `npm run check:quick` and `npm run check:i18n`, and in the browser with ui-check (report in `docs/changes/preferences-in-the-cloud/ui-check.md`). **The end-to-end tests were written or updated but not run here**, and neither were the speed tests; the lead runs `npm run check`. Row Level Security for `preferences` still needs the check on Supabase below.
 
 ## Clearing sample data in Supabase
 
@@ -89,7 +90,7 @@ delete from loans;
 delete from income;
 ```
 
-Do not delete from `profiles`, `profile_history` or `people`. `npm run seed` brings the sample records back.
+Do not delete from `profiles`, `profile_history`, `preferences` or `people`. `npm run seed` brings the sample records back.
 
 Money Mastery challenge progress is separate: `npm run empty` also removes sample progress (rows with `is_sample` true), or in the SQL editor run `delete from challenge_progress where is_sample;`. Real progress has `is_sample` false and is never touched.
 
@@ -97,6 +98,7 @@ Money Mastery challenge progress is separate: `npm run empty` also removes sampl
 
 - Run the built app against the real Supabase project (`npm run serve` with a person added in the dashboard), check the token keys (plan risk 3) and Postgres behaviour, then deploy on Render from `render.yaml`. These need the project's credentials and were not run in the coding session.
 - Check Row Level Security by hand on the real Supabase project: SQLite cannot run the policies from `m0002`, so no test covers them. Confirm that `profiles` and `profile_history` have Row Level Security on with their policies, that a signed-in person querying them directly sees only their own rows, and that the pooler role in `DATABASE_URL` bypasses them (so the API's person scoping is what protects the data). Also confirm that saving settings works on Postgres (row locking and the JSON text column), and run `npm run seed -- --email <your sign-in email>` to see the sample settings on a real account.
+- After deploying `m0003`, check `preferences` Row Level Security once in the Supabase SQL editor, with two real user ids, using the statements in `docs/changes/preferences-in-the-cloud/plan.md`.
 - The observed non-technical demo in `docs/demo-script.md` still requires a participant and must be completed outside this coding session.
 - Linked the Colombian preset to the SFC's official interest-certification listing. Recheck the dated values when updating them; never treat them as current offers or legal limits.
 

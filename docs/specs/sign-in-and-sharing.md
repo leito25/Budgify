@@ -8,14 +8,14 @@ This area covers how people sign in, how the Small Business workspace is shared,
 - Sign-in uses Supabase Auth with an email and password. There is no sign-up page, password reset, Google sign-in or magic link. People are added in Supabase's dashboard.
 - The sign-in screen has an email field, a password field and one Sea Green button with Midnight text. A wrong email or password shows a plain message in text, not by color alone. It does not say which of the two was wrong.
 - The browser holds only Supabase's publishable key and the session it receives. The backend checks the session token on every request and takes the person from the token, never from the request body or URL.
-- The session is restored when the app reopens. Signing out ends it, clears the workspace lock and returns to the sign-in screen. After signing in, the person chooses a workspace (see [workspace-lock.md](./workspace-lock.md)).
+- The session is restored when the app reopens. Signing out ends it, clears the workspace lock and returns to the sign-in screen. After signing in, the app loads the account's saved choices and opens the Dashboard with them, or shows the workspace screen if there are none (see [workspace-preferences.md](./workspace-preferences.md)).
 - Signing in needs an internet connection.
 - Everyone who can sign in can do everything. There are no roles or permissions.
 
 ## Shared Small Business workspace
 
 - All signed-in people work on one Small Business workspace. Its loans, income entries and payments live in a Postgres database on Supabase and are read and written through the app's own API.
-- The Personal workspace's loans, income and payments stay local to the browser, as before. They do not use the API and are not shared. Only the person's settings and their history use the API (see [personal-settings.md](./personal-settings.md)), and so does each person's Money Mastery challenge progress, which is stored in the database in both workspaces and is never shared (see [financial-quest.md](./financial-quest.md)).
+- The Personal workspace's loans, income and payments stay local to the browser, as before. They do not use the API and are not shared. The person's settings and their history use the API (see [personal-settings.md](./personal-settings.md)), as do their preferences (see [workspace-preferences.md](./workspace-preferences.md)), and so does each person's Money Mastery challenge progress, which is stored in the database in both workspaces and is never shared (see [financial-quest.md](./financial-quest.md)).
 - Changes by one person show for the others the next time the page loads or the data is refreshed. There is no live update. If two people edit the same record, the last save wins.
 - Supabase starts with the Small Business sample data. The data in a browser's local storage is not moved to Supabase.
 
@@ -47,7 +47,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
   - **Sign out.**
 - The theme choice is remembered in the browser, across reloads and sign-ins. Light is the default.
 - The menu is keyboard-operable: it opens with Enter or Space, closes with Escape, and returns focus to the initials.
-- The language control and a read-only workspace indicator are in the top bar. The workspace is locked for the sign-in; signing out and in again is the only way to choose the other one (see [workspace-lock.md](./workspace-lock.md)).
+- The language control and a read-only workspace indicator are in the top bar. The language control and the top bar's currency control save to the account. The workspace is locked for the session and is changed only in **Workspace preferences** on the Settings page (see [workspace-lock.md](./workspace-lock.md)).
 
 ## Settings
 

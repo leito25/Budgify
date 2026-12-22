@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { ProfileRefusedError } from "../../shared/api/profile-store";
 import type {
   HistoryHandle,
@@ -67,6 +73,8 @@ interface SettingsPageProps {
   t: Translate;
   /** Defaults to the person's own time zone. */
   timeZone?: string;
+  /** The account's workspace preferences, which load apart from the details. */
+  preferences?: ReactNode;
 }
 
 export function SettingsPage({
@@ -75,15 +83,17 @@ export function SettingsPage({
   language,
   t,
   timeZone,
+  preferences,
 }: SettingsPageProps) {
   return (
     <section className="settings-page">
       <div className="page-heading">
         <div>
           <h1>{t("settings.title")}</h1>
-          <p className="muted">{t("settings.intro")}</p>
         </div>
       </div>
+      {preferences}
+      <p className="muted settings-intro">{t("settings.intro")}</p>
       {profile.profile ? (
         <SettingsForm
           saved={profile.profile}
@@ -163,7 +173,8 @@ function SettingsForm({
   // A person with no name yet is here to add one. Decided once, so a save never moves focus.
   const [focusName] = useState(!saved.name);
   useEffect(() => {
-    if (focusName) controls.current.name?.focus();
+    // Without scrolling, so the page still opens at its top on a phone.
+    if (focusName) controls.current.name?.focus({ preventScroll: true });
   }, [focusName]);
 
   function focusFirst(found: ProfileErrors) {

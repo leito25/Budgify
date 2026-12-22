@@ -1,6 +1,7 @@
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Column,
     Float,
     ForeignKey,
@@ -121,6 +122,22 @@ profiles = Table(
     Column("email", String, nullable=False),
     Column("phone", String, nullable=False),
     Column("updated_at", String, nullable=False),
+)
+
+# The account's saved choices. The values are those of PreferencesIn.
+preferences = Table(
+    "preferences",
+    metadata,
+    Column("person_id", String, ForeignKey("people.id"), primary_key=True),
+    Column("workspace", String, nullable=False),
+    Column("currency", String, nullable=False),
+    Column("language", String, nullable=False),
+    Column("updated_at", String, nullable=False),
+    CheckConstraint(
+        "workspace IN ('personal', 'business')", name="ck_preferences_workspace"
+    ),
+    CheckConstraint("currency IN ('COP', 'USD')", name="ck_preferences_currency"),
+    CheckConstraint("language IN ('en', 'es')", name="ck_preferences_language"),
 )
 
 # `changes` is JSON text, {field: {"from": old, "to": new}}, so SQLite and Postgres agree.

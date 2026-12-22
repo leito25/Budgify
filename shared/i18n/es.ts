@@ -380,7 +380,7 @@ export const es = {
     "Un pequeño colchón de efectivo evita que vuelvas directo a una deuda de interés alto con el próximo gasto inesperado, y aun así reduces tu saldo.",
 
   // Session workspace lock
-  "workspace.switchHint": "Cierra sesión para cambiar de espacio de trabajo",
+  "workspace.switchHint": "Cambia el espacio de trabajo en Configuración",
 
   // Money mastery levels
   "quest.mastery.levelLabel": "Nivel {number}",
@@ -417,4 +417,13 @@ export const es = {
   "reports.loansIncome.remainingPrincipal": "Capital pendiente",
   "reports.loansIncome.nextDue": "Próximo vencimiento",
   "reports.loansIncome.empty": "No hay nada que mostrar.",
+
+  // Workspace preferences
+  "common.language": "Idioma",
+  "preferences.title": "Preferencias del espacio de trabajo",
+  "preferences.save": "Guardar preferencias",
+  "preferences.saving": "Guardando…",
+  "preferences.loading": "Cargando tus preferencias…",
+  "preferences.loadError": "No se pudieron cargar tus preferencias",
+  "preferences.saveError": "No se pudieron guardar tus preferencias",
 } as const;

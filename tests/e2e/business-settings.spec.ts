@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  accountKey,
   changeWorkspace,
+  emailFor,
   tabKey,
   chooseTheme,
   contrastRatio,
@@ -151,7 +153,9 @@ test("changes are saved, survive a reload and are seen by the second person", as
   await expect(page.locator("#biz-quotePrefix")).toHaveValue("Quo-");
 
   await signOut(page);
-  await fillSignIn(page, "sam@budgify.ng");
+  const sam = emailFor(accountKey(page, "sam"));
+  await fillSignIn(page, sam);
+  await page.getByLabel("Workspace").selectOption("business");
   await page.getByRole("button", { name: "Continue" }).click();
   await openSettings(page);
   await expect(page.locator("#biz-companyName")).toHaveValue(company);
@@ -161,7 +165,7 @@ test("changes are saved, survive a reload and are seen by the second person", as
   await expect(page.getByText(/^Last changed by Ana Test on /)).toBeVisible();
   await expect(
     page.getByRole("region", { name: "People" }).getByRole("listitem"),
-  ).toContainText(["Ana Test", "sam@budgify.ng"]);
+  ).toContainText(["Ana Test", sam]);
   expect(errors).toEqual([]);
 });
 

@@ -3,18 +3,22 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   changeWorkspace,
   chooseTheme,
-  signInAndChoose,
-  fillSignIn,
+  emailFor,
+  signInAgain,
   getControlBoundaryContrast,
   signIn,
   signOut,
+  unique,
   watchBrowserErrors,
 } from "./support";
 
-// The people and their progress live in the project's one test server, so
-// these tests run in order and build on each other. Ana does the playing and
-// Sam is the second person.
+// The progress lives in the project's one test server, so these tests run in
+// order and build on each other, with one account for the file. Ana does the
+// playing and Sam is the second person.
 test.describe.configure({ mode: "serial" });
+
+const ANA = { email: emailFor(`ana.${unique()}`) };
+const SAM = { email: emailFor(`sam.${unique()}`) };
 
 const CORRECT = ["b", "a", "c", "c", "b", "c", "b", "c", "a", "c"];
 const WRONG = "d";
@@ -63,7 +67,7 @@ test("the Dashboard starts at 0/10 and the button opens challenge 1", async ({
   page,
 }) => {
   const errors = watchBrowserErrors(page);
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await expect(widget(page).getByText("0/10").first()).toBeVisible();
   await expect(
     widget(page).getByText("Level 1", { exact: true }),
@@ -81,7 +85,7 @@ test("the Dashboard starts at 0/10 and the button opens challenge 1", async ({
 test("a wrong answer then a right one finishes with no loss", async ({
   page,
 }) => {
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await openPath(page);
   await choose(page, WRONG);
   await expect(feedback(page)).toContainText("Not correct. Try once more.");
@@ -95,7 +99,7 @@ test("a wrong answer then a right one finishes with no loss", async ({
 test("two wrong answers show the answer and let the person continue", async ({
   page,
 }) => {
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await openPath(page);
   await expect(page.getByText("Challenge 2 of 10")).toBeVisible();
   await choose(page, WRONG);
@@ -112,7 +116,7 @@ test("two wrong answers show the answer and let the person continue", async ({
 test("the widget shows the level and opens the path at the current step", async ({
   page,
 }) => {
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await expect(
     widget(page).getByText("Level 2", { exact: true }),
   ).toBeVisible();
@@ -130,7 +134,7 @@ test("the widget shows the level and opens the path at the current step", async 
 test("a locked step cannot be opened by click or keyboard", async ({
   page,
 }) => {
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await openPath(page);
   const locked = step(page, "Challenge 5, locked");
   await expect(locked).toHaveAttribute("aria-disabled", "true");
@@ -150,7 +154,7 @@ test("the keyboard moves through the path and opens a step", async ({
     browserName === "webkit" && process.platform === "darwin"
       ? "Alt+Tab"
       : "Tab";
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await openPath(page);
   await step(page, "Challenge 1, finished").focus();
   for (const name of [
@@ -170,7 +174,7 @@ test("the keyboard moves through the path and opens a step", async ({
 });
 
 test("the path fits a 320px screen", async ({ page }) => {
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await openPath(page);
   await page.setViewportSize({ width: 320, height: 800 });
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -178,12 +182,12 @@ test("the path fits a 320px screen", async ({ page }) => {
 });
 
 test("progress survives a reload and a new sign-in", async ({ page }) => {
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await expect(widget(page).getByText("2/10").first()).toBeVisible();
   await page.reload();
   await expect(widget(page).getByText("2/10").first()).toBeVisible();
   await signOut(page);
-  await signInAndChoose(page);
+  await signInAgain(page, ANA.email);
   await expect(widget(page).getByText("2/10").first()).toBeVisible();
   await expect(
     widget(page).getByRole("button", { name: "Continue the challenges" }),
@@ -193,12 +197,7 @@ test("progress survives a reload and a new sign-in", async ({ page }) => {
 test("a second person starts at 0 and does not see Ana's progress", async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date("2026-11-23T12:00:00.000Z") });
-  await page.goto("/");
-  await fillSignIn(page, "sam@budgify.ng");
-  await page.getByLabel("Region").selectOption("US");
-  await page.getByLabel("Workspace").selectOption("personal");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await signIn(page, "personal", "US", SAM);
   await expect(widget(page).getByText("0/10").first()).toBeVisible();
   await openPath(page);
   await expect(page.getByText("Challenge 1 of 10")).toBeVisible();
@@ -207,17 +206,18 @@ test("a second person starts at 0 and does not see Ana's progress", async ({
 test("the same progress shows in Personal and in Small Business", async ({
   page,
 }) => {
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await expect(widget(page).getByText("2/10").first()).toBeVisible();
   await changeWorkspace(page, "business");
   await expect(widget(page).getByText("2/10").first()).toBeVisible();
+  await changeWorkspace(page, "personal");
 });
 
 test("the path and the Dashboard widget pass an accessibility scan in Light and Dark", async ({
   page,
 }) => {
   const errors = watchBrowserErrors(page);
-  await signIn(page, "personal", "US", { freezeTime: false });
+  await signIn(page, "personal", "US", { ...ANA, freezeTime: false });
   for (const theme of ["Light", "Dark"]) {
     await chooseTheme(page, theme);
     await openDashboard(page);
@@ -245,7 +245,7 @@ test("the path and the Dashboard widget pass an accessibility scan in Light and 
 test("the page says so when the server fails, and shows nothing as saved", async ({
   page,
 }) => {
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await openPath(page);
   await expect(page.getByText("Challenge 3 of 10")).toBeVisible();
   await page.route("**/api/challenges/3/answer", (route) => route.abort());
@@ -265,7 +265,7 @@ test("the page says so when the server fails, and shows nothing as saved", async
 
 test("all ten challenges can be played in order", async ({ page }) => {
   const errors = watchBrowserErrors(page);
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await widget(page)
     .getByRole("button", { name: "Continue the challenges" })
     .click();
@@ -280,7 +280,7 @@ test("all ten challenges can be played in order", async ({ page }) => {
 });
 
 test("the page works in Spanish", async ({ page }) => {
-  await signIn(page);
+  await signIn(page, "personal", "US", ANA);
   await page.getByRole("combobox", { name: "Language" }).selectOption("es");
   await expect(
     widget(page).getByRole("button", { name: "Repasar los retos" }),

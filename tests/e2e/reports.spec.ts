@@ -2,10 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  changeWorkspace,
   chooseTheme,
   signIn,
-  signInAndChoose,
-  signOut,
   unique,
   watchBrowserErrors,
   type SignInOptions,
@@ -199,9 +198,7 @@ test("the report fits a phone screen", async ({ page }) => {
   for (const mode of ["personal", "business"]) {
     if (mode === "personal") await signInToReport(page);
     else {
-      await signOut(page);
-      // Region is only shown on first setup; subsequent sign-ins skip it.
-      await signInAndChoose(page, "business");
+      await changeWorkspace(page, "business");
       await openReport(page);
       await expect(row(page, "Coffee equipment")).toBeVisible();
     }

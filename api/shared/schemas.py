@@ -11,6 +11,7 @@ from pydantic import (
     ValidationError,
     ValidationInfo,
     field_validator,
+    model_validator,
 )
 from pydantic.alias_generators import to_camel
 from pydantic_core import ErrorDetails
@@ -414,6 +415,44 @@ def history_entry_out(row: Row[Any]) -> HistoryEntryOut:
         id=row.id,
         changed_at=row.changed_at,
         changes=json.loads(row.changes),
+    )
+
+
+WorkspaceChoice = Literal["personal", "business"]
+CurrencyChoice = Literal["COP", "USD"]
+LanguageChoice = Literal["en", "es"]
+
+
+class PreferencesIn(ApiModel):
+    """The choices being saved. Only the ones sent are changed."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    workspace: WorkspaceChoice | None = None
+    currency: CurrencyChoice | None = None
+    language: LanguageChoice | None = None
+
+    @model_validator(mode="after")
+    def _needs_a_choice_and_no_nulls(self) -> PreferencesIn:
+        sent = self.model_dump(exclude_unset=True)
+        if not sent or None in sent.values():
+            raise ValueError("Send at least one choice, and no null values.")
+        return self
+
+
+class PreferencesOut(ApiModel):
+    workspace: WorkspaceChoice
+    currency: CurrencyChoice
+    language: LanguageChoice
+
+
+class PreferencesResponse(ApiModel):
+    preferences: PreferencesOut | None
+
+
+def preferences_out(row: Row[Any]) -> PreferencesOut:
+    return PreferencesOut(
+        workspace=row.workspace, currency=row.currency, language=row.language
     )
 
 

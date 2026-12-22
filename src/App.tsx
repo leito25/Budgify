@@ -3,6 +3,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -11,6 +12,16 @@ import { ApiClient } from "../shared/api/client";
 import { BusinessStore } from "../shared/api/business-store";
 import { BusinessSettingsStore } from "../shared/api/business-settings-store";
 import { ProfileStore } from "../shared/api/profile-store";
+import { PreferencesStore } from "../shared/api/preferences-store";
+import { usePreferences } from "../shared/api/use-preferences";
+import {
+  rememberedCurrency,
+  sentChoices,
+  startingPreferences,
+  type PreferenceChanges,
+  type Preferences,
+} from "../shared/domain/preferences";
+import { rememberPreferences } from "../shared/storage/preferences-memory";
 import { useProfile, useProfileHistory } from "../shared/api/use-profile";
 
 import { ChallengeStore } from "../shared/api/challenge-store";
@@ -26,7 +37,14 @@ import { useResolvedTheme } from "../shared/theme/theme";
 import { SearchBox } from "../shared/search/SearchBox";
 import { searchLocal, type SearchResult } from "../shared/search/local-search";
 import { searchRemote } from "../shared/search/remote-search";
+import { StorageBanner } from "../shared/components/StorageBanner";
 import { SignInScreen } from "./auth/SignInScreen";
+import { WorkspaceSetup } from "./auth/WorkspaceSetup";
+import {
+  PreferencesLoadError,
+  PreferencesLoading,
+} from "./auth/PreferencesGate";
+import { WorkspacePreferencesSection } from "./settings/WorkspacePreferencesSection";
 import { SettingsPage } from "./settings/SettingsPage";
 import { BusinessSettingsPage } from "./business-settings/BusinessSettingsPage";
 
@@ -52,6 +70,7 @@ import {
   removeById,
   updateActiveWorkspace,
   upsertById,
+  withChoices,
 } from "../shared/domain/workspace-updates";
 import { errorText } from "../shared/errors";
 import { useLiveExchangeRate } from "../shared/hooks/use-live-exchange-rate";
@@ -164,27 +183,16 @@ function parseHash(): { view: ViewName; highlight?: string } {
   };
 }
 
-function getViewFromHash(): ViewName {
-  return parseHash().view;
+function writeHash(view: ViewName): void {
+  window.location.hash = view;
 }
 
-function StorageBanner({
-  storageMode,
-  t,
-}: {
-  storageMode: StorageMode;
-  t: (key: TranslationKey) => string;
-}) {
-  if (storageMode === "indexeddb") return null;
-  return (
-    <div className={`storage-banner ${storageMode}`} role="status">
-      {t(
-        storageMode === "localstorage"
-          ? "storage.localstorage"
-          : "storage.memory",
-      )}
-    </div>
-  );
+function scrollToTop(): void {
+  document.documentElement.scrollTop = 0;
+}
+
+function getViewFromHash(): ViewName {
+  return parseHash().view;
 }
 
 /** Small Business records show who added them, and who changed them if someone else did. */
@@ -1392,6 +1400,9 @@ export default function App() {
   );
   const [upgradePrompt, setUpgradePrompt] = useState(false);
   const [masteryChallenge, setMasteryChallenge] = useState<number | null>(null);
+  /** A language picked on the workspace screen, not saved until Continue. */
+  const [pickedLanguage, setPickedLanguage] = useState<Language | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const resolvedTheme = useResolvedTheme(localState?.theme ?? "light");
   useLayoutEffect(() => {
@@ -1470,30 +1481,13 @@ export default function App() {
     String(profile.revision),
   );
 
+  const preferencesStore = useMemo(
+    () => (apiClient ? new PreferencesStore(apiClient) : null),
+    [apiClient],
+  );
   const challengeStore = useMemo(
     () => (apiClient ? new ChallengeStore(apiClient) : null),
     [apiClient],
-  );
-  const challenges = useChallengeProgress(
-    challengeStore,
-    session !== null,
-    localState?.activeMode ?? "personal",
-  );
-  const business = useBusinessData(
-    businessStore,
-    lockedWorkspace === "business",
-  );
-  const businessReady =
-    business.state.status === "ready" ? business.state.data : null;
-  const state = useMemo(
-    () =>
-      localState
-        ? withBusinessData(
-            inWorkspace(localState, lockedWorkspace),
-            lockedWorkspace === "business" ? businessReady : null,
-          )
-        : null,
-    [localState, lockedWorkspace, businessReady],
   );
 
   useEffect(() => {
@@ -1528,35 +1522,14 @@ export default function App() {
     };
   }, []);
 
-  // A session saved before the lock needs the local data to know what to keep.
+  // A session saved before the lock has no sign-in id yet.
   useEffect(() => {
-    if (!manager || !localState || !session || session.signInId) return;
+    if (!manager || !session || session.signInId) return;
     queueMicrotask(() => {
-      manager.adoptLegacySession(
-        localState.hasChosenWorkspace ? localState.activeMode : null,
-      );
+      manager.adoptLegacySession();
       setSession(manager.current());
     });
-  }, [manager, localState, session]);
-
-  // Other tabs share the sign-in, so this one follows them.
-  useEffect(
-    () =>
-      manager?.subscribe(() => {
-        const follow = () => {
-          setSession(manager.current());
-          setSessionExpired(false);
-        };
-        if (!repository) return follow();
-        void repository
-          .refresh()
-          .then(setState)
-          // Unreadable data is reported by the next save.
-          .catch(() => undefined)
-          .finally(follow);
-      }),
-    [manager, repository],
-  );
+  }, [manager, session]);
 
   // Nothing open or unsaved carries over to another sign-in or workspace.
   const sessionKey = `${signInId}:${lockedWorkspace}`;
@@ -1567,6 +1540,8 @@ export default function App() {
     setIncomeDialog(null);
     setUpgradePrompt(false);
     setMasteryChallenge(null);
+    setPickedLanguage(null);
+    setSaveFailed(false);
     // A load error has no state behind it, and must stay on screen.
     if (localState) setError("");
   }
@@ -1589,25 +1564,6 @@ export default function App() {
     if (leaveSettings) window.location.hash = "dashboard";
   }, [leaveSettings]);
 
-  const language = state?.language ?? "en";
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
-  const t = (key: TranslationKey) => translate(language, key);
-  // Only a fresh, successful load can say the name is missing.
-  const nameNotice =
-    profile.loaded && !profile.profile?.name ? <NameNotice t={t} /> : null;
-  const workspace = state ? state.workspaces[state.activeMode] : null;
-  const aggregate = workspace
-    ? aggregateWorkspace(
-        workspace.loans,
-        workspace.payments,
-        workspace.income,
-        workspace.baseCurrency,
-        todayDate(),
-      )
-    : null;
-
   const isCurrent = useCallback(
     () => manager !== null && manager.current()?.signInId === signInId,
     [manager, signInId],
@@ -1629,19 +1585,6 @@ export default function App() {
     },
     [repository, manager, isCurrent],
   );
-  const reportRateError = useCallback(
-    (message: string) => {
-      if (isCurrent()) setError(message);
-    },
-    [isCurrent],
-  );
-  useLiveExchangeRate(
-    workspace?.baseCurrency ?? null,
-    workspace?.displayCurrency ?? null,
-    writeLocal,
-    reportRateError,
-  );
-
   async function persist(
     update: (current: AppState) => AppState,
   ): Promise<boolean> {
@@ -1662,8 +1605,143 @@ export default function App() {
     }
   }
 
+  const preferences = usePreferences(
+    preferencesStore,
+    localState ? signInId : undefined,
+    {
+      // A failed copy is reported; the session still uses the loaded record.
+      remember: async (record) => {
+        if (record) await remember(record);
+      },
+      apply: matchSession,
+    },
+  );
+  const reloadPreferences = preferences.reload;
+
+  /** Copies an account's choices to this browser. False if that failed. */
+  async function remember(choices: PreferenceChanges, region?: Region) {
+    if (!personId) return false;
+    const remembering = { owner: personId, today: todayDate(), region };
+    return persist((current) =>
+      rememberPreferences(current, choices, remembering),
+    );
+  }
+
+  /** Makes the lock match a freshly loaded record. */
+  function matchSession(record: Preferences | null): string | undefined {
+    if (!manager || !isCurrent()) return undefined;
+    const locked = manager.current()?.workspace;
+    if (!record) {
+      if (locked) manager.releaseWorkspace();
+    } else if (!locked) manager.chooseWorkspace(record.workspace);
+    else if (locked !== record.workspace)
+      manager.switchWorkspace(record.workspace);
+    const now = manager.current();
+    setSession(now);
+    return now?.signInId;
+  }
+
+  // Nothing from the workspace shows or loads before the record is restored.
+  const inUse = preferences.preferences;
+  const restored = inUse !== null;
+  const challenges = useChallengeProgress(
+    challengeStore,
+    restored,
+    localState?.activeMode ?? "personal",
+  );
+  const business = useBusinessData(
+    businessStore,
+    restored && lockedWorkspace === "business",
+  );
+  const businessReady =
+    business.state.status === "ready" ? business.state.data : null;
+  const state = useMemo(() => {
+    if (!localState) return null;
+    const chosen = inUse
+      ? withChoices(localState, {
+          currency: inUse.currency,
+          language: inUse.language,
+        })
+      : localState;
+    return withBusinessData(
+      inWorkspace(chosen, lockedWorkspace),
+      lockedWorkspace === "business" ? businessReady : null,
+    );
+  }, [localState, inUse, lockedWorkspace, businessReady]);
+
+  // Other tabs share the sign-in, so this one follows them.
+  const shownSession = useRef(session);
+  useEffect(() => {
+    shownSession.current = session;
+  }, [session]);
+  useEffect(
+    () =>
+      manager?.subscribe(() => {
+        const follow = () => {
+          const next = manager.current();
+          const shown = shownSession.current;
+          setSession(next);
+          setSessionExpired(false);
+          if (
+            next?.signInId !== shown?.signInId ||
+            next?.workspace !== shown?.workspace
+          )
+            reloadPreferences();
+        };
+        if (!repository) return follow();
+        void repository
+          .refresh()
+          .then(setState)
+          // Unreadable data is reported by the next save.
+          .catch(() => undefined)
+          .finally(follow);
+      }),
+    [manager, repository, reloadPreferences],
+  );
+
+  const needsChoices =
+    session !== null && !session.workspace && preferences.status !== "loading";
+  const starting =
+    localState && session
+      ? startingPreferences(localState, session.user.id)
+      : null;
+  const language =
+    needsChoices && starting
+      ? (pickedLanguage ?? starting.language)
+      : (state?.language ?? "en");
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+  const t = (key: TranslationKey) => translate(language, key);
+  // Only a fresh, successful load can say the name is missing.
+  const nameNotice =
+    profile.loaded && !profile.profile?.name ? <NameNotice t={t} /> : null;
+  const workspace = state ? state.workspaces[state.activeMode] : null;
+  const aggregate = workspace
+    ? aggregateWorkspace(
+        workspace.loans,
+        workspace.payments,
+        workspace.income,
+        workspace.baseCurrency,
+        todayDate(),
+      )
+    : null;
+
+  const reportRateError = useCallback(
+    (message: string) => {
+      if (isCurrent()) setError(message);
+    },
+    [isCurrent],
+  );
+  useLiveExchangeRate(
+    restored ? (workspace?.baseCurrency ?? null) : null,
+    restored ? (workspace?.displayCurrency ?? null) : null,
+    writeLocal,
+    reportRateError,
+  );
+
   async function go(nextView: ViewName) {
-    window.location.hash = nextView;
+    writeHash(nextView);
     setView(nextView);
     setHighlight(undefined);
   }
@@ -1680,34 +1758,49 @@ export default function App() {
     window.location.hash = `${next}/${result.id}`;
   }
 
+  /** Continue on the workspace screen. */
   async function chooseWorkspace(
-    region: Region,
-    mode: WorkspaceMode,
-    currency: Currency,
+    region: Region | undefined,
+    choices: Preferences,
   ) {
-    const saved = await persist((current) => {
-      // Another tab of this sign-in may have chosen first.
-      if (manager?.current()?.workspace) return current;
-      if (!current.hasChosenWorkspace) {
-        const seeded = createInitialState(
-          todayDate(),
-          { [mode]: region },
-          { [mode]: currency },
-        );
-        seeded.hasChosenWorkspace = true;
-        seeded.activeMode = mode;
-        seeded.language = current.language;
-        seeded.theme = current.theme;
-        return seeded;
-      }
-      return updateActiveWorkspace(
-        { ...current, activeMode: mode },
-        (chosen) => ({ ...chosen, displayCurrency: currency }),
-      );
-    });
-    if (!saved || !manager || !isCurrent()) return;
-    manager.chooseWorkspace(mode);
+    setSaveFailed(false);
+    let saved: Preferences | null;
+    try {
+      saved = await preferences.save(choices);
+    } catch {
+      if (isCurrent()) setSaveFailed(true);
+      return;
+    }
+    if (!saved) return;
+    // Without the browser's copy there is nothing to open yet.
+    if (!(await remember(saved, region))) return;
+    if (!manager || !isCurrent()) return;
+    manager.chooseWorkspace(saved.workspace);
     setSession(manager.current());
+    void go("dashboard");
+  }
+
+  /** Saves changed choices and puts them in use. Rejects if they were not saved. */
+  async function savePreferences(changes: PreferenceChanges) {
+    setSaveFailed(false);
+    const saved = await preferences.save(changes);
+    if (!saved || !manager) return;
+    await remember(sentChoices(saved, changes));
+    if (!isCurrent()) return;
+    if (!changes.workspace || changes.workspace === lockedWorkspace) return;
+    manager.switchWorkspace(changes.workspace);
+    const next = manager.current();
+    if (next?.signInId) preferences.carryOver(next.signInId);
+    setSession(next);
+    void go("dashboard");
+    // The Save button can be far down a phone's screen.
+    scrollToTop();
+  }
+
+  function saveFromTopBar(changes: PreferenceChanges) {
+    savePreferences(changes).catch(() => {
+      if (isCurrent()) setSaveFailed(true);
+    });
   }
 
   const remoteStore = lockedWorkspace === "business" ? businessStore : null;
@@ -1900,12 +1993,19 @@ export default function App() {
       return;
     // The sign-in may have changed while the question was open.
     if (!isCurrent()) return;
+    const fresh = resetState(todayDate(), {
+      personal: state.workspaces.personal.region,
+      business: state.workspaces.business.region,
+    });
     try {
+      // The account's choices are kept, so they are applied again straight away.
       const next = await repository.reset(
-        resetState(todayDate(), {
-          personal: state.workspaces.personal.region,
-          business: state.workspaces.business.region,
-        }),
+        inUse && personId
+          ? rememberPreferences(fresh, inUse, {
+              owner: personId,
+              today: todayDate(),
+            })
+          : fresh,
       );
       setState(next);
       setStorageMode(repository.mode);
@@ -1922,28 +2022,17 @@ export default function App() {
     endSession(false);
   }
 
-  async function updateLanguage(nextLanguage: Language) {
-    await persist((current) => ({ ...current, language: nextLanguage }));
+  /** The sign-in screen's language stays in this browser. */
+  async function updateSignedOutLanguage(next: Language) {
+    await persist((current) => ({
+      ...current,
+      language: next,
+      signedOutLanguage: next,
+    }));
   }
 
   async function updateTheme(nextTheme: Theme) {
     await persist((current) => ({ ...current, theme: nextTheme }));
-  }
-
-  async function updateDisplayCurrency(nextCurrency: Currency) {
-    await persist((current) => {
-      const activeWorkspace = current.workspaces[current.activeMode];
-      return {
-        ...current,
-        workspaces: {
-          ...current.workspaces,
-          [current.activeMode]: {
-            ...activeWorkspace,
-            displayCurrency: nextCurrency,
-          },
-        },
-      };
-    });
   }
 
   async function acceptUpgrade() {
@@ -1996,8 +2085,6 @@ export default function App() {
                   setStorageMode(repository.mode);
                   setError("");
                   setRecovery(false);
-                  manager?.releaseWorkspace();
-                  setSession(manager?.current() ?? null);
                   void go("dashboard");
                 })
                 .catch((caught: unknown) => setError(errorText(caught)));
@@ -2039,8 +2126,9 @@ export default function App() {
           const next = await auth.manager.signIn(email, password);
           setSessionExpired(false);
           setSession(next);
+          void go("dashboard");
         }}
-        onLanguage={(next) => void updateLanguage(next)}
+        onLanguage={(next) => void updateSignedOutLanguage(next)}
       />
     );
   if (!session.signInId)
@@ -2049,18 +2137,37 @@ export default function App() {
         Budgify
       </main>
     );
-  if (!session.workspace)
+  if (preferences.status === "loading") return <PreferencesLoading t={t} />;
+  if (preferences.status === "failed")
+    return (
+      <PreferencesLoadError
+        onRetry={preferences.reload}
+        onSignOut={signOut}
+        t={t}
+      />
+    );
+  const saving = preferences.status === "saving";
+  if (!session.workspace && starting) {
+    const personal = session.user.id;
     return (
       <WorkspaceSetup
         key={session.signInId}
-        state={state}
+        start={starting}
+        startingRegion={state.workspaces[state.activeMode].region}
+        firstSetup={!state.hasChosenWorkspace}
+        rememberedCurrency={(mode) =>
+          rememberedCurrency(localState!, personal, mode)
+        }
+        language={language}
+        onLanguage={setPickedLanguage}
+        onContinue={(region, choices) => void chooseWorkspace(region, choices)}
+        saving={saving}
         storageMode={storageMode}
-        onChoose={chooseWorkspace}
-        onLanguage={updateLanguage}
         t={t}
-        error={error}
+        error={saveFailed ? t("preferences.saveError") : error}
       />
     );
+  }
   if (!workspace || !aggregate)
     return (
       <main className="recovery-screen" role="alert">
@@ -2241,6 +2348,18 @@ export default function App() {
           history={profileHistory}
           language={language}
           t={t}
+          preferences={
+            <WorkspacePreferencesSection
+              inUse={{
+                workspace: activeWorkspace.mode,
+                currency: activeWorkspace.displayCurrency,
+                language,
+              }}
+              saving={saving}
+              onSave={savePreferences}
+              t={t}
+            />
+          }
         />
       );
     if (view === "business-settings" && businessSettingsStore && !leaveSettings)
@@ -2274,8 +2393,9 @@ export default function App() {
             <select
               aria-label={t("common.currency")}
               value={state.workspaces[state.activeMode].displayCurrency}
+              disabled={saving}
               onChange={(event) =>
-                void updateDisplayCurrency(event.target.value as Currency)
+                saveFromTopBar({ currency: event.target.value as Currency })
               }
             >
               <option value="COP">COP</option>
@@ -2283,14 +2403,13 @@ export default function App() {
             </select>
           </label>
           <label className="visually-group">
-            <span className="sr-only">
-              {language === "en" ? "Language" : "Idioma"}
-            </span>
+            <span className="sr-only">{t("common.language")}</span>
             <select
-              aria-label={language === "en" ? "Language" : "Idioma"}
+              aria-label={t("common.language")}
               value={language}
+              disabled={saving}
               onChange={(event) =>
-                void updateLanguage(event.target.value as Language)
+                saveFromTopBar({ language: event.target.value as Language })
               }
             >
               <option value="en">{t("language.english")}</option>
@@ -2353,6 +2472,12 @@ export default function App() {
       <main className="main-content">
         {renderHeader()}
         <div className="content-wrap" key={sessionKey}>
+          {/* The Settings section shows its own message. */}
+          {saveFailed && (
+            <div className="error-banner" role="alert">
+              {t("preferences.saveError")}
+            </div>
+          )}
           {renderPage()}
         </div>
       </main>
@@ -2405,120 +2530,6 @@ function BusinessLoadStatus({
     <p className="storage-banner" role="status">
       {t("api.loading")}
     </p>
-  );
-}
-
-function WorkspaceSetup({
-  state,
-  storageMode,
-  onChoose,
-  onLanguage,
-  t,
-  error,
-}: {
-  state: AppState;
-  storageMode: StorageMode;
-  onChoose: (
-    region: Region,
-    mode: WorkspaceMode,
-    currency: Currency,
-  ) => Promise<void>;
-  onLanguage: (language: Language) => Promise<void>;
-  t: (key: TranslationKey) => string;
-  error: string;
-}) {
-  const [region, setRegion] = useState<Region>(
-    state.workspaces[state.activeMode].region,
-  );
-  const [mode, setMode] = useState<WorkspaceMode>(state.activeMode);
-  const firstSetup = !state.hasChosenWorkspace;
-  const [currency, setCurrency] = useState<Currency>(
-    state.workspaces[state.activeMode][
-      firstSetup ? "baseCurrency" : "displayCurrency"
-    ],
-  );
-  function selectMode(next: WorkspaceMode) {
-    setMode(next);
-    // Each workspace remembers its own currency; a new browser has none yet.
-    if (!firstSetup) setCurrency(state.workspaces[next].displayCurrency);
-  }
-  return (
-    <main className="signin-screen">
-      <form
-        className="signin-card"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void onChoose(region, mode, currency);
-        }}
-      >
-        <div className="brand-mark">b.</div>
-        <p className="eyebrow">{t("app.name")}</p>
-        <h1>{t("signin.title")}</h1>
-        {firstSetup && (
-          <>
-            <label>
-              {t("workspace.region")}
-              <select
-                value={region}
-                onChange={(event) => {
-                  const nextRegion = event.target.value as Region;
-                  setRegion(nextRegion);
-                  setCurrency(nextRegion === "CO" ? "COP" : "USD");
-                }}
-              >
-                <option value="CO">{t("workspace.colombia")}</option>
-                <option value="US">{t("workspace.us")}</option>
-              </select>
-            </label>
-            <p className="small muted">{t("signin.regionNote")}</p>
-          </>
-        )}
-        <label>
-          {t("signin.mode")}
-          <select
-            value={mode}
-            onChange={(event) =>
-              selectMode(event.target.value as WorkspaceMode)
-            }
-          >
-            <option value="personal">{t("workspace.personal")}</option>
-            <option value="business">{t("workspace.business")}</option>
-          </select>
-        </label>
-        <label>
-          {t("common.currency")}
-          <select
-            value={currency}
-            onChange={(event) => setCurrency(event.target.value as Currency)}
-          >
-            <option value="COP">COP</option>
-            <option value="USD">USD</option>
-          </select>
-        </label>
-        <p className="privacy-note">{t("signin.privacy")}</p>
-        <StorageBanner storageMode={storageMode} t={t} />
-        {error && (
-          <p role="alert" className="field-error">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="button primary">
-          {t("signin.continue")}
-        </button>
-        <label className="language-signin">
-          {t("language.english")} / {t("language.spanish")}
-          <select
-            value={state.language}
-            onChange={(event) =>
-              void onLanguage(event.target.value as Language)
-            }
-          >
-            <option value="en">English</option>
-            <option value="es">Español</option>
-          </select>
-        </label>
-      </form>
-    </main>
   );
 }
 

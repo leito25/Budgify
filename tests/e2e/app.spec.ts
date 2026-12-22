@@ -8,7 +8,8 @@ import {
   changeWorkspace,
   chooseTheme,
   indicator,
-  signInAndChoose,
+  signInAgain,
+  emailFor,
   fillLoanForm,
   getContrastPair,
   getControlBoundaryContrast,
@@ -47,7 +48,7 @@ test("language preference and session persist across reloads", async ({
   expect(errors).toEqual([]);
 });
 
-test("currency display converts values and persists independently per workspace", async ({
+test("currency display converts values and is kept for the account", async ({
   page,
 }) => {
   await page.route("https://open.er-api.com/v6/latest/**", async (route) => {
@@ -81,6 +82,9 @@ test("currency display converts values and persists independently per workspace"
     "COP",
   );
   await page.getByRole("combobox", { name: "Currency" }).selectOption("USD");
+  await expect(page.getByRole("combobox", { name: "Currency" })).toHaveValue(
+    "USD",
+  );
   await page.reload();
   await expect(indicator(page)).toContainText("Small Business");
   await expect(page.getByRole("combobox", { name: "Currency" })).toHaveValue(
@@ -89,7 +93,7 @@ test("currency display converts values and persists independently per workspace"
 
   await changeWorkspace(page, "personal");
   await expect(page.getByRole("combobox", { name: "Currency" })).toHaveValue(
-    "COP",
+    "USD",
   );
 });
 
@@ -146,7 +150,9 @@ test("exports converted schedules and preserves base amounts after editing", asy
   await expect(
     page.getByRole("row").filter({ hasText: "Renamed grocery" }),
   ).toBeVisible();
-  await page.getByRole("combobox", { name: "Currency" }).selectOption("USD");
+  const currency = page.getByRole("combobox", { name: "Currency" });
+  await currency.selectOption("USD");
+  await expect(currency).toHaveValue("USD");
   await page
     .getByRole("row")
     .filter({ hasText: "Renamed grocery" })
@@ -195,7 +201,8 @@ test("sign-out keeps Personal data until a confirmed reset", async ({
   ).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Email")).toBeVisible();
-  await signInAndChoose(page);
+  await signInAgain(page);
+  await page.getByRole("link", { name: "Loans & Installments" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "Saved personal loan" }),
   ).toBeVisible();
@@ -275,8 +282,11 @@ test("a failed setup write is reported without opening the app", async ({
   await expect(
     page.getByRole("heading", { name: "Welcome to Budgify" }),
   ).toBeVisible();
+  // The account's choices were saved, so a reload opens the app with them.
   await page.reload();
-  await expect(page.getByLabel("Region")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Your money, in motion." }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -295,12 +305,13 @@ test("the session and Personal data survive a browser restart", async ({
     baseURL,
     channel: process.env.PLAYWRIGHT_USE_CHROME ? "chrome" : undefined,
   };
+  const email = emailFor(`ana.${unique()}`);
   let context: BrowserContext | undefined;
   try {
     context = await chromium.launchPersistentContext(directory, options);
     const page = await context.newPage();
     const firstErrors = watchBrowserErrors(page);
-    await signIn(page);
+    await signIn(page, "personal", "US", { email });
     await page.getByRole("link", { name: "Loans & Installments" }).click();
     await page.getByRole("button", { name: "Add loan" }).click();
     await fillLoanForm(page, "Restart saved loan");
@@ -337,7 +348,7 @@ test("the session and Personal data survive a browser restart", async ({
     const signedOutErrors = watchBrowserErrors(signedOut);
     await signedOut.goto("/");
     await expect(signedOut.getByLabel("Email")).toBeVisible();
-    await signInAndChoose(signedOut);
+    await signInAgain(signedOut, email);
     await signedOut.getByRole("link", { name: "Loans & Installments" }).click();
     await expect(
       signedOut.getByRole("row").filter({ hasText: "Restart saved loan" }),
@@ -488,7 +499,8 @@ test("Personal data stays in the browser and never reaches the API", async ({
 }) => {
   const writes: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/api/") && request.method() !== "GET")
+    const saved = request.url().includes("/api/preferences");
+    if (request.url().includes("/api/") && request.method() !== "GET" && !saved)
       writes.push(`${request.method()} ${request.url()}`);
   });
   const name = `Personal only ${unique()}`;
@@ -522,6 +534,7 @@ test("Rate Helper shows workspace-specific reference rates and disclaimer", asyn
   ).toBeVisible();
   await page.getByRole("button", { name: "Close dialog" }).click();
   await changeWorkspace(page, "business");
+  await page.getByRole("link", { name: "Loans & Installments" }).click();
   await page.getByRole("button", { name: "Add loan" }).click();
   await page.getByRole("button", { name: "Rate Helper" }).click();
   await expect(

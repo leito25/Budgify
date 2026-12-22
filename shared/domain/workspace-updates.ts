@@ -1,5 +1,6 @@
 import type { AppState } from "../storage/model";
-import type { Workspace, WorkspaceMode } from "./types";
+import type { PreferenceChanges } from "./preferences";
+import type { Currency, Workspace, WorkspaceMode } from "./types";
 
 /** The state with the session's locked workspace as the active one. */
 export function inWorkspace(
@@ -7,6 +8,30 @@ export function inWorkspace(
   locked: WorkspaceMode | undefined,
 ): AppState {
   return locked ? { ...state, activeMode: locked } : state;
+}
+
+function withCurrency(state: AppState, currency: Currency): AppState {
+  const { personal, business } = state.workspaces;
+  return {
+    ...state,
+    workspaces: {
+      personal: { ...personal, displayCurrency: currency },
+      business: { ...business, displayCurrency: currency },
+    },
+  };
+}
+
+/** Lays an account's choices over browser state. */
+export function withChoices(
+  state: AppState,
+  { workspace, currency, language }: PreferenceChanges,
+): AppState {
+  const next = {
+    ...state,
+    activeMode: workspace ?? state.activeMode,
+    language: language ?? state.language,
+  };
+  return currency ? withCurrency(next, currency) : next;
 }
 
 /** Replaces the record with the same id, or appends it when it is new. */

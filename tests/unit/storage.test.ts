@@ -40,6 +40,22 @@ class TestBackend implements StorageBackend {
 }
 
 describe("storage repository", () => {
+  it("loads data with and without the preference fields", async () => {
+    const backend = new MemoryStorageBackend();
+    const initial = createInitialState("2026-11-23");
+    const before = await new StorageRepository([backend]).load(initial);
+    expect(before.preferencesOwner).toBeUndefined();
+    const saved = {
+      ...initial,
+      preferencesOwner: "test-person-ana",
+      signedOutLanguage: "es" as const,
+    };
+    const repository = new StorageRepository([backend]);
+    await repository.load(initial);
+    await repository.update(() => saved);
+    expect(await new StorageRepository([backend]).load(initial)).toEqual(saved);
+  });
+
   it("round-trips and removes IndexedDB records", async () => {
     const previous = globalThis.indexedDB;
     Object.defineProperty(globalThis, "indexedDB", {
