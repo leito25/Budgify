@@ -96,6 +96,15 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
           echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"
 
+      # `npm ci` installs the pre-commit hook (lefthook), which runs ruff and ty on every commit the
+      # factory makes. Without them on the PATH, the hook fails and so does the commit. Same
+      # versions as ci.yml.
+      - name: Install Python checks
+        run: |
+          uv tool install ruff==0.17.6
+          uv tool install ty==0.0.110
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       - name: Install Claude Code, the npm packages and the Python environment
         run: |
           curl -fsSL https://claude.ai/install.sh | bash
