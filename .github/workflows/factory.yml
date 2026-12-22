@@ -53,6 +53,7 @@ jobs:
     concurrency:
       group: factory-issue-${{ github.event.issue.number || inputs.issue }}
     env:
+      LEFTHOOK_VERBOSE: 1
       ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
       FROM: ${{ inputs.from || 'plan' }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
