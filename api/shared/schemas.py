@@ -433,7 +433,7 @@ class PreferencesIn(ApiModel):
     language: LanguageChoice | None = None
 
     @model_validator(mode="after")
-    def _needs_a_choice_and_no_nulls(self) -> "PreferencesIn":
+    def _needs_a_choice_and_no_nulls(self) -> PreferencesIn:
         sent = self.model_dump(exclude_unset=True)
         if not sent or None in sent.values():
             raise ValueError("Send at least one choice, and no null values.")
