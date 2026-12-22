@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { ProfileRefusedError } from "../../shared/api/profile-store";
 import type {
   HistoryHandle,
@@ -67,6 +73,8 @@ interface SettingsPageProps {
   t: Translate;
   /** Defaults to the person's own time zone. */
   timeZone?: string;
+  /** The account's workspace preferences, which load apart from the details. */
+  preferences?: ReactNode;
 }
 
 export function SettingsPage({
@@ -75,6 +83,7 @@ export function SettingsPage({
   language,
   t,
   timeZone,
+  preferences,
 }: SettingsPageProps) {
   return (
     <section className="settings-page">
@@ -84,6 +93,7 @@ export function SettingsPage({
           <p className="muted">{t("settings.intro")}</p>
         </div>
       </div>
+      {preferences}
       {profile.profile ? (
         <SettingsForm
           saved={profile.profile}

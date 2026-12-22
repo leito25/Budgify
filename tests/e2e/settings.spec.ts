@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  accountKey,
+  emailFor,
   tabKey,
   chooseTheme,
   contrastRatio,
@@ -8,24 +10,19 @@ import {
   openMenu,
   signIn,
   signOut,
+  tokenFor,
+  topBar,
   watchBrowserErrors,
 } from "./support";
 
-// Sam is the person who starts with no settings, and only this file uses Sam.
-// The tests change settings on a server shared by the whole file, so they run
-// one after another and each starts from the reset state. Time and the time
-// zone are fixed so the history times are the same everywhere.
-test.describe.configure({ mode: "serial" });
+// Every test has its own Ana, who starts with the sample settings, and its own
+// Sam, who starts with none. Time and the time zone are fixed so the history
+// times are the same everywhere.
 test.use({ timezoneId: "UTC", locale: "en-US" });
 
-const SAM = { email: "sam@budgify.ng" };
-const ANA_TOKEN = "Bearer test-access:ana";
-const SAM_TOKEN = "Bearer test-access:sam";
-
-test.beforeEach(async ({ request }) => {
-  for (const person of ["ana", "sam"])
-    await request.post(`/testing/profile/${person}/reset`);
-});
+const SAM = { person: "sam" } as const;
+const anaToken = (page: Page) => tokenFor(accountKey(page));
+const samToken = (page: Page) => tokenFor(accountKey(page, "sam"));
 
 async function openSettings(page: Page, language: "en" | "es" = "en") {
   await openMenu(page, language);
@@ -43,7 +40,8 @@ async function openSettings(page: Page, language: "en" | "es" = "en") {
 }
 
 const field = (page: Page, label: string) => page.getByLabel(label);
-const save = (page: Page) => page.getByRole("button", { name: "Save" });
+const save = (page: Page) =>
+  page.getByRole("button", { name: "Save", exact: true });
 const historyEntries = (page: Page) => page.locator(".history-entry");
 const notice = (page: Page) =>
   page.getByRole("link", { name: "Add your name in Settings" });
@@ -111,7 +109,7 @@ test("a missing name, a bad email and a bad phone are refused in text and save n
     "Phone needs at least 7 digits.",
   ]);
   await expect(field(page, "Email")).toBeFocused();
-  expect(await profileOf(page, SAM_TOKEN)).toMatchObject({
+  expect(await profileOf(page, samToken(page))).toMatchObject({
     name: "",
     updatedAt: null,
   });
@@ -120,7 +118,7 @@ test("a missing name, a bad email and a bad phone are refused in text and save n
   await field(page, "Phone").fill("555-CALL-NOW");
   await save(page).click();
   await expect(page.getByRole("alert")).toContainText("Phone may only have");
-  expect(await profileOf(page, SAM_TOKEN)).toMatchObject({ name: "" });
+  expect(await profileOf(page, samToken(page))).toMatchObject({ name: "" });
 });
 
 test("saving a name removes the notice, changes the initials and survives a reload", async ({
@@ -181,7 +179,7 @@ test("one person never sees another person's settings or history", async ({
   await expect(historyEntries(page)).toHaveCount(1);
   await signOut(page);
 
-  await page.getByLabel("Email").fill("ana@budgify.ng");
+  await page.getByLabel("Email").fill(emailFor(accountKey(page)));
   await page.getByLabel("Password").fill("test-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
@@ -190,13 +188,13 @@ test("one person never sees another person's settings or history", async ({
   await expect(historyEntries(page)).toHaveCount(2);
   await expect(page.locator("body")).not.toContainText("Sam Rivera");
 
-  const sams = await profileOf(page, SAM_TOKEN);
+  const sams = await profileOf(page, samToken(page));
   expect(sams.name).toBe("Sam Rivera");
   const history = await page.request.get("/api/profile/history", {
-    headers: { Authorization: SAM_TOKEN },
+    headers: { Authorization: samToken(page) },
   });
   expect(JSON.stringify(await history.json())).not.toContain("Ana Torres");
-  expect((await profileOf(page, ANA_TOKEN)).name).toBe("Ana Torres");
+  expect((await profileOf(page, anaToken(page))).name).toBe("Ana Torres");
   const signedOut = await page.request.get("/api/profile");
   expect(signedOut.status()).toBe(401);
 });
@@ -208,14 +206,14 @@ test("Settings work in Small Business and in Spanish", async ({ page }) => {
   await save(page).click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
 
-  await page.getByLabel("Language").selectOption("es");
+  await topBar(page, "Language").selectOption("es");
   await expect(
     page.getByRole("heading", { name: "Configuración" }),
   ).toBeVisible();
   await expect(page.getByText("Última actualización:")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Historial" })).toBeVisible();
   await field(page, "Nombre").fill("");
-  await page.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("El nombre es obligatorio.");
   await openSettings(page, "es");
 });

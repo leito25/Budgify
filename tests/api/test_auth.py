@@ -8,6 +8,8 @@ from sqlalchemy import Engine, select
 
 from api.shared.auth import InvalidTokenError, SupabaseVerifier
 from api.shared.tables import people
+from api.testing import TEST_PASSWORD, access_token
+from tests.api.conftest import sign_in_as
 
 ISSUER = "https://test.supabase.invalid/auth/v1"
 KEY = ec.generate_private_key(ec.SECP256R1())
@@ -116,3 +118,39 @@ def test_the_person_row_is_created_and_updated(client, engine: Engine, ana, cloc
     row = _ana_row(engine)
     assert row.name == "Ana Test"
     assert row.updated_at.startswith("2026-11-23T12:01")
+
+
+def test_suffixed_test_accounts_are_separate_people(client):
+    ids = [
+        client.get("/api/me", headers=sign_in_as(key)).json()["id"]
+        for key in ("ana", "ana.one", "ana.two", "sam.one")
+    ]
+    assert len(set(ids)) == 4
+
+
+def test_a_suffixed_ana_gets_the_sample_settings_at_first_sign_in_only(client):
+    def sign_in() -> dict[str, str]:
+        body = {"email": "ana.one@budgify.ng", "password": TEST_PASSWORD}
+        session = client.post("/auth/v1/token?grant_type=password", json=body).json()
+        return {"Authorization": f"Bearer {session['access_token']}"}
+
+    headers = sign_in()
+    assert client.get("/api/profile", headers=headers).json()["name"]
+    client.put("/api/profile", json={"name": "Renamed"}, headers=headers)
+    assert client.get("/api/profile", headers=sign_in()).json()["name"] == "Renamed"
+    assert (
+        client.get("/api/profile", headers=sign_in_as("sam.one")).json()["name"] == ""
+    )
+
+
+@pytest.mark.parametrize("key", ["bob.one", "ana.", "ana.one:two", "anaone"])
+def test_other_account_names_are_refused(client, key: str):
+    assert client.get("/api/me", headers=sign_in_as(key)).status_code == 401
+
+
+@pytest.mark.parametrize("key", ["ana", "ana.one"])
+def test_the_production_verifier_rejects_test_tokens(
+    verifier: SupabaseVerifier, key: str
+):
+    with pytest.raises(InvalidTokenError):
+        verifier.verify(access_token(key))

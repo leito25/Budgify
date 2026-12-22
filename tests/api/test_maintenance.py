@@ -11,6 +11,7 @@ from api.shared.tables import (
     loans,
     payments,
     people,
+    preferences,
     profile_history,
     profiles,
 )
@@ -132,3 +133,22 @@ def test_seed_with_an_email_will_not_replace_existing_settings(seeded: Engine):
     assert sample_name(seeded, "real-person") == "Mine"
     seed(seeded, TODAY, NOW, email="real@budgify.ng", force=True)
     assert sample_name(seeded, "real-person") == SAMPLE_PROFILE["name"]
+
+
+@pytest.mark.parametrize("command", ["seed", "empty"])
+def test_neither_touches_preferences(seeded: Engine, command: str):
+    row = {
+        "person_id": SAMPLE_PERSON_ID,
+        "workspace": "business",
+        "currency": "USD",
+        "language": "es",
+        "updated_at": NOW,
+    }
+    with seeded.begin() as connection:
+        connection.execute(preferences.insert().values(**row))
+    if command == "seed":
+        seed(seeded, TODAY, NOW)
+    else:
+        empty(seeded)
+    with seeded.connect() as connection:
+        assert connection.execute(select(preferences)).one()._asdict() == row

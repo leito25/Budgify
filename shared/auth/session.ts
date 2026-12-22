@@ -39,12 +39,12 @@ function parseSaved(raw: string | null): Session | null {
   }
 }
 
-/** True while the saved record still holds the tokens a refresh started from. */
+/**
+ * True while the saved record still holds the token a refresh started from. A
+ * workspace switch changes the sign-in id but keeps it.
+ */
 function sameTokens(first: Session, second: Session): boolean {
-  return (
-    first.signInId === second.signInId &&
-    first.refreshToken === second.refreshToken
-  );
+  return first.refreshToken === second.refreshToken;
 }
 
 /** Keeps the signed-in session, restores it after a reload and refreshes its token. */
@@ -109,18 +109,23 @@ export class SessionManager {
     return true;
   }
 
-  /** A session saved before the lock keeps the workspace it was last using. */
-  adoptLegacySession(lastUsed: WorkspaceMode | null): void {
+  /**
+   * Locks the session to another workspace. The new sign-in id makes work
+   * started before the switch count as stale.
+   */
+  switchWorkspace(workspace: WorkspaceMode): void {
     const session = this.current();
-    if (!session || session.signInId) return;
-    this.save({
-      ...session,
-      signInId: makeId(),
-      workspace: lastUsed ?? undefined,
-    });
+    if (session) this.save({ ...session, signInId: makeId(), workspace });
   }
 
-  /** Asks for the workspace again, after the local data had to be reset. */
+  /** A session saved before the lock gets a sign-in id, and no workspace. */
+  adoptLegacySession(): void {
+    const session = this.current();
+    if (session && !session.signInId)
+      this.save({ ...session, signInId: makeId() });
+  }
+
+  /** Asks for the workspace again, when the account has none saved. */
   releaseWorkspace(): void {
     const session = this.current();
     if (session)
@@ -172,7 +177,7 @@ export class SessionManager {
           // Only the session that was refused ends; a newer one carries on.
           const now = this.current();
           if (now && !sameTokens(now, session)) return now;
-          this.refusedSignIn = { signInId: session.signInId };
+          this.refusedSignIn = { signInId: (now ?? session).signInId };
           this.save(null);
           throw new SignedOutError();
         }

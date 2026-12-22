@@ -15,6 +15,7 @@ from api.shared.tables import (
     loans,
     payments,
     people,
+    preferences,
     profile_history,
     profiles,
 )
@@ -148,6 +149,49 @@ def list_history(
         .offset(offset)
     ).all()
     return list(rows), total
+
+
+class IncompletePreferencesError(Exception):
+    """A first save has to make all three choices."""
+
+
+# Like the profile queries, these have no form without the person id.
+def get_preferences(connection: Connection, person_id: str) -> Row[Any] | None:
+    return connection.execute(
+        select(preferences).where(preferences.c.person_id == person_id)
+    ).first()
+
+
+def _save_preferences_once(
+    connection: Connection, person_id: str, choices: dict[str, str], now: str
+) -> Row[Any]:
+    if get_preferences(connection, person_id) is not None:
+        connection.execute(
+            preferences.update()
+            .where(preferences.c.person_id == person_id)
+            .values(updated_at=now, **choices)
+        )
+    elif {"workspace", "currency", "language"} <= choices.keys():
+        connection.execute(
+            preferences.insert().values(person_id=person_id, updated_at=now, **choices)
+        )
+    else:
+        raise IncompletePreferencesError
+    row = get_preferences(connection, person_id)
+    assert row is not None
+    return row
+
+
+def save_preferences(
+    engine: Engine, person_id: str, choices: dict[str, str], now: str
+) -> Row[Any]:
+    try:
+        with transaction(engine) as connection:
+            return _save_preferences_once(connection, person_id, choices, now)
+    except IntegrityError:
+        # Another first save landed between the read and the insert.
+        with transaction(engine) as connection:
+            return _save_preferences_once(connection, person_id, choices, now)
 
 
 def load_challenge_rows(connection: Connection, person_id: str) -> list[Row[Any]]:

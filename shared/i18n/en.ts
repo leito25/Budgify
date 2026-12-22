@@ -368,7 +368,7 @@ export const en = {
     "A small cash buffer keeps you from going straight back into high-interest debt at the next surprise expense, and you still reduce your balance.",
 
   // Session workspace lock
-  "workspace.switchHint": "Sign out to switch workspace",
+  "workspace.switchHint": "Change workspace in Settings",
 
   // Money mastery levels
   "quest.mastery.levelLabel": "Level {number}",
@@ -405,4 +405,13 @@ export const en = {
   "reports.loansIncome.remainingPrincipal": "Remaining principal",
   "reports.loansIncome.nextDue": "Next due date",
   "reports.loansIncome.empty": "Nothing to show.",
+
+  // Workspace preferences
+  "common.language": "Language",
+  "preferences.title": "Workspace preferences",
+  "preferences.save": "Save preferences",
+  "preferences.saving": "Saving…",
+  "preferences.loading": "Loading your preferences…",
+  "preferences.loadError": "Your preferences could not be loaded",
+  "preferences.saveError": "Your preferences could not be saved",
 } as const;

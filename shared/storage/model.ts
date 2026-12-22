@@ -13,6 +13,10 @@ export interface AppState {
   activeMode: WorkspaceMode;
   language: Language;
   theme: Theme;
+  /** The account the remembered currency and language belong to, if recorded. */
+  preferencesOwner?: string;
+  /** A language picked on the sign-in screen since an account's was last copied here. */
+  signedOutLanguage?: Language;
   exchangeRateCache: ExchangeRateCache;
   workspaces: Record<WorkspaceMode, Workspace>;
 }

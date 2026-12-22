@@ -15,7 +15,12 @@ import {
   type AppState,
 } from "../../shared/storage/model";
 import { createInitialState } from "../../shared/storage/seed";
-import { seedSession, stubFetch, TEST_PASSWORD } from "./fake-backend";
+import {
+  FakeBackend,
+  seedSession,
+  stubFetch,
+  TEST_PASSWORD,
+} from "./fake-backend";
 
 Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
   configurable: true,
@@ -30,11 +35,20 @@ Object.defineProperty(HTMLDialogElement.prototype, "close", {
   },
 });
 
+/** The backend behind the current test's fetch. */
+let server: FakeBackend;
+
+/** Replaces the server, as `stubFetch` does, and remembers it for the seeds. */
+function startServer(other?: Parameters<typeof stubFetch>[0]): FakeBackend {
+  server = stubFetch(other);
+  return server;
+}
+
 beforeEach(() => {
   vi.setSystemTime(new Date("2026-11-23T12:00:00.000Z"));
   localStorage.clear();
   window.location.hash = "";
-  stubFetch();
+  startServer();
   seedSession();
 });
 
@@ -50,6 +64,11 @@ function seedWorkspace(mode: WorkspaceMode, region: Region) {
   const state = createInitialState("2026-11-23", { [mode]: region });
   state.hasChosenWorkspace = true;
   state.activeMode = mode;
+  server.preferences = {
+    workspace: mode,
+    currency: state.workspaces[mode].displayCurrency,
+    language: "en",
+  };
   localStorage.setItem(
     "budgify-state",
     JSON.stringify({ schemaVersion: CURRENT_SCHEMA_VERSION, data: state }),
@@ -63,6 +82,7 @@ async function signIn(mode: WorkspaceMode = "personal", region: Region = "US") {
 }
 
 async function chooseWorkspaceInForm(mode = "personal", region = "US") {
+  server.preferences = null;
   render(<App />);
   fireEvent.change(await screen.findByLabelText("Region"), {
     target: { value: region },
@@ -126,18 +146,15 @@ function fillSignIn(email: string, password: string) {
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
-/** From the sign-in screen, through the workspace choice. */
-async function signInAgain(mode?: WorkspaceMode) {
+/** From the sign-in screen, into the saved workspace. */
+async function signInAgain() {
   await screen.findByLabelText("Email");
   fillSignIn("ana@budgify.ng", TEST_PASSWORD);
-  const workspaceField = await screen.findByLabelText("Workspace");
-  if (mode) fireEvent.change(workspaceField, { target: { value: mode } });
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 }
 
 /** Signs in to Small Business and waits for the server's records. */
 async function signInToBusiness() {
-  const backend = stubFetch();
+  const backend = startServer();
   await signIn("business", "CO");
   await waitFor(() => expect(backend.requests).toContain("GET /api/workspace"));
   await screen.findByRole("heading", { name: "Your money, in motion." });
@@ -182,7 +199,7 @@ describe("app workflows", () => {
   ];
 
   async function openWithoutConversion(region: Region, display: string) {
-    stubFetch(vi.fn().mockRejectedValue(new Error("offline")));
+    startServer(vi.fn().mockRejectedValue(new Error("offline")));
     await signIn("personal", region);
     fireEvent.change(screen.getByLabelText("Currency"), {
       target: { value: display },
@@ -254,7 +271,7 @@ describe("app workflows", () => {
   );
 
   it("preserves an unchanged base amount when converted display rounding is lossy", async () => {
-    stubFetch(
+    startServer(
       vi
         .fn()
         .mockResolvedValue(
@@ -295,7 +312,7 @@ describe("app workflows", () => {
 
   it("keeps the editor currency stable if a rate arrives while editing", async () => {
     let respond!: (response: Response) => void;
-    stubFetch(
+    startServer(
       vi.fn().mockImplementation(
         () =>
           new Promise<Response>((resolve) => {
@@ -333,7 +350,7 @@ describe("app workflows", () => {
   });
 
   it("shows the selected display currency without changing stored base values", async () => {
-    stubFetch(
+    startServer(
       vi
         .fn()
         .mockResolvedValue(
@@ -564,11 +581,7 @@ describe("app workflows", () => {
     expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
     expect(localStorage.getItem("budgify-session")).toBeNull();
     await signInAgain();
-    await screen.findByRole("heading", { name: "Money Mastery" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Language" }), {
-      target: { value: "es" },
-    });
-    await screen.findByRole("heading", { name: "Money Mastery" });
+    await screen.findByRole("heading", { name: "Your money, in motion." });
     expect(savedState().workspaces.personal.loans).toHaveLength(2);
   });
 
@@ -588,6 +601,8 @@ describe("app workflows", () => {
     signOut();
     await screen.findByLabelText("Email");
     await signInAgain();
+    await screen.findByRole("heading", { name: "Your money, in motion." });
+    await navigate("Money Mastery");
     await screen.findByText("Challenge 2 of 10");
   });
 
@@ -704,18 +719,15 @@ describe("app workflows", () => {
   });
 
   it("shows an error with a retry when the Small Business data cannot be loaded", async () => {
-    const backend = stubFetch();
+    const backend = startServer();
     const read = backend.handle.bind(backend);
     let down = true;
     backend.handle = (url, init) =>
       down && url.startsWith("/api/workspace")
         ? Promise.resolve(new Response(null, { status: 500 }))
         : read(url, init);
+    server.preferences!.workspace = "business";
     render(<App />);
-    fireEvent.change(await screen.findByLabelText("Workspace"), {
-      target: { value: "business" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByText("Small Business data could not be loaded", {
       exact: false,
     });
@@ -744,7 +756,7 @@ describe("app workflows", () => {
       name: /Saved data could not be updated/,
     });
     fireEvent.click(screen.getByRole("button", { name: "Reset sample data" }));
-    await screen.findByLabelText("Region");
+    await screen.findByRole("heading", { name: "Your money, in motion." });
   });
 
   it("asks for a workspace and currency once after the first sign-in", async () => {
@@ -809,7 +821,7 @@ describe("app workflows", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("The email or password is not correct.");
     fillSignIn("ana@budgify.ng", TEST_PASSWORD);
-    await screen.findByLabelText("Region");
+    await screen.findByRole("heading", { name: "Your money, in motion." });
     expect(localStorage.getItem("budgify-session")).toContain("access-token");
   });
 
@@ -840,7 +852,7 @@ describe("settings in the app", () => {
   }
 
   it("shows the name notice after a fresh load finds no name", async () => {
-    const backend = stubFetch();
+    const backend = startServer();
     backend.profile = { ...backend.profile, name: "", updatedAt: null };
     await signIn();
     const link = await screen.findByRole("link", { name: NOTICE });
@@ -848,7 +860,7 @@ describe("settings in the app", () => {
   });
 
   it("does not show the notice while the profile is still loading", async () => {
-    const backend = stubFetch();
+    const backend = startServer();
     backend.profile = { ...backend.profile, name: "" };
     const read = backend.handle.bind(backend);
     let release: () => void = () => {};
@@ -864,7 +876,7 @@ describe("settings in the app", () => {
   });
 
   it("does not show the notice after a failed load", async () => {
-    const backend = stubFetch();
+    const backend = startServer();
     backend.profile = { ...backend.profile, name: "" };
     backend.failProfileLoad = true;
     await signIn();
@@ -873,14 +885,14 @@ describe("settings in the app", () => {
   });
 
   it("does not show the notice when a name is saved", async () => {
-    stubFetch();
+    startServer();
     await signIn();
     await waitFor(() => expect(screen.getByText("AT")).toBeTruthy());
     expect(screen.queryByRole("link", { name: NOTICE })).toBeNull();
   });
 
   it("opens Settings from the menu and goes away after a name is saved", async () => {
-    const backend = stubFetch();
+    const backend = startServer();
     backend.profile = { ...backend.profile, name: "", updatedAt: null };
     await signIn();
     await screen.findByRole("link", { name: NOTICE });
@@ -904,7 +916,7 @@ describe("settings in the app", () => {
   });
 
   it("renders the Settings page for the #settings address", async () => {
-    stubFetch();
+    startServer();
     seedWorkspace("personal", "US");
     window.location.hash = "#settings";
     render(<App />);
@@ -922,7 +934,7 @@ describe("settings in the app", () => {
   });
 
   it("shows a refused save in text next to the field", async () => {
-    const backend = stubFetch();
+    const backend = startServer();
     await signIn();
     await openSettings();
     const write = backend.handle.bind(backend);
@@ -956,10 +968,10 @@ describe("settings in the app", () => {
 
 describe("workspace lock", () => {
   const HOME = "Your money, in motion.";
-  const HINT = "Sign out to switch workspace";
+  const HINT = "Change workspace in Settings";
 
   /** Opens the app already locked, without walking through sign-in. */
-  async function openLocked(mode: WorkspaceMode, backend = stubFetch()) {
+  async function openLocked(mode: WorkspaceMode, backend = startServer()) {
     seedWorkspace(mode, mode === "personal" ? "US" : "CO");
     seedSession(mode);
     render(<App />);
@@ -1040,7 +1052,7 @@ describe("workspace lock", () => {
       change("Language", "es");
       await waitFor(() => expect(indicator().textContent).toContain(spanish));
       expect(indicator().title).toBe(
-        "Cierra sesión para cambiar de espacio de trabajo",
+        "Cambia el espacio de trabajo en Configuración",
       );
     },
   );
@@ -1053,17 +1065,19 @@ describe("workspace lock", () => {
     expect(indicator().textContent).toContain("Small Business");
   });
 
-  it("asks again after sign-out, leaving Personal data and currencies", async () => {
+  it("opens the saved workspace after sign-out, leaving Personal data", async () => {
     await openLocked("personal");
     const before = savedState().workspaces;
     signOut();
-    await signInAgain("business");
+    server.preferences!.workspace = "business";
+    await signInAgain();
     await screen.findByRole("heading", { name: HOME });
     expect(indicator().textContent).toContain("Small Business");
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
     expect(savedState().workspaces).toEqual(before);
   });
 
-  it("asks again after the API refuses the session", async () => {
+  it("opens the saved workspace after the API refuses the session", async () => {
     const backend = await openLocked("business");
     const before = savedState().workspaces;
     await navigate("Income & Balance");
@@ -1075,29 +1089,10 @@ describe("workspace lock", () => {
     addIncome("Refused");
     await screen.findByLabelText("Email");
     backend.handle = handle;
-    fillSignIn("ana@budgify.ng", TEST_PASSWORD);
-    await screen.findByRole("button", { name: "Continue" });
-    expect(savedState().workspaces).toEqual(before);
-  });
-
-  it("prefills each workspace's currency and does not ask for region again", async () => {
-    await openLocked("personal");
-    signOut();
-    await screen.findByLabelText("Email");
-    fillSignIn("ana@budgify.ng", TEST_PASSWORD);
-    const currency = (await screen.findByLabelText(
-      "Currency",
-    )) as HTMLSelectElement;
-    expect(screen.queryByLabelText("Region")).toBeNull();
-    expect(currency.value).toBe("USD");
-    change("Workspace", "business");
-    expect(currency.value).toBe("COP");
-    change("Currency", "USD");
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await signInAgain();
     await screen.findByRole("heading", { name: HOME });
-    expect(savedState().workspaces.business.displayCurrency).toBe("USD");
-    expect(savedState().workspaces.personal.displayCurrency).toBe("USD");
-    expect(savedState().workspaces.business.region).toBe("CO");
+    expect(indicator().textContent).toContain("Small Business");
+    expect(savedState().workspaces).toEqual(before);
   });
 
   it("shows the Dashboard for #business-settings in Personal", async () => {
@@ -1146,13 +1141,18 @@ describe("workspace lock", () => {
     await waitFor(() =>
       expect(savedState().workspaces.business.displayCurrency).toBe("USD"),
     );
-    expect(savedState().workspaces.personal).toEqual(personal);
+    // The account has one currency; the Personal records stay as they were.
+    expect(savedState().workspaces.personal).toEqual({
+      ...personal,
+      displayCurrency: "USD",
+    });
   });
 
   async function replaceSignIn() {
     signOut();
-    await signInAgain("business");
-    await screen.findByRole("heading", { name: "Income & Balance" });
+    await signInAgain();
+    await screen.findByRole("heading", { name: HOME });
+    await navigate("Income & Balance");
     await findRow(/Monthly sales/);
   }
 
@@ -1175,7 +1175,7 @@ describe("workspace lock", () => {
   });
 
   it("ignores a late load error from an earlier sign-in", async () => {
-    const backend = stubFetch();
+    const backend = startServer();
     const held = holdRequest(backend, "GET", "/api/workspace");
     seedWorkspace("business", "CO");
     seedSession("business");
@@ -1193,15 +1193,12 @@ describe("workspace lock", () => {
     const rates = vi.fn(
       () => new Promise<Response>((resolve) => (respond = resolve)),
     );
-    await openLocked("personal", stubFetch(rates));
+    await openLocked("personal", startServer(rates));
     change("Currency", "COP");
     await waitFor(() => expect(respond).toBeDefined());
     signOut();
-    await screen.findByLabelText("Email");
-    fillSignIn("ana@budgify.ng", TEST_PASSWORD);
-    await screen.findByRole("button", { name: "Continue" });
-    change("Currency", "USD");
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    server.preferences!.currency = "USD";
+    await signInAgain();
     await screen.findByRole("heading", { name: HOME });
     respond!(
       new Response(JSON.stringify({ result: "success", rates: { COP: 4000 } })),
@@ -1224,6 +1221,7 @@ describe("workspace lock", () => {
     await navigate("Income & Balance");
     fireEvent.click(screen.getByRole("button", { name: "Add income" }));
     change("Source", "Unsaved");
+    server.preferences!.workspace = "business";
     fromAnotherTab({ signInId: "other-sign-in", workspace: "business" });
     await findRow(/Monthly sales/);
     expect(indicator().textContent).toContain("Small Business");
@@ -1253,4 +1251,186 @@ describe("workspace lock", () => {
       screen.queryByRole("button", { name: "Reset sample data" }),
     ).toBeNull();
   });
+});
+
+describe("saved preferences", () => {
+  const HOME = "Your money, in motion.";
+
+  function select(label: string): HTMLSelectElement {
+    return screen.getByLabelText(label);
+  }
+
+  function change(label: string, value: string) {
+    fireEvent.change(select(label), { target: { value } });
+  }
+
+  function indicator(): string {
+    return document.querySelector(".workspace-indicator")?.textContent ?? "";
+  }
+
+  async function open(name = HOME) {
+    render(<App />);
+    await screen.findByRole("heading", { name });
+  }
+
+  function continueButton() {
+    return screen.queryByRole("button", { name: "Continue" });
+  }
+
+  it.each([
+    ["personal", "COP", "es", "Tu dinero, en movimiento.", "Personal"],
+    ["business", "USD", "en", HOME, "Small Business"],
+  ])(
+    "opens a saved %s workspace on a new browser",
+    async (workspace, currency, language, home, name) => {
+      server.preferences = { workspace, currency, language };
+      await open(home);
+      expect(indicator()).toContain(name);
+      expect(continueButton()).toBeNull();
+      expect(savedState()).toMatchObject({
+        language,
+        preferencesOwner: "test-person-ana",
+      });
+      expect(savedState().workspaces.personal.displayCurrency).toBe(currency);
+    },
+  );
+
+  it("shows loading, then a failure with Retry, never the workspace screen", async () => {
+    server.failPreferencesLoad = true;
+    render(<App />);
+    await screen.findByText("Loading your preferences…");
+    await screen.findByText("Your preferences could not be loaded");
+    expect(continueButton()).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    server.failPreferencesLoad = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByRole("heading", { name: HOME });
+  });
+
+  it("saves on Continue, and stays on the screen when that fails", async () => {
+    server.preferences = null;
+    server.failPreferencesSave = true;
+    render(<App />);
+    await screen.findByRole("button", { name: "Continue" });
+    change("Workspace", "business");
+    change("Language", "es");
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByText("No se pudieron guardar tus preferencias");
+    expect(select("Espacio de trabajo").value).toBe("business");
+    expect(server.preferences).toBeNull();
+    server.failPreferencesSave = false;
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByRole("heading", { name: "Tu dinero, en movimiento." });
+    expect(server.preferences).toEqual({
+      workspace: "business",
+      currency: "USD",
+      language: "es",
+    });
+  });
+
+  it("stays on the workspace screen when the browser cannot keep a copy", async () => {
+    server.preferences = null;
+    render(<App />);
+    const button = await screen.findByRole("button", { name: "Continue" });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage full");
+    });
+    fireEvent.click(button);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Your change could not be saved",
+    );
+    expect(continueButton()).toBeTruthy();
+  });
+
+  it("gives the next account nothing of the previous one's", async () => {
+    const state = createInitialState("2026-11-23");
+    state.hasChosenWorkspace = true;
+    state.activeMode = "business";
+    state.language = "es";
+    state.workspaces.business.displayCurrency = "COP";
+    state.preferencesOwner = "another-person";
+    localStorage.setItem(
+      "budgify-state",
+      JSON.stringify({ schemaVersion: CURRENT_SCHEMA_VERSION, data: state }),
+    );
+    server.preferences = null;
+    render(<App />);
+    await screen.findByRole("button", { name: "Continue" });
+    expect(select("Workspace").value).toBe("personal");
+    expect(select("Currency").value).toBe("USD");
+    expect(select("Language").value).toBe("en");
+  });
+
+  it.each([
+    ["follows a changed record", "business", "Small Business"],
+    ["clears a lock that has no record", null, ""],
+  ])("on reload %s", async (_, workspace, name) => {
+    await open();
+    cleanup();
+    server.preferences = workspace
+      ? { ...server.preferences, workspace }
+      : null;
+    render(<App />);
+    if (workspace) {
+      await screen.findByRole("heading", { name: HOME });
+      expect(indicator()).toContain(name);
+    } else await screen.findByRole("button", { name: "Continue" });
+  });
+
+  it("keeps the old value when a top bar save fails", async () => {
+    await open();
+    server.failPreferencesSave = true;
+    change("Currency", "COP");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Your preferences could not be saved",
+    );
+    expect(select("Currency").value).toBe("USD");
+    expect(savedState().workspaces.personal.displayCurrency).toBe("USD");
+  });
+
+  it("switches from Settings, closing forms and opening the Dashboard", async () => {
+    window.location.hash = "settings";
+    await open("Settings");
+    const section = within(
+      screen.getByRole("form", { name: "Workspace preferences" }),
+    );
+    fireEvent.change(section.getByLabelText("Workspace"), {
+      target: { value: "business" },
+    });
+    fireEvent.click(section.getByRole("button", { name: "Save preferences" }));
+    await screen.findByRole("heading", { name: HOME });
+    expect(window.location.hash).toBe("#dashboard");
+    expect(indicator()).toContain("Small Business");
+    expect(server.requests).toContain("PATCH /api/preferences");
+  });
+
+  it.each(["a Personal reset", "a recovery reset"])(
+    "applies the record again after %s",
+    async (kind) => {
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      server.preferences = {
+        workspace: "personal",
+        currency: "COP",
+        language: "es",
+      };
+      if (kind === "a recovery reset")
+        localStorage.setItem("budgify-state", "invalid");
+      render(<App />);
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: /Reset sample data|Restablecer/,
+        }),
+      );
+      await screen.findByRole("heading", {
+        name: "Tu dinero, en movimiento.",
+      });
+      await waitFor(() =>
+        expect(savedState()).toMatchObject({
+          language: "es",
+          preferencesOwner: "test-person-ana",
+        }),
+      );
+      expect(savedState().workspaces.personal.displayCurrency).toBe("COP");
+    },
+  );
 });

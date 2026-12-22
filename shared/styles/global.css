@@ -259,6 +259,16 @@ h3 {
   color: var(--button-primary-ink);
 }
 
+.button.sea-green {
+  background: var(--sea-green);
+  color: var(--ink-on-brand);
+}
+
+.button.sea-green:disabled {
+  opacity: 0.62;
+  cursor: progress;
+}
+
 .button.secondary {
   background: var(--button-secondary-background);
   color: var(--button-secondary-ink);
@@ -979,6 +989,37 @@ table {
   align-content: center;
   justify-items: start;
   gap: 14px;
+}
+
+.workspace-preferences,
+.preferences-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.workspace-preferences h2,
+.workspace-preferences p {
+  margin: 0;
+}
+
+.preferences-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+}
+
+.workspace-preferences select {
+  width: 100%;
+  min-width: 0;
+}
+
+.workspace-preferences .button {
+  justify-self: start;
+}
+
+.preferences-gate {
+  display: grid;
+  width: min(430px, 100%);
+  gap: 14px;
+  justify-items: start;
 }
 
 .sr-only {

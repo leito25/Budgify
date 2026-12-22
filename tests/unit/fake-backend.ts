@@ -123,6 +123,15 @@ export class FakeBackend {
   history: Json[] = [];
   failProfileLoad = false;
 
+  /** Ana's saved choices. Saved by default, so most tests open straight away. */
+  preferences: Json | null = {
+    workspace: "personal",
+    currency: "USD",
+    language: "en",
+  };
+  failPreferencesLoad = false;
+  failPreferencesSave = false;
+
   challenges: FakeChallenge[] = CORRECT_OPTIONS.map(() => ({
     wrongAttempts: 0,
     finished: false,
@@ -182,6 +191,8 @@ export class FakeBackend {
     if (collection === "business-settings")
       return this.businessSettings(method, body);
     if (collection === "challenges") return this.challenge(id, body);
+    if (collection === "preferences")
+      return this.routePreferences(method, body);
     if (collection === "search") return json(200, this.search(path));
     if (collection === "profile") return this.routeProfile(method, id, body);
     if (collection === "loans" && child === "payments") {
@@ -231,6 +242,15 @@ export class FakeBackend {
       msg,
       type: "value_error",
     }));
+  }
+
+  private routePreferences(method: string, body: Json): Response {
+    const failing =
+      method === "GET" ? this.failPreferencesLoad : this.failPreferencesSave;
+    if (failing) return json(500, { detail: "The database is down." });
+    if (method === "GET") return json(200, { preferences: this.preferences });
+    this.preferences = { ...this.preferences, ...body };
+    return json(200, this.preferences);
   }
 
   private routeProfile(method: string, child: string | undefined, body: Json) {

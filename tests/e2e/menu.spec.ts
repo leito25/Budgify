@@ -6,7 +6,7 @@ import {
   getContrastPair,
   openMenu,
   signIn,
-  signInAndChoose,
+  signInAgain,
   signOut,
   watchBrowserErrors,
 } from "./support";
@@ -81,7 +81,7 @@ test("the theme choice is remembered across sign-out and sign-in", async ({
   await signOut(page);
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(html(page)).toHaveAttribute("data-theme", "dark");
-  await signInAndChoose(page);
+  await signInAgain(page);
   await expect(
     page.getByRole("button", { name: "Account menu" }),
   ).toBeVisible();

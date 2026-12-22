@@ -185,7 +185,9 @@ describe("session", () => {
     now += 3_600_000;
     const pending = manager.accessToken();
 
-    fetchMock.mockImplementation(() => reply(200, tokenResponse("access-9")));
+    fetchMock.mockImplementation(() =>
+      reply(200, tokenResponse("access-9", "refresh-9")),
+    );
     await manager.signIn("sam@budgify.ng", "secret-pass");
     refuse(await reply(400, { msg: "expired" }));
 
@@ -308,7 +310,10 @@ describe("workspace lock", () => {
     "keeps a new sign-in in %s over a late refresh",
     async (where) => {
       const { manager, fetchMock, pending, finish } = await pendingRefresh();
-      fetchMock.mockImplementation(() => reply(200, tokenResponse("access-9")));
+      // Supabase gives every sign-in its own refresh token.
+      fetchMock.mockImplementation(() =>
+        reply(200, tokenResponse("access-9", "refresh-9")),
+      );
       const signer =
         where === "this tab" ? manager : new SessionManager(config, clock);
       await signer.signIn("sam@budgify.ng", "secret-pass");
@@ -334,19 +339,34 @@ describe("workspace lock", () => {
     );
   }
 
-  it("locks a session saved before the lock to the last used workspace", () => {
+  it("gives a session saved before the lock an id and no workspace", () => {
     saveLegacySession();
-    const manager = new SessionManager(config, clock);
-    manager.adoptLegacySession("business");
-    expect(saved()).toMatchObject({ workspace: "business" });
-    expect(saved().signInId).toBeTruthy();
-  });
-
-  it("leaves a legacy session with no choice unlocked", () => {
-    saveLegacySession();
-    new SessionManager(config, clock).adoptLegacySession(null);
+    new SessionManager(config, clock).adoptLegacySession();
     expect(saved().signInId).toBeTruthy();
     expect(saved().workspace).toBeUndefined();
+  });
+
+  it("switches workspace under a new sign-in id", async () => {
+    const { manager } = await signedIn();
+    manager.chooseWorkspace("personal");
+    const first = manager.current()!.signInId;
+    manager.switchWorkspace("business");
+    expect(saved()).toMatchObject({ workspace: "business" });
+    expect(saved().signInId).not.toBe(first);
+  });
+
+  it("keeps the new token and lock when a refresh ends after a switch", async () => {
+    const { manager, pending, finish } = await pendingRefresh();
+    manager.chooseWorkspace("personal");
+    manager.switchWorkspace("business");
+    const switched = manager.current()!.signInId;
+    await finish();
+    expect(await pending).toBe("access-2");
+    expect(saved()).toMatchObject({
+      refreshToken: "refresh-2",
+      signInId: switched,
+      workspace: "business",
+    });
   });
 
   it("picks up and reports a change saved by another tab", async () => {
