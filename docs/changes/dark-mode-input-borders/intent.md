@@ -50,4 +50,4 @@ In dark mode, every select menu, text input, search box and text area in the app
 - Placeholder text in dark fields uses Mint Frost too, because Sage Gray reaches only about 1.5:1 on the new fill.
 - New field-only border and fill tokens leave `--control-border` and `--control-background` to their other users; light mode keeps each field's current fill and transparent border.
 - "`#252f31` appears in no other file" means no other code or style file; this change's documents may name it.
-- At Deploy, the spec's Design section gets a sentence on the dark field fill and border, since its `#5E8A77` control border will no longer apply to fields.
+- The field style is described in the spec's Design section with no new area file; the brand skill's `#5E8A77` input border now conflicts for fields, so the build should add this field exception to the skill.
