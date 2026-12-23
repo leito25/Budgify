@@ -103,6 +103,7 @@ Money Mastery challenge progress is separate: `npm run empty` also removes sampl
 - After deploying `m0003`, check `preferences` Row Level Security once in the Supabase SQL editor, with two real user ids, using the statements in `docs/changes/preferences-in-the-cloud/plan.md`.
 - The observed non-technical demo in `docs/demo-script.md` still requires a participant and must be completed outside this coding session.
 - Linked the Colombian preset to the SFC's official interest-certification listing. Recheck the dated values when updating them; never treat them as current offers or legal limits.
+- Gave dark-mode select menus, text inputs, the search box and text areas a `#252F31` resting border and a `#5B756B` fill, using shared field tokens. `npm run check:quick` was run; end-to-end tests (including the two updated field contrast assertions) and a browser check were not.
 
 ## Ideas for later
 

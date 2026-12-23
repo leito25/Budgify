@@ -32,7 +32,7 @@ Use Sea Green, Marigold and Coral when three things sit side by side, such as pi
 ## Surfaces
 
 - **Light mode**: page background `#F0F4F5`, white panels and cards
-- **Dark mode** (Deep Forest): page background Night Canopy `#0A1210`; cards, tables and sheets Pine Shadow `#14221E`; grid lines and dividers Dark Moss `#243832`; input and control borders `#5E8A77`. Vibrant Emerald `#10B981` replaces Sea Green for interactive elements and progress bars, with Night Canopy text
+- **Dark mode** (Deep Forest): page background Night Canopy `#0A1210`; cards, tables and sheets Pine Shadow `#14221E`; grid lines and dividers Dark Moss `#243832`; input and control borders `#5E8A77`, except that resting select menus, text inputs, search boxes and text areas have a `#252F31` border on a `#5B756B` fill, with Mint Frost typed and placeholder text. Vibrant Emerald `#10B981` replaces Sea Green for interactive elements and progress bars, with Night Canopy text
 
 Panels are rounded with no outline. Sea Green and Marigold are too bright for small text, so darken them for headings and body copy on light backgrounds and lighten them on dark ones.
 
