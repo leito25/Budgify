@@ -46,8 +46,8 @@ In dark mode, every select menu, text input, search box and text area in the app
 
 ## Decisions
 
-- Dark field fill is `#5B756B`: 3.29:1 on panels (`#14221E`, not black), 3.80:1 on the page, and 4.77:1 with the existing Mint Frost field text (not Sea Mist).
-- Placeholder text in dark fields uses Mint Frost too, because Sage Gray reaches only about 1.5:1 on the new fill.
-- New field-only border and fill tokens leave `--control-border` and `--control-background` to their other users; light mode keeps each field's current fill and transparent border.
-- "`#252f31` appears in no other file" means no other code or style file; this change's documents may name it.
-- The field style is described in the spec's Design section with no new area file; the brand skill's `#5E8A77` input border now conflicts for fields, so the build should add this field exception to the skill.
+- Dark field fill is `#5B756B` (3.29:1 on panels, 3.80:1 on the page, 4.77:1 with Mint Frost text), and placeholders use Mint Frost because Sage Gray reaches only about 1.5:1.
+- New field-only tokens leave `--control-border` and `--control-background` to other users and keep light mode as it is; "`#252f31` in no other file" means no other code or style file.
+- The field style is described in the spec's Design section with no new area file; the build adds the field exception to the brand skill's `#5E8A77` input border.
+- Hovered, focused and invalid fields keep today's `#5E8A77` inset border, so only resting fields turn `#252f31`.
+- Two existing e2e assertions that require a 3:1 field border will check the field fill instead; this edits tests without adding any.
