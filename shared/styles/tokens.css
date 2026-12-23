@@ -58,6 +58,7 @@
   --button-secondary-ink: var(--ink);
   --control-background: #f0f4f5;
   --control-border: transparent;
+  --field-border: transparent;
   --shadow-soft: 0 12px 40px rgb(7 59 76 / 7%);
   --shadow-dialog: 0 28px 90px rgb(7 59 76 / 20%);
   --chart-principal: #06d6a0;
@@ -118,6 +119,8 @@
   --button-secondary-ink: #f0fdf4;
   --control-background: #0a1210;
   --control-border: #5e8a77;
+  --field-border: #252f31;
+  --field-background: #5b756b;
   --shadow-soft: 0 12px 40px rgb(0 0 0 / 24%);
   --shadow-dialog: 0 28px 90px rgb(0 0 0 / 70%);
   --chart-principal: #10b981;

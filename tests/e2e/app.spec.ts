@@ -12,7 +12,6 @@ import {
   emailFor,
   fillLoanForm,
   getContrastPair,
-  getControlBoundaryContrast,
   contrastRatio,
   signIn,
   signInOnly,
@@ -612,22 +611,19 @@ test("main screens have no automated accessibility violations", async ({
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations, screen.name).toEqual([]);
     if (screen.name === "loans") {
-      expect(
-        await getControlBoundaryContrast(
-          page,
-          ".search-field input",
-          ".table-section",
-        ),
-      ).toBeGreaterThanOrEqual(3);
+      const [, searchFill] = await getContrastPair(page, ".search-field input");
+      const [, sectionFill] = await getContrastPair(page, ".table-section");
+      expect(contrastRatio(searchFill, sectionFill)).toBeGreaterThanOrEqual(3);
       await page.getByRole("button", { name: "Add loan" }).click();
       await expect(page.locator(".dialog")).toHaveCSS(
         "background-color",
         "rgb(20, 34, 30)",
       );
-      expect(
-        await getControlBoundaryContrast(page, ".field input", ".dialog"),
-      ).toBeGreaterThanOrEqual(3);
       const fieldContrast = await getContrastPair(page, ".field input");
+      const [, dialogFill] = await getContrastPair(page, ".dialog");
+      expect(
+        contrastRatio(fieldContrast[1], dialogFill),
+      ).toBeGreaterThanOrEqual(3);
       expect(contrastRatio(...fieldContrast)).toBeGreaterThanOrEqual(4.5);
       const primaryButtonContrast = await getContrastPair(
         page,
