@@ -68,7 +68,7 @@ This area covers the Money Mastery tab, its 10 challenges and 5-level path, the 
 
 ## Look
 
-- The look follows the [brand skill](../../.github/skills/brand/SKILL.md): Instrument Sans for text, JetBrains Mono for the score and the "X/10" count, and the brand colors on white panels in Light mode and black panels in Dark mode. Panels are rounded with no outline.
+- The look follows the [brand skill](../../.github/skills/brand/SKILL.md): Instrument Sans for text, JetBrains Mono for the score and the "X/10" count, and the brand colors on white panels in Light mode and Pine Shadow panels in Dark mode. Panels are rounded with no outline.
 - Completed steps are Sea Green with a check icon. The current step is Marigold with a play icon and is larger than the others. Locked steps use the muted surface color with a lock icon. Each has a ring or edge that stands out from the panel at 3:1, because Sea Green and Marigold alone do not on white.
 - The path uses solid colors, with no gradient fills.
 - Raspberry marks wrong answers and Sea Green marks right ones, each with an icon and words.

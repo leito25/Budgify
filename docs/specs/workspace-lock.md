@@ -38,7 +38,7 @@ This area covers how a session stays locked to one workspace and the indicator t
 
 - The top bar shows the active workspace as text, **Personal** or **Small Business**, where the switcher used to be. It is not a button or a list, and does not look like one.
 - It is labelled **Workspace** for screen readers. The hint "Change workspace in Settings" is available on hover, on touch screens and to screen readers.
-- It is a rounded label with no outline, in the current theme's surface color, with Instrument Sans in Midnight ink on light and Sea Mist ink on dark. It meets the 4.5:1 contrast ratio in Light, Dark and System.
+- It is a rounded label with no outline, in the current theme's surface color, with Instrument Sans in Midnight ink on light and Mint Frost ink on dark. It meets the 4.5:1 contrast ratio in Light, Dark and System.
 - It stays readable on a phone.
 - The label and hint are in English and Spanish.
 

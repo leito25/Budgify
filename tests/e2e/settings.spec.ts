@@ -233,9 +233,9 @@ test("the page is accessible, readable and quiet in both themes", async ({
     const [ink, background] = await getContrastPair(page, ".settings-save");
     // The theme's own Sea Green, brighter in Dark, as the initials circle uses.
     expect(background).toBe(
-      theme === "Light" ? "rgb(6, 214, 160)" : "rgb(69, 230, 187)",
+      theme === "Light" ? "rgb(6, 214, 160)" : "rgb(16, 185, 129)",
     );
-    expect(ink).toBe(theme === "Light" ? "rgb(7, 59, 76)" : "rgb(4, 35, 46)");
+    expect(ink).toBe(theme === "Light" ? "rgb(7, 59, 76)" : "rgb(10, 18, 16)");
     expect(contrastRatio(ink, background)).toBeGreaterThanOrEqual(4.5);
     await expect(button).toBeVisible();
 
