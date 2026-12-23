@@ -62,7 +62,7 @@ This area covers the choices saved with each account: workspace type, display cu
 
 ## Design
 
-- The section and the workspace screen follow the current theme: rounded panels with no outline, Instrument Sans, and Midnight ink on light or Sea Mist ink on dark.
+- The section and the workspace screen follow the current theme: rounded panels with no outline, Instrument Sans, and Midnight ink on light or Mint Frost ink on dark.
 - **Save preferences** and **Continue** are Sea Green with Midnight text.
 - Loading and error messages are written in text, not shown by color alone, and are announced to screen readers.
 - All controls work by keyboard. Labels and messages are in English and Spanish.

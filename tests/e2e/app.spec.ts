@@ -586,6 +586,9 @@ test("main screens have no automated accessibility violations", async ({
   await page.getByRole("button", { name: "Continue" }).click();
   await chooseTheme(page, "Dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const body = page.locator("body");
+  await expect(body).toHaveCSS("background-color", "rgb(10, 18, 16)");
+  await expect(body).toHaveCSS("color", "rgb(240, 253, 244)");
 
   const bodyContrast = await getContrastPair(page, "body");
   expect(contrastRatio(...bodyContrast)).toBeGreaterThanOrEqual(4.5);
@@ -617,6 +620,10 @@ test("main screens have no automated accessibility violations", async ({
         ),
       ).toBeGreaterThanOrEqual(3);
       await page.getByRole("button", { name: "Add loan" }).click();
+      await expect(page.locator(".dialog")).toHaveCSS(
+        "background-color",
+        "rgb(20, 34, 30)",
+      );
       expect(
         await getControlBoundaryContrast(page, ".field input", ".dialog"),
       ).toBeGreaterThanOrEqual(3);
