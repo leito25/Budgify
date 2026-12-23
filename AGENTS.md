@@ -52,6 +52,7 @@ How Claude (Claude Code, the factory and the review agents) works in this repo.
 | `commit-last-changes` | `.github/skills/commit-last-changes/SKILL.md` | How to commit.                                                                               |
 | `create-intent`       | `.claude/skills/create-intent/SKILL.md`       | Drafts an intent; writes nothing to the repo.                                                |
 | `run`                 | `.claude/skills/run.md`                       | Launches the app to see a change working.                                                    |
+| `build-feature`       | `.claude/skills/build-feature/SKILL.md`       | Builds a change from a description, checks it and opens a pull request.                      |
 
 ### Conduct
 
