@@ -69,6 +69,18 @@ describe("window placement", () => {
     expect(place({ ...saved, x: 1700 }).bounds.x).toBe(1700);
   });
 
+  it("keeps a window on the screen that holds most of it", () => {
+    const laptop = { x: 0, y: 0, width: 1366, height: 728 };
+    const monitor = { x: 1366, y: 0, width: 1920, height: 1040 };
+    const spanning = { ...saved, x: 1256, width: 1600 };
+    expect(place(spanning, [laptop, monitor]).bounds).toEqual({
+      x: 1256,
+      y: 50,
+      width: 1600,
+      height: 700,
+    });
+  });
+
   it("shrinks a window larger than the screen to fit inside it", () => {
     const huge = { ...saved, width: 3000, height: 2000 };
     expect(place(huge).bounds).toEqual(main);

@@ -54,6 +54,19 @@ function canBeGrabbed(window: Bounds, screen: Bounds): boolean {
   );
 }
 
+function sharedArea(window: Bounds, screen: Bounds): number {
+  const width = overlap(window.x, window.width, screen.x, screen.width);
+  const height = overlap(window.y, window.height, screen.y, screen.height);
+  return Math.max(0, width) * Math.max(0, height);
+}
+
+/** Of the screens the window can be moved on, the one holding most of it. */
+function screenOf(window: Bounds, screens: Bounds[]): Bounds | undefined {
+  return screens
+    .filter((screen) => canBeGrabbed(window, screen))
+    .sort((a, b) => sharedArea(window, b) - sharedArea(window, a))[0];
+}
+
 /** Never below the minimum, even on a screen smaller than that. */
 function fit(length: number, available: number, minimum: number): number {
   const limited = length > available + FRAME_SLACK ? available : length;
@@ -103,7 +116,7 @@ export function placeWindow(
   main: Bounds,
 ): Placement {
   if (!saved) return { bounds: centered(FIRST_SIZE, main), maximized: false };
-  const screen = screens.find((area) => canBeGrabbed(saved, area));
+  const screen = screenOf(saved, screens);
   const { maximized } = saved;
   if (!screen) return { bounds: centered(saved, main), maximized };
   const { width, height } = fitSize(saved, screen);
