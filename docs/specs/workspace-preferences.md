@@ -38,6 +38,7 @@ This area covers the choices saved with each account: workspace type, display cu
 - A save sends only the choices the person changed, so an out-of-date tab or device does not undo another choice. When two saves change the same choice, the later one wins.
 - After a workspace change, the app opens the Dashboard of the new workspace. Open forms and anything not saved are discarded, including unsaved personal details, and nothing is saved to the earlier workspace.
 - A currency or language change keeps the person on the same page.
+- In the Android app, reminders follow the saved workspace and language. See [android-app.md](./android-app.md#payment-reminders).
 - A save or load that finishes after a sign-out or a new sign-in is ignored.
 
 ## Other sessions
@@ -46,6 +47,8 @@ This area covers the choices saved with each account: workspace type, display cu
 - Other tabs in the same browser move to a new workspace straight away, as described in [workspace-lock.md](./workspace-lock.md). They pick up the new currency and language when they move or reload.
 
 ## The browser's memory
+
+In the Android app this memory is the app's own, separate from the browser's.
 
 - The browser keeps a copy of the choices last used and which account they belong to. A signed-in session with saved choices always uses the saved ones.
 - The sign-in screen uses the language last used in the browser. After sign-in, the account's saved language replaces it.

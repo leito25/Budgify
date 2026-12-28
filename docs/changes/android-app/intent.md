@@ -83,3 +83,11 @@ People can turn on payment reminders. The phone then notifies them before an unp
 - Only the soonest 400 reminders are scheduled, to stay under Android alarm limits; later ones are added when reminders next update.
 - The app's allowed origin is Capacitor's Android default, `https://localhost`, with no wildcard; it does not prove which app is calling, so sign-in checks remain the protection.
 - The hosted service's HTTPS address is set when the Android app is built, and the build fails if it is missing or not HTTPS.
+- "HTTPS only" covers the hosted service, Supabase sign-in and the exchange-rate service; the app gets its Supabase settings from the hosted service.
+- The separate-data notice is on the workspace screen, on Settings and, until closed, on the Personal Dashboard, so people with saved preferences see it too.
+- "When the app opens" includes returning to the front, and a language change also updates reminders.
+- Reminder details are private on the lock screen, and tapping one only opens the app.
+- Sign-out or workspace changes made elsewhere reach reminders at the next connected opening; without push, they cannot be removed sooner.
+- Personal Reset keeps the reminder choice and reschedules from the restored sample records.
+- Back discards unsaved dialog input, like closing the dialog, and never returns to signed-out or earlier-workspace pages.
+- The icon and launch screen use the existing "b." mark, Midnight on Sea Green.
