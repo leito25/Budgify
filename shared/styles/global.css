@@ -1231,3 +1231,89 @@ table {
     gap: 6px;
   }
 }
+
+.phone-notice {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface-info);
+  color: var(--ink-info);
+  font-size: 13px;
+}
+
+.phone-notice p {
+  margin: 0;
+}
+
+/*
+ * The Android app draws behind the system bars and any camera cutout. Capacitor
+ * sets --safe-area-inset-*, and env() covers web views that report it themselves.
+ */
+@media screen {
+  .android-app {
+    --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --inset-right: var(
+      --safe-area-inset-right,
+      env(safe-area-inset-right, 0px)
+    );
+    --inset-bottom: var(
+      --safe-area-inset-bottom,
+      env(safe-area-inset-bottom, 0px)
+    );
+    --inset-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+
+    scroll-padding: var(--inset-top) 0 var(--inset-bottom);
+  }
+
+  .android-app body {
+    padding: var(--inset-top) var(--inset-right) var(--inset-bottom)
+      var(--inset-left);
+  }
+
+  /* Keeps scrolled content from showing behind the bars. */
+  .android-app body::before,
+  .android-app body::after {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    left: 0;
+    background: var(--background);
+    content: "";
+  }
+
+  .android-app body::before {
+    top: 0;
+    height: var(--inset-top);
+  }
+
+  .android-app body::after {
+    bottom: 0;
+    height: var(--inset-bottom);
+  }
+
+  .android-app .navigation-rail,
+  .android-app .top-bar {
+    top: var(--inset-top);
+  }
+
+  .android-app .app-shell,
+  .android-app .signin-screen,
+  .android-app .loading-screen,
+  .android-app .recovery-screen {
+    min-height: calc(100vh - var(--inset-top) - var(--inset-bottom));
+  }
+
+  .android-app .dialog {
+    top: var(--inset-top);
+    bottom: var(--inset-bottom);
+    height: min(
+      88vh,
+      900px,
+      calc(100% - var(--inset-top) - var(--inset-bottom) - 12px)
+    );
+    max-height: calc(100% - var(--inset-top) - var(--inset-bottom) - 12px);
+  }
+}

@@ -25,7 +25,7 @@ Budgify is a budgeting app. Be concise in responses and documentation. For anyth
 
 - Follow the `brand` skill for UI, charts, reports and user-facing copy.
 - Use the Playwright MCP for browser testing when it helps.
-- Keep shared code and tooling compatible with Windows, future Electron desktop packaging and future Android Capacitor packaging. The wrappers are not yet shipped; see `docs/wrap-electron.md` and `docs/wrap-capacitor.md`.
+- Keep shared code and tooling compatible with Windows, the Android app and future Electron desktop packaging. An Android test build is available through Capacitor (`npm run android:build`, see `docs/wrap-capacitor.md`); it is not part of the checks. iOS and Electron apps are not shipped; see `docs/wrap-electron.md`.
 - When changes need to be committed, follow the `commit-last-changes` skill in `.github/skills/commit-last-changes/SKILL.md`.
 
 ## Claude standards

@@ -1,7 +1,12 @@
-/** Saves text as a CSV file. The byte order mark lets spreadsheets read UTF-8. */
+/** The byte order mark lets spreadsheets read UTF-8. */
+export function csvFileText(csv: string): string {
+  return `\uFEFF${csv}`;
+}
+
+/** Saves text as a CSV file through the browser. */
 export function downloadCsvFile(csv: string, fileName: string): void {
   const url = URL.createObjectURL(
-    new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }),
+    new Blob([csvFileText(csv)], { type: "text/csv;charset=utf-8" }),
   );
   const link = document.createElement("a");
   link.href = url;

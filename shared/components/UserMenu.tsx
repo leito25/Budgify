@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { SessionUser } from "../auth/supabase-auth";
 import type { TranslationKey } from "../i18n";
+import { useCloser } from "../native/use-closer";
 import type { Theme } from "../storage/model";
 import { personLabel } from "./AuditNote";
 
@@ -61,6 +62,8 @@ export function UserMenu({
     setOpen(false);
     button.current?.focus();
   }
+
+  useCloser(open, close);
 
   function onMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const items = [

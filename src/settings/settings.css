@@ -111,3 +111,37 @@ q.history-value {
   margin: 0 0.3em;
   vertical-align: top;
 }
+
+/* Sections that only the Android app shows. */
+.app-section {
+  display: grid;
+  gap: 10px;
+}
+
+.app-section h2,
+.app-section p {
+  margin: 0;
+}
+
+.reminder-switch {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.reminder-switch input {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  accent-color: var(--sea-green);
+}
+
+.reminder-blocked {
+  display: flex;
+  gap: 8px;
+  color: var(--ink-danger);
+  font-size: 13px;
+  font-weight: 700;
+}

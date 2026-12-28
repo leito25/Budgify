@@ -75,6 +75,8 @@ interface SettingsPageProps {
   timeZone?: string;
   /** The account's workspace preferences, which load apart from the details. */
   preferences?: ReactNode;
+  /** Sections that only the Android app shows. */
+  appSections?: ReactNode;
 }
 
 export function SettingsPage({
@@ -84,6 +86,7 @@ export function SettingsPage({
   t,
   timeZone,
   preferences,
+  appSections,
 }: SettingsPageProps) {
   return (
     <section className="settings-page">
@@ -93,6 +96,7 @@ export function SettingsPage({
         </div>
       </div>
       {preferences}
+      {appSections}
       <p className="muted settings-intro">{t("settings.intro")}</p>
       {profile.profile ? (
         <SettingsForm

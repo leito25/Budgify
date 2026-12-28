@@ -192,6 +192,25 @@ export const en = {
   "common.edit": "Edit",
   "common.delete": "Delete",
   "common.confirm": "Confirm",
+  "export.failed": "The file could not be shared. Try again.",
+  "print.failed": "The print dialog could not be opened. Try again.",
+  "signin.privacy.phone":
+    "Personal data stays on this phone and is not synced. It can be lost if the app's storage is cleared. Small Business data is shared with your team.",
+  "storage.localstorage.phone": "Using fallback storage on this phone",
+  "phone.title": "This phone",
+  "phone.dataNotice":
+    "Personal records entered on the web do not appear in this app. Uninstalling the app deletes its Personal data.",
+  "phone.dismiss": "Close",
+  "reminders.switch": "Remind me about payments",
+  "reminders.description":
+    "A notification at 9:00, 3 days before a payment is due and on the day. Your phone may deliver it later.",
+  "reminders.business":
+    "Small Business reminders can be out of date until you open the app.",
+  "reminders.blocked":
+    "Notifications are blocked. To allow them, open Android Settings, then Apps, Budgify, Notifications.",
+  "reminders.failed": "The setting could not be saved. Try again.",
+  "reminders.title": "Payment reminders",
+  "reminders.body": "Payment due {date}",
   "common.reset": "Reset sample data",
   "common.resetConfirm":
     "This erases your local app data and settings, then restores the Personal sample records. Shared Small Business data is not affected. Continue?",

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
@@ -18,6 +19,8 @@ from api.shared.auth import TokenVerifier
 from api.shared.settings import Settings
 
 DIST_DIR = Path(__file__).resolve().parent.parent / "dist"
+# Capacitor's origin on Android. Other apps can share it, so sign-in still decides.
+APP_ORIGIN = "https://localhost"
 
 
 def utc_now() -> datetime:
@@ -58,6 +61,12 @@ def create_app(
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
     app.add_exception_handler(RequestValidationError, refuse_invalid_request)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[APP_ORIGIN],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
     app.state.settings = settings
     app.state.verifier = verifier
     app.state.engine = engine
