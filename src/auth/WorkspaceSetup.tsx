@@ -8,6 +8,7 @@ import type {
   WorkspaceMode,
 } from "../../shared/domain/types";
 import type { Language, TranslationKey } from "../../shared/i18n";
+import { isDesktopApp } from "../../shared/platform";
 import type { StorageMode } from "../../shared/storage/repository";
 
 export function WorkspaceSetup({
@@ -112,7 +113,9 @@ export function WorkspaceSetup({
             <option value="es">Español</option>
           </select>
         </label>
-        <p className="privacy-note">{t("signin.privacy")}</p>
+        <p className="privacy-note">
+          {t(isDesktopApp() ? "desktop.privacy" : "signin.privacy")}
+        </p>
         <DesktopDataNotice t={t} />
         <StorageBanner storageMode={storageMode} t={t} />
         {error && (

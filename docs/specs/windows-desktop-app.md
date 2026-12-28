@@ -40,6 +40,7 @@ This area covers Budgify installed on a Windows computer: what differs from the 
 
 - Personal loans, income and payments stay on the computer and are never sent to the server.
 - The app's data is separate from any browser's. Records are not moved or synced between them.
+- The privacy note on the workspace screen speaks of this computer and the app's data, not of a browser.
 - The app says "Personal records entered on the web do not appear in this app." on the workspace screen and in the footer of every Personal page. In Spanish: "Los registros personales ingresados en la web no aparecen en esta aplicación." The web app does not show it.
 - The line is plain text in the current theme's supporting ink, with no border, and meets the 4.5:1 contrast ratio.
 - Anyone using the same Windows account may access the Personal data, whoever is signed in.

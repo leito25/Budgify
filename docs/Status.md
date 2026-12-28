@@ -112,3 +112,4 @@ Money Mastery challenge progress is separate: `npm run empty` also removes sampl
 - Use a dark border for the language control in dark mode instead of white.
 - Fixed the Loans & Income UI check findings: Spanish decimal mark in percentages, the Reports header label, the page language attribute, empty rows on phones and report heading capitalization.
 - Added the unsigned Windows desktop app (Electron): the `desktop/` main process, `desktop:start` and `desktop:package`, the installer settings and icon, the separate-data notice, and unit, API and end-to-end tests. Built on Linux: the end-to-end tests, the app, the installer and the [manual checklist](./changes/windows-desktop-app/checklist.md) have not been run.
+- Checked the desktop notice and privacy wording in the browser with `ui-check`, using a build with the desktop check forced on; see [ui-check.md](./changes/windows-desktop-app/ui-check.md).
