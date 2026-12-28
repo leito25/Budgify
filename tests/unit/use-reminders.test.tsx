@@ -30,6 +30,7 @@ const phone = vi.hoisted(() => ({
   permission: "granted",
   answer: "granted",
   enabled: true,
+  channels: [] as { id: string; importance: number }[],
   onState: (() => {}) as (state: { isActive: boolean }) => void,
 }));
 
@@ -53,6 +54,7 @@ vi.mock("@capacitor/local-notifications", () => ({
     }),
     areEnabled: vi.fn(async () => ({ value: phone.enabled })),
     createChannel: vi.fn(async () => {}),
+    listChannels: vi.fn(async () => ({ channels: phone.channels })),
     getPending: vi.fn(async () => ({
       notifications: [...phone.pending.values()],
     })),
@@ -142,6 +144,7 @@ beforeEach(() => {
     permission: "granted",
     answer: "granted",
     enabled: true,
+    channels: [],
   });
   saveReminderChoice("ana", true);
 });
@@ -195,6 +198,10 @@ describe("reminders", () => {
   it.each([
     ["permission", { permission: "denied" }],
     ["notifications", { enabled: false }],
+    [
+      "the reminders category",
+      { channels: [{ id: "payment-reminders", importance: 0 }] },
+    ],
   ])("are removed when %s is blocked later", async (_name, blocked) => {
     const view = await start();
 
@@ -204,6 +211,27 @@ describe("reminders", () => {
     expect(view.result.current).toMatchObject({ on: false, blocked: true });
     expect(scheduled()).toEqual([]);
     expect(isReminderOn("ana")).toBe(true);
+  });
+
+  it("come back once the category is allowed again", async () => {
+    phone.channels = [{ id: "payment-reminders", importance: 0 }];
+    const view = await start();
+    expect(view.result.current).toMatchObject({ on: false, blocked: true });
+    expect(scheduled()).toEqual([]);
+
+    phone.channels = [{ id: "payment-reminders", importance: 3 }];
+    await resume();
+
+    expect(view.result.current).toMatchObject({ on: true, blocked: false });
+    expect(scheduled()).toHaveLength(4);
+  });
+
+  it("are not stopped by another category being off", async () => {
+    phone.channels = [{ id: "default", importance: 0 }];
+
+    await start();
+
+    expect(scheduled()).toHaveLength(4);
   });
 
   it("go when an installment is settled or its loan deleted", async () => {

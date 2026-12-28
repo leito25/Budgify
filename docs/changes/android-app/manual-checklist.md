@@ -19,6 +19,7 @@ Device, Android version, WebView version and build date: _not recorded_
 | 7   | Both reports open Android's print dialog from light and dark mode, with a white sheet and sensible page breaks.                           | Not run |      |
 | 8   | Back closes a dialog, menu or search, then goes to the previous page, then leaves; never to a signed-out or earlier-workspace page.       | Not run |      |
 | 9   | Permission is asked only when reminders are turned on; refusing shows the blocked message; blocking later does too.                       | Not run |      |
+| 9   | Turning off only the "Payment reminders" category in Android shows the blocked message; turning it back on restores the reminders.        | Not run |      |
 | 9   | An installment due in more than 3 days has reminders at 9:00, 3 days before and on the day; settling it removes both.                     | Not run |      |
 | 10  | A delivered reminder shows the loan name and due date, no amount; tapping it opens the app. Record the delay.                             | Not run |      |
 | 10  | With the lock screen set to hide private content, the reminder's details are hidden.                                                      | Not run |      |

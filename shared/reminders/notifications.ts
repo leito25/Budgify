@@ -49,11 +49,20 @@ export async function removeRemindersUnless(
   await remove((await scheduled()).filter(({ owner }) => !keep(owner)));
 }
 
-/** Android shows a notification permission and its on/off switch separately. */
+/** False until the first reminder creates the category. */
+async function isCategoryOff(): Promise<boolean> {
+  const { channels } = await LocalNotifications.listChannels();
+  return channels.some(
+    ({ id, importance }) => id === CHANNEL && importance === 0,
+  );
+}
+
+/** Android has a permission, a switch for the app and one for each category. */
 export async function canRemind(): Promise<boolean> {
   const { display } = await LocalNotifications.checkPermissions();
   if (display !== "granted") return false;
-  return (await LocalNotifications.areEnabled()).value;
+  if (!(await LocalNotifications.areEnabled()).value) return false;
+  return !(await isCategoryOff());
 }
 
 export async function askToRemind(): Promise<boolean> {
