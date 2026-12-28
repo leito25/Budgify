@@ -44,6 +44,8 @@ export const en = {
   "signin.continue": "Continue",
   "signin.privacy":
     "Personal data stays in this browser and is not synced. It can be lost if browser storage is cleared. Small Business data is shared with your team.",
+  "desktop.separateData":
+    "Personal records entered on the web do not appear in this app.",
   "workspace.personal": "Personal",
   "workspace.business": "Small Business",
   "workspace.region": "Region",

@@ -929,6 +929,12 @@ table {
   font-size: 11px;
 }
 
+.desktop-notice {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .report-actions {
   flex-wrap: wrap;
 }

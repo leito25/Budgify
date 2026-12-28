@@ -1,12 +1,47 @@
-# Electron wrapper notes
+# Windows desktop app (Electron)
 
-This repository ships a web service (FastAPI serving the built web app and its API), not an Electron application. Treat a future Electron wrapper as a separate delivery target.
+An unsigned Windows app that bundles the web build. What differs from the web is in [specs/windows-desktop-app.md](./specs/windows-desktop-app.md). Code is in `desktop/`.
 
-1. Keep the financial engine and UI independent of Electron APIs.
-2. Load the production Vite build from the packaged app, or serve it from a narrowly scoped local origin. Preserve the relative asset paths.
-3. Keep `nodeIntegration` disabled and `contextIsolation` enabled. Expose only narrowly scoped APIs through a preload script if native functionality becomes necessary.
-4. Sign-in and the Small Business workspace need the hosted service, so the wrapper must load the web app from, or call the API at, the Render address, with an internet connection. The Personal data belongs to the local webview profile and may be cleared or accessed by another person using the same OS account. The Supabase publishable key stays the only key in the app.
-5. Test IndexedDB and localStorage persistence, migrations, backup and recovery in each packaged platform before release. Define an explicit data export/backup path before relying on local storage for important records.
-6. Add signed installers, update behavior, privacy disclosures, and platform-specific accessibility checks only as part of a separately reviewed Electron release.
+## Set up (Windows)
 
-No Electron dependency, configuration, native bridge, or installer is included.
+1. Install Node.js 22.12 or newer and Git.
+2. In PowerShell, from the project folder, run `npm ci`.
+3. Set the address of the hosted service, for this PowerShell session:
+
+   ```powershell
+   $env:BUDGIFY_SERVICE_URL = "https://your-service.onrender.com"
+   ```
+
+   It must be an HTTPS origin with no path. It is built into the app and is not a secret. Without it, neither command below builds the app.
+
+## Run
+
+```powershell
+npm run desktop:start
+```
+
+The first run downloads Electron. This development copy keeps its data in `%APPDATA%\Budgify-dev`, so it never touches the installed app's data. Ctrl+Shift+I opens the developer tools.
+
+## Package
+
+```powershell
+npm run desktop:package
+```
+
+The installer is `release\Budgify-Setup-<version>.exe`, where the version comes from `package.json`. The first run downloads the packaging tools. If it fails to create symbolic links, turn on Developer Mode in Windows settings and run it again.
+
+## Install
+
+The installer is unsigned, so Windows shows an "unknown publisher" warning. In the SmartScreen dialog, choose **More info**, then **Run anyway**. It installs for the current user, without administrator rights, and adds Budgify to the Start menu.
+
+## Data
+
+The installed app keeps Personal data, the sign-in session, the theme and the window position in `%APPDATA%\Budgify`. Upgrading and uninstalling keep it. To delete it, close Budgify and delete that folder.
+
+Do not change the `app://budgify` origin, the `appId` or the data folder: saved data would no longer be found.
+
+## How it works
+
+- The main process serves the built screens from `app://budgify` and forwards only `/api` and `/config.json` to the service, so the API accepts no cross-origin requests. Redirects are not followed.
+- `nodeIntegration` is off, `contextIsolation` and the sandbox are on, and there is no preload script.
+- `npm run check` does not build or start the app. Check it by hand with the [checklist](./changes/windows-desktop-app/checklist.md).

@@ -79,4 +79,8 @@ To deploy from CI instead of by hand: in the Render service, open Settings, copy
 
 On the free plan the service sleeps when idle and Supabase pauses an inactive project, so the first request after a pause can take a minute. The Docker image leaves out `api/testing.py` and `tests/`, so the test sign-in never reaches production.
 
-See [docs/wrap-electron.md](docs/wrap-electron.md) and [docs/wrap-capacitor.md](docs/wrap-capacitor.md) for documented future wrapper paths. No desktop or native wrapper is shipped, and a wrapped app would still need the hosted service.
+## Windows app
+
+An unsigned Windows app is available through Electron. With `BUDGIFY_SERVICE_URL` set to the hosted service's HTTPS address, `npm run desktop:start` runs it and `npm run desktop:package` builds the installer. See [docs/wrap-electron.md](docs/wrap-electron.md). It still needs the hosted service.
+
+No mobile app is shipped; [docs/wrap-capacitor.md](docs/wrap-capacitor.md) documents a future path.

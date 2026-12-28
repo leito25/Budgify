@@ -20,12 +20,13 @@ Budgify is a budgeting app. Be concise in responses and documentation. For anyth
 - `npm run check`: formatting, lint, complexity, types, secret scanning and tests.
 - `npm run check:quick`: the same without end-to-end tests.
 - `npm run test:unit` and `npm run test:e2e`: the individual suites.
+- `npm run desktop:start` and `npm run desktop:package`: run and package the Windows app. Both need `BUDGIFY_SERVICE_URL`; neither is part of `check`.
 
 ## Project rules
 
 - Follow the `brand` skill for UI, charts, reports and user-facing copy.
 - Use the Playwright MCP for browser testing when it helps.
-- Keep shared code and tooling compatible with Windows, future Electron desktop packaging and future Android Capacitor packaging. The wrappers are not yet shipped; see `docs/wrap-electron.md` and `docs/wrap-capacitor.md`.
+- Keep shared code and tooling compatible with Windows, Electron desktop packaging and future Android Capacitor packaging. An unsigned Windows app is available through Electron (`desktop/`, `docs/wrap-electron.md`); the Android wrapper is not yet shipped (`docs/wrap-capacitor.md`).
 - When changes need to be committed, follow the `commit-last-changes` skill in `.github/skills/commit-last-changes/SKILL.md`.
 
 ## Claude standards

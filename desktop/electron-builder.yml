@@ -1,0 +1,23 @@
+# The Windows installer. `npm run desktop:package` uses this.
+# Changing the appId would lose track of installed copies.
+appId: ng.budgify.desktop
+productName: Budgify
+directories:
+  output: release
+files:
+  - dist/**/*
+  - dist-desktop/**/*
+  - package.json
+beforeBuild: ./desktop/before-build.mjs
+win:
+  icon: desktop/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  artifactName: Budgify-Setup-${version}.${ext}
+  oneClick: true
+  perMachine: false
+  createStartMenuShortcut: true
+  shortcutName: Budgify
+  deleteAppDataOnUninstall: false

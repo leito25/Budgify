@@ -2,7 +2,7 @@
 
 ## Core Architecture
 
-Budgify is a React single-page app served, together with its API, by one **FastAPI** service. Personal data stays in the browser, apart from each person's Money Mastery progress; the shared Small Business workspace and that progress live in **Postgres on Supabase**, reached only through the API. The service runs on **Render's free plan**. Documented build/wrap steps for **Electron** (desktop) and **Capacitor** (mobile) remain, but a wrapped app would still need the hosted service; working wrapper configs are out of scope.
+Budgify is a React single-page app served, together with its API, by one **FastAPI** service. Personal data stays in the browser, apart from each person's Money Mastery progress; the shared Small Business workspace and that progress live in **Postgres on Supabase**, reached only through the API. The service runs on **Render's free plan**. An unsigned Windows app is available through **Electron** (see [wrap-electron.md](./wrap-electron.md)). **Capacitor** (mobile) wrap steps are documented only. A wrapped app still needs the hosted service.
 
 - **Application Shell:** React with TypeScript, built by Vite into `dist/`, which FastAPI serves.
 - **Routing:** Client-side hash routing (in-app view state), so deep links work without server rewrite rules. Search results open a ledger through the hash.
@@ -11,6 +11,7 @@ Budgify is a React single-page app served, together with its API, by one **FastA
 - **Sign-in:** Supabase Auth with email and password. The browser calls Supabase with `fetch` and holds only the publishable key and its session. The backend checks the token against the project's public keys (PyJWT) on every request and takes the person from it. There is no sign-up page; people are added in Supabase's dashboard.
 - **Database:** Postgres on Supabase in production (through the session pooler, with prepared statements off), SQLite in memory in tests. Search is case-insensitive on both; `api/shared/db.py` gives SQLite a Unicode-aware `lower()`.
 - **Runtime & Build Tooling:** Vite with relative asset paths (`./`), so the same build can later be wrapped for Electron and Capacitor. Python is managed with `uv`.
+- **Windows app:** `desktop/` holds the Electron main process (TypeScript, compiled to `dist-desktop/`). It serves the same `dist/` from `app://budgify` and forwards `/api` and `/config.json` to the hosted service. `electron-builder` makes a per-user NSIS installer. Both are development dependencies.
 - **Internationalization:** Full English/Spanish UI toggle covering every UI string; user-entered content is never translated or rewritten. All fonts are bundled locally.
 - **Currency Model:** Each workspace has a base currency and a separately chosen display currency, converted with a live rate cached locally.
 
