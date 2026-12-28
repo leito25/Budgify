@@ -40,7 +40,7 @@ An empty section says there is nothing to show.
 
 ## Preview and print
 
-- The preview is one continuous sheet that grows with the data. Printing, or saving as PDF in the browser, breaks it into pages. App navigation and buttons are not printed.
+- The preview is one continuous sheet that grows with the data. Printing, or saving as PDF in the browser, breaks it into pages. App navigation and buttons are not printed. In the [Windows app](./windows-desktop-app.md), printing opens the Windows print dialog.
 - The sheet is white with Midnight ink (`#073B4C`) in both Light and Dark modes. The page around it follows the theme.
 - Headings and text use Instrument Sans, and amounts, dates and percentages use JetBrains Mono. Sections have no outlines or single-edge borders.
 - Loan status is written in words, not shown by color alone. Money is always shown with its currency.
@@ -50,6 +50,7 @@ An empty section says there is nothing to show.
 
 - The CSV holds the same header details, summary and four sections as the preview.
 - Column headings name the currency of their amounts.
+- In the Windows app, both reports' CSV exports open a Save As dialog. Content and file names match the web.
 
 ## Text and language
 

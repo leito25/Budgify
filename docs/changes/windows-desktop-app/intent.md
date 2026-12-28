@@ -73,3 +73,9 @@ The screens ship inside the app, so it opens without waiting for the server. Sig
 - Offline opening: reuse the existing "Check your connection" screens in English and Spanish; opening Personal records from a fresh start without a connection is not added.
 - Separate-data notice: a short line shown only in the desktop app, on the workspace choice screen and in the Personal workspace.
 - Files and install: each CSV export opens a Save As dialog, and the installer is per-user (no administrator rights), keeping data in `%APPDATA%\Budgify` through upgrades and uninstall.
+- Reload: the window has no menu bar, but Ctrl+R and F5 reload, because shared data and preferences from elsewhere arrive on reload.
+- Icon: the repo has none, so the app gets a Midnight "B" on a Sea Green rounded square.
+- Notice placement: in the Personal workspace the separate-data line sits in the footer of every page.
+- Window edge cases: a maximized window reopens maximized, and the first opening is centered on the main screen.
+- External links: only `http` and `https` open in the default browser; other schemes are not opened.
+- Startup: the window opens at once, but sign-in waits for the hosted service, which can be slow after it has been idle.
