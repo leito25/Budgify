@@ -2,26 +2,26 @@
 
 Follow [wrap-electron.md](../../wrap-electron.md). Record Pass, Fail or Not run for each, with notes. "SC" is the success criterion in [intent.md](./intent.md).
 
-Tester: — · Date: — · Windows version: — · Commit: —
+Tester: Claude Code (automated) · Date: 2026-12-31 · Windows version: 11 Enterprise 10.0.26200 · Commit: `ecc5d51`
 
-Nothing has been run yet: the change was built on Linux, where the installer and app cannot be verified.
+Run on the packaged app (`release/win-unpacked`), built for the hosted service. Signed-in checks used a local sample server at the same address, not real accounts. Startup, the sign-in configuration and Supabase were checked against the live service.
 
-| #   | SC  | Check                                                                                                                                              | Result  |
-| --- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1   | 2   | `npm run desktop:package` produces an installer. It installs without administrator rights, adds Budgify to the Start menu with its icon and opens. | Not run |
-| 2   | —   | Windows shows the "unknown publisher" warning, as documented.                                                                                      | Not run |
-| 3   | 3   | Sign in, close, reopen: still signed in.                                                                                                           | Not run |
-| 4   | 4   | Every navigation page, both Settings pages and Reports match the web, in light and dark, English and Spanish. Fonts and exchange rates load.       | Not run |
-| 5   | 4   | The separate-data line is on the workspace screen and every Personal page, and on no Small Business page.                                          | Not run |
-| 6   | 5   | A Small Business loan added in the app shows on the web after a refresh, with the same schedule and totals. Edit and delete also save.             | Not run |
-| 7   | 6   | The same Personal loan in the app and on the web has the same schedule and totals. No loan data reaches the server (Network tab, `desktop:start`). | Not run |
-| 8   | 7   | Each CSV export opens Save As with the web's file name, and the file matches the web's. Cancel saves nothing.                                      | Not run |
-| 9   | 7   | Each report opens the Windows print dialog with the web's content, without the separate-data line.                                                 | Not run |
-| 10  | 8   | Move and resize, close, reopen: same place. Repeat maximized. With a second screen: close on it, disconnect, reopen on the main screen.            | Not run |
-| 11  | —   | The window cannot be made smaller than 375 by 600, and no page scrolls sideways at that size.                                                      | Not run |
-| 12  | 9   | With Budgify minimized, open it again: the same window comes to the front, and there is no second one.                                             | Not run |
-| 13  | 10  | Disconnected, open the app: "Budgify could not load its settings…" with **Try again**, which works after reconnecting.                             | Not run |
-| 14  | 11  | Raise the version in `package.json`, package and install over the old one: Personal records, session, theme and window position remain.            | Not run |
-| 15  | 11  | Uninstall and reinstall: Personal records remain.                                                                                                  | Not run |
-| 16  | 12  | In the developer tools of `desktop:start`, run `window.open("https://example.com")` and `location.href = "https://example.com"`: browser opens.    | Not run |
-| 17  | —   | Ctrl+R and F5 reload. Zoom in, out and reset, and copy and paste, work. No menu bar, also after pressing Alt.                                      | Not run |
+| #   | SC  | Check                                                                                                                                              | Result                                                                                                                    |
+| --- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 2   | `npm run desktop:package` produces an installer. It installs without administrator rights, adds Budgify to the Start menu with its icon and opens. | Partly: the installer builds and the packaged app opens. Not installed                                                    |
+| 2   | —   | Windows shows the "unknown publisher" warning, as documented.                                                                                      | Not run                                                                                                                   |
+| 3   | 3   | Sign in, close, reopen: still signed in.                                                                                                           | Pass                                                                                                                      |
+| 4   | 4   | Every navigation page, both Settings pages and Reports match the web, in light and dark, English and Spanish. Fonts and exchange rates load.       | Partly: every Personal page opens, fonts load, dark mode kept. Not compared with the web; Spanish checked for layout only |
+| 5   | 4   | The separate-data line is on the workspace screen and every Personal page, and on no Small Business page.                                          | Pass, except the Business settings page was not looked at                                                                 |
+| 6   | 5   | A Small Business loan added in the app shows on the web after a refresh, with the same schedule and totals. Edit and delete also save.             | Partly: add and delete save and survive a reload. Edit and the web side not run                                           |
+| 7   | 6   | The same Personal loan in the app and on the web has the same schedule and totals. No loan data reaches the server (Network tab, `desktop:start`). | Partly: adding a loan sends no API write. Totals not compared                                                             |
+| 8   | 7   | Each CSV export opens Save As with the web's file name, and the file matches the web's. Cancel saves nothing.                                      | Partly: the export code saves a complete file, and the name is as expected. Save As dialog and contents not checked       |
+| 9   | 7   | Each report opens the Windows print dialog with the web's content, without the separate-data line.                                                 | Partly: Print is called, and the line is hidden in print. Windows dialog not seen                                         |
+| 10  | 8   | Move and resize, close, reopen: same place. Repeat maximized. With a second screen: close on it, disconnect, reopen on the main screen.            | Partly: position, size and maximized are restored. Second screen not run                                                  |
+| 11  | —   | The window cannot be made smaller than 375 by 600, and no page scrolls sideways at that size.                                                      | Pass                                                                                                                      |
+| 12  | 9   | With Budgify minimized, open it again: the same window comes to the front, and there is no second one.                                             | Pass                                                                                                                      |
+| 13  | 10  | Disconnected, open the app: "Budgify could not load its settings…" with **Try again**, which works after reconnecting.                             | Pass, with the network made unreachable                                                                                   |
+| 14  | 11  | Raise the version in `package.json`, package and install over the old one: Personal records, session, theme and window position remain.            | Not run                                                                                                                   |
+| 15  | 11  | Uninstall and reinstall: Personal records remain.                                                                                                  | Not run                                                                                                                   |
+| 16  | 12  | In the developer tools of `desktop:start`, run `window.open("https://example.com")` and `location.href = "https://example.com"`: browser opens.    | Pass on the packaged app (browser launch intercepted)                                                                     |
+| 17  | —   | Ctrl+R and F5 reload. Zoom in, out and reset, and copy and paste, work. No menu bar, also after pressing Alt.                                      | Partly: no menu bar. Shortcuts not run                                                                                    |

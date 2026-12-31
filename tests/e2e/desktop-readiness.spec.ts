@@ -52,7 +52,12 @@ test("the web app shows no separate-data notice", async ({ page }) => {
   await signInOnly(page);
   await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
-  await signIn(page, "personal", "US", { freezeTime: false });
+  await page.getByLabel("Region").selectOption("US");
+  await page.getByLabel("Workspace").selectOption("personal");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your money, in motion." }),
+  ).toBeVisible();
   for (const entry of PERSONAL_PAGES) {
     await openPage(page, entry);
     await expect(notice(page)).toHaveCount(0);
@@ -87,6 +92,8 @@ for (const [mode, pages] of [
       page,
     }) => {
       await page.setViewportSize(SMALLEST_PAGE);
+      // Without a rate, Small Business shows pesos: the longest amounts.
+      await page.route("https://open.er-api.com/**", (route) => route.abort());
       await page.clock.install({ time: new Date("2026-11-23T12:00:00.000Z") });
       await page.goto("/");
       await expectNoSideScroll(page, "sign-in");

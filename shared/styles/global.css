@@ -964,6 +964,18 @@ table {
   text-align: left;
 }
 
+/* Peso amounts are long and never wrap, so the other cells make room. */
+@media screen and (max-width: 600px) {
+  .report-table th,
+  .report-table td {
+    padding-inline: 4px;
+  }
+
+  .report-table td:first-child {
+    overflow-wrap: anywhere;
+  }
+}
+
 .signin-screen,
 .loading-screen,
 .recovery-screen {
