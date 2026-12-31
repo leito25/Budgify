@@ -7,7 +7,7 @@ This area covers how a session stays locked to one workspace and the indicator t
 - A session uses one workspace: the account's saved one, or the one chosen on the workspace screen.
 - The lock holds across reloads and open tabs.
 - It changes only when the person saves a different workspace in **Workspace preferences** on the Settings page, or when a reload finds that it was changed on another device. No other control, keyboard shortcut or address changes it, and neither does the Android Back button.
-- Signing out, or being signed out because the session expired (the API answers `401`), clears the lock. In the Android app it also removes scheduled reminders. The saved workspace stays with the account for the next sign-in, and the Personal data stays in the browser.
+- Signing out, or being signed out because the session expired (the API answers `401`), clears the lock. In the Android app it also removes scheduled reminders. The saved workspace and the Personal records stay with the account for the next sign-in.
 - A request or token refresh that finishes after a sign-out, a new sign-in or a workspace change never brings back the earlier workspace.
 - Any account can choose either workspace.
 
@@ -30,9 +30,9 @@ This area covers how a session stays locked to one workspace and the indicator t
 
 ## Reset
 
-- **Reset** is in the footer of Personal sessions only. In the [Windows app](./windows-desktop-app.md), that footer also says that Personal records entered on the web do not appear in it, and Reset clears the app's data only.
-- It asks for confirmation, clears the local Personal data and local settings, restores the Personal sample records and stays in Personal. The account's saved workspace, currency and language are kept and applied again.
-- If the saved browser data is damaged, the recovery screen still offers Reset, because the app cannot read the Personal data.
+- **Reset** is in the footer of Personal sessions only. It replaces the account's Personal records with the samples and stays in Personal. See [personal-workspace.md](./personal-workspace.md#reset).
+- The account's saved workspace, currency and language are not changed.
+- If the data saved on the device is damaged, the recovery screen still offers Reset, which clears the device's data only.
 
 ## Indicator
 

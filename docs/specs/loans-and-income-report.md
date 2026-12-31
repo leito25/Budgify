@@ -30,7 +30,7 @@ An empty section says there is nothing to show.
 - Debt-to-income is monthly obligations divided by recurring income. With no recurring income it is an em dash (`—`).
 - One-time income is not part of the net balance or debt-to-income.
 - Figures are calculated by domain logic in `shared/`, and match the Dashboard for the same data and date.
-- Only saved data counts. In Small Business the report loads the shared data and company name when it opens. Until both have loaded, or if either fails, it says so and offers no print or export.
+- Only saved data counts. The report loads the workspace's data, and in Small Business the company name, when it opens. Until they have loaded, or if loading fails, it says so and offers no print or export. Records on a device that have not been copied are not included.
 
 ## Currency
 

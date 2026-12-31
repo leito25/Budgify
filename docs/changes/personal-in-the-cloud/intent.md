@@ -94,3 +94,11 @@ Personal then behaves as Small Business does: changes are saved through the API,
 - Only entered or changed records are copied and counted; a sample counts as changed if it was edited or has a settled installment, and its untouched neighbors are left out.
 - The offer appears only in a Personal session, and **Not now** is remembered for the device, whichever account signs in next; each can still copy from Settings.
 - **Reset** leaves a device's not-yet-copied records where they are, since it replaces only the account's records.
+- Records not yet copied are not shown, searched, exported or reminded, since the app now shows the account's records; the offer says they stay on the device until copied.
+- Closing the offer in any way (Escape, Android Back) counts as **Not now**.
+- A record is copied under the rules of the app that saved it, because the current form allows some values the API refuses (such as a term over 600 months) and one such record would otherwise block the whole copy; later edits follow the API's rules.
+- The API refuses changes to the financial terms of a Personal loan with a payment, so a device with old data cannot overwrite them.
+- A retried copy adds nothing even if the copied records were since deleted or reset.
+- **Reset** also keeps the base currency, theme and reminder choice; the recovery reset clears only the device and warns that uncopied records are lost.
+- After a confirmed copy the device's older backups of those records are removed too, and untouched samples are removed from the device.
+- The device-only notices (Android Dashboard and **This phone**, Windows line) are removed, and the workspace screen says Personal records are saved to the account.
