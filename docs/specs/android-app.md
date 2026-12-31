@@ -96,7 +96,7 @@ This area covers the Android app: how it differs from the web app, and payment r
 
 - The Android build has its own command. `npm run check` does not need the Android SDK. Build steps for Windows are in [wrap-capacitor.md](../wrap-capacitor.md).
 - Unit tests cover the reminder schedule, Back order, the choice of share and print actions and the service address. API tests cover allowed and refused origins.
-- Behavior on a phone or emulator is checked by hand with a checklist, and the results are recorded, including anything not run. There are no automated device tests and no Android build in CI.
+- Behavior on a phone or emulator is checked by hand with a checklist, and the results are recorded, including anything not run. There are no automated device tests and no Android build in CI. The latest results are in [test-results.md](../changes/android-app/test-results.md).
 
 ## Not included
 

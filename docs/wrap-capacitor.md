@@ -6,10 +6,10 @@ Budgify's Android app is a test build made with [Capacitor](https://capacitorjs.
 
 1. Install [Node.js](https://nodejs.org/) 24 or newer. The web app still works on Node 22; only the Android command line needs 24.
 2. Install [Android Studio](https://developer.android.com/studio). Its setup wizard installs the Android SDK. In **SDK Manager**, install the platform for API 37 (`compileSdkVersion` in `android/variables.gradle`).
-3. Install a JDK 21 or newer, or use the one in Android Studio. Set the environment variables, adjusting the paths, then open a new terminal:
+3. Install JDK 21. Gradle asks for that version, and the newer one in recent Android Studio versions (such as 25) fails. Set the environment variables, adjusting the paths, then open a new terminal:
 
 ```powershell
-setx JAVA_HOME "C:\Program Files\Android\Android Studio\jbr"
+setx JAVA_HOME "C:\Program Files\Android\openjdk\jdk-21.0.8"
 setx ANDROID_HOME "$env:LOCALAPPDATA\Android\Sdk"
 ```
 
