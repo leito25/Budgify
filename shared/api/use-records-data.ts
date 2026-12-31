@@ -91,26 +91,27 @@ export function useRecordsData(
 
 /**
  * The local app state with the server's records in place of one workspace's.
- * It is for display: writes start from the saved state, which holds none of them.
+ * Until they load it shows none, not what the device still holds. It is for
+ * display: writes start from the saved state, which holds none of the server's.
  */
 export function withRecordsData(
   local: AppState,
   mode: WorkspaceMode,
   data: RecordsData | null,
 ): AppState {
-  if (!data) return local;
   const workspace = local.workspaces[mode];
+  const records = data ?? { ...workspace, loans: [], payments: [], income: [] };
   return {
     ...local,
     workspaces: {
       ...local.workspaces,
       [mode]: {
         ...workspace,
-        region: data.region ?? workspace.region,
-        baseCurrency: data.baseCurrency,
-        loans: data.loans,
-        payments: data.payments,
-        income: data.income,
+        region: records.region ?? workspace.region,
+        baseCurrency: records.baseCurrency,
+        loans: records.loans,
+        payments: records.payments,
+        income: records.income,
       },
     },
   };

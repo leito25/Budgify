@@ -7,6 +7,7 @@ import {
   withRecordsData,
 } from "../../shared/api/use-records-data";
 import { createInitialState } from "../../shared/storage/seed";
+import { usedDevice } from "../fixtures/device-records";
 
 const data = (region: "CO" | "US"): RecordsData => ({
   region,
@@ -102,5 +103,16 @@ describe("the overlay", () => {
     expect(shown.workspaces.personal.baseCurrency).toBe("COP");
     expect(shown.workspaces.personal.region).toBe("US");
     expect(shown.workspaces.business).toBe(local.workspaces.business);
+  });
+
+  it("shows none of the device's records before the account's load", () => {
+    const local = createInitialState();
+    local.workspaces.personal = usedDevice();
+
+    const shown = withRecordsData(local, "personal", null);
+
+    const { loans, payments, income } = shown.workspaces.personal;
+    expect([loans, payments, income]).toEqual([[], [], []]);
+    expect(local.workspaces.personal.loans).not.toEqual([]);
   });
 });
