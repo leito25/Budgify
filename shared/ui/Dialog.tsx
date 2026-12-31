@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useCloser } from "../native/use-closer";
 
 export function Dialog({
   title,
@@ -12,6 +13,7 @@ export function Dialog({
   footer?: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  useCloser(true, onClose);
   useEffect(() => {
     const dialog = dialogRef.current;
     const previousFocus =

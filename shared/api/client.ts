@@ -1,4 +1,5 @@
 import { SignedOutError } from "../auth/session";
+import { servicePath } from "../native/service-url";
 
 export class ApiError extends Error {
   /** The server's message for each field it refused, by field name. */
@@ -82,7 +83,7 @@ export class ApiClient {
     const token = await this.token();
     let response: Response;
     try {
-      response = await fetch(path, {
+      response = await fetch(servicePath(path), {
         method,
         headers: {
           Authorization: `Bearer ${token}`,

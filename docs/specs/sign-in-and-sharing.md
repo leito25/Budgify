@@ -1,6 +1,6 @@
 # Sign-in, shared workspace, search and user menu
 
-This area covers how people sign in, how the Small Business workspace is shared, the top-bar search, the user menu, and how the app is hosted. The rest of the product is in [spec.md](../spec.md).
+This area covers how people sign in, how the Small Business workspace is shared, the top-bar search, the user menu, and how the app is hosted. Where the Android app differs is in [android-app.md](./android-app.md). The rest of the product is in [spec.md](../spec.md).
 
 ## Sign-in
 
@@ -8,7 +8,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
 - Sign-in uses Supabase Auth with an email and password. There is no sign-up page, password reset, Google sign-in or magic link. People are added in Supabase's dashboard.
 - The sign-in screen has an email field, a password field and one Sea Green button with Midnight text. A wrong email or password shows a plain message in text, not by color alone. It does not say which of the two was wrong.
 - The browser holds only Supabase's publishable key and the session it receives. The backend checks the session token on every request and takes the person from the token, never from the request body or URL.
-- The session is restored when the app reopens. Signing out ends it, clears the workspace lock and returns to the sign-in screen. After signing in, the app loads the account's saved choices and opens the Dashboard with them, or shows the workspace screen if there are none (see [workspace-preferences.md](./workspace-preferences.md)).
+- The session is restored when the app reopens. Signing out ends it, clears the workspace lock, removes the Android app's scheduled reminders and returns to the sign-in screen. After signing in, the app loads the account's saved choices and opens the Dashboard with them, or shows the workspace screen if there are none (see [workspace-preferences.md](./workspace-preferences.md)).
 - Signing in needs an internet connection.
 - The [Windows app](./windows-desktop-app.md) signs in the same way. Its session is separate from any browser's and survives closing the app and installing a newer build.
 - Everyone who can sign in can do everything. There are no roles or permissions.
@@ -16,7 +16,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
 ## Shared Small Business workspace
 
 - All signed-in people work on one Small Business workspace. Its loans, income entries and payments live in a Postgres database on Supabase and are read and written through the app's own API.
-- The Personal workspace's loans, income and payments stay local to the browser, or to the Windows app. They do not use the API and are not shared. The person's settings and their history use the API (see [personal-settings.md](./personal-settings.md)), as do their preferences (see [workspace-preferences.md](./workspace-preferences.md)), and so does each person's Money Mastery challenge progress, which is stored in the database in both workspaces and is never shared (see [financial-quest.md](./financial-quest.md)).
+- The Personal workspace's loans, income and payments stay local to the browser, or to the Windows or Android app. They do not use the API and are not shared. The person's settings and their history use the API (see [personal-settings.md](./personal-settings.md)), as do their preferences (see [workspace-preferences.md](./workspace-preferences.md)), and so does each person's Money Mastery challenge progress, which is stored in the database in both workspaces and is never shared (see [financial-quest.md](./financial-quest.md)).
 - Changes by one person show for the others the next time the page loads or the data is refreshed. There is no live update. If two people edit the same record, the last save wins.
 - Supabase starts with the Small Business sample data. The data in a browser's local storage is not moved to Supabase.
 
@@ -67,6 +67,7 @@ No secret is committed. Without these settings the app does not start in product
 - The same build runs on a developer's computer the way Render runs it, signed in against Supabase.
 - On the free plan the service sleeps when idle, so the first request after a pause is slow.
 - The [Windows app](./windows-desktop-app.md) has its own copy of the frontend and uses this service's API. It is not hosted.
+- The Android app bundles its own screens and calls this service over HTTPS. The service accepts cross-origin requests only from that app's origin, `https://localhost`. See [android-app.md](./android-app.md).
 
 ## Verification
 

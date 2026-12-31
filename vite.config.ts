@@ -1,9 +1,29 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { serviceAddress } from "./shared/native/service-url.ts";
 
-export default defineConfig({
+/** The Android app's screens run edge to edge, inside the display's safe areas. */
+const edgeToEdge = {
+  name: "edge-to-edge",
+  transformIndexHtml: (html: string) =>
+    html.replace("initial-scale=1.0", "initial-scale=1.0, viewport-fit=cover"),
+};
+
+/** The Android build carries the hosted service's address; the web build doesn't. */
+function androidOptions() {
+  const address = serviceAddress(process.env.BUDGIFY_SERVICE_URL);
+  return {
+    define: {
+      "import.meta.env.VITE_SERVICE_URL": JSON.stringify(address),
+    },
+    plugins: [react(), edgeToEdge],
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   base: "./",
   plugins: [react()],
+  ...(mode === "android" ? androidOptions() : {}),
   server: {
     proxy: {
       "/api": "http://127.0.0.1:8765",
@@ -39,4 +59,4 @@ export default defineConfig({
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },
-});
+}));

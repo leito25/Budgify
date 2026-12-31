@@ -31,7 +31,7 @@ This area covers Budgify installed on a Windows computer: what differs from the 
 
 - Sign-in, Small Business, personal and business settings, preferences and Money Mastery use the same hosted service and database as the web app. A change made in one appears in the other after a reload.
 - The service address is set when the app is run or packaged, and must use HTTPS. Without a valid address the app is not built.
-- The app forwards only `/api` and `/config.json` to the service. The API checks the sign-in on every request and accepts no cross-origin requests.
+- The app forwards only `/api` and `/config.json` to the service. The API checks the sign-in on every request and accepts no cross-origin requests from this app; the only allowed origin is the [Android app's](./android-app.md).
 - Supabase sign-in and exchange rates are reached over HTTPS, as on the web.
 - No secret, certificate or database setting is in the app. It holds the Supabase publishable key and the sign-in session.
 - Page code cannot use Node.js or the file system: `nodeIntegration` is off, and `contextIsolation` and the sandbox are on.

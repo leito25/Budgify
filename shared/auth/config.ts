@@ -1,3 +1,5 @@
+import { servicePath } from "../native/service-url";
+
 export interface AuthConfig {
   supabaseUrl: string;
   supabasePublishableKey: string;
@@ -23,7 +25,7 @@ function isAuthConfig(value: unknown): value is AuthConfig {
 export async function loadConfig(): Promise<AuthConfig> {
   let config: unknown;
   try {
-    const response = await fetch("/config.json");
+    const response = await fetch(servicePath("/config.json"));
     if (!response.ok) throw new ConfigError();
     config = await response.json();
   } catch {

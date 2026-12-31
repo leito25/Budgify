@@ -45,6 +45,7 @@ An empty section says there is nothing to show.
 - Headings and text use Instrument Sans, and amounts, dates and percentages use JetBrains Mono. Sections have no outlines or single-edge borders.
 - Loan status is written in words, not shown by color alone. Money is always shown with its currency.
 - On a phone the sheet fits the screen width.
+- In the Android app, printing opens Android's print dialog, and CSV export, for both reports, opens the share sheet. The content is the same as on the web. See [android-app.md](./android-app.md).
 
 ## CSV
 

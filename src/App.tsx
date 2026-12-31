@@ -75,9 +75,16 @@ import {
 } from "../shared/domain/workspace-updates";
 import { errorText } from "../shared/errors";
 import { useLiveExchangeRate } from "../shared/hooks/use-live-exchange-rate";
+import { clearExports, printPage, saveCsv } from "../shared/native/export";
+import { PhoneDataNotice } from "../shared/components/PhoneDataNotice";
+import { useSystemBars } from "../shared/native/system-bars";
+import { platformKey } from "../shared/native/wording";
+import { PaymentRemindersSection } from "./settings/PaymentRemindersSection";
+import { ThisPhoneSection } from "./settings/ThisPhoneSection";
+import { useAppReminders } from "../shared/reminders/use-app-reminders";
+import { useBackButton } from "../shared/native/use-back-button";
 import { makeId } from "../shared/ids";
 import { Dialog } from "../shared/ui/Dialog";
-import { downloadCsvFile } from "../shared/ui/download-csv";
 import { Field } from "../shared/ui/Field";
 import { statusBadge } from "../shared/ui/status-badge";
 import { validationMessage } from "../shared/ui/validation-message";
@@ -1406,6 +1413,7 @@ export default function App() {
   const [saveFailed, setSaveFailed] = useState(false);
 
   const resolvedTheme = useResolvedTheme(localState?.theme ?? "light");
+  useSystemBars(resolvedTheme);
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme;
   }, [resolvedTheme]);
@@ -1565,6 +1573,8 @@ export default function App() {
     if (leaveSettings) window.location.hash = "dashboard";
   }, [leaveSettings]);
 
+  useBackButton(leaveSettings ? null : view, sessionKey);
+
   const isCurrent = useCallback(
     () => manager !== null && manager.current()?.signInId === signInId,
     [manager, signInId],
@@ -1713,11 +1723,15 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
-  const t = (key: TranslationKey) => translate(language, key);
+  const t = (key: TranslationKey) => translate(language, platformKey(key));
   // Only a fresh, successful load can say the name is missing.
   const nameNotice =
     profile.loaded && !profile.profile?.name ? <NameNotice t={t} /> : null;
   const workspace = state ? state.workspaces[state.activeMode] : null;
+  const phoneNotice =
+    view === "dashboard" && state?.activeMode === "personal" ? (
+      <PhoneDataNotice closable t={t} />
+    ) : null;
   const aggregate = workspace
     ? aggregateWorkspace(
         workspace.loans,
@@ -1734,6 +1748,26 @@ export default function App() {
     },
     [isCurrent],
   );
+  // Records from before the preferences, or still loading, set no reminders.
+  const recordsReady =
+    restored &&
+    state?.activeMode === lockedWorkspace &&
+    (lockedWorkspace === "personal" || businessReady !== null);
+  const reminders = useAppReminders({
+    authReady: auth.status === "ready",
+    session,
+    preferences,
+    preferencesStore,
+    records: recordsReady ? workspace : null,
+    language,
+    isCurrent,
+    refreshRecords: business.refresh,
+  });
+  const signedOut = auth.status === "ready" && !session;
+  useEffect(() => {
+    void clearExports();
+  }, [signedOut]);
+
   useLiveExchangeRate(
     restored ? (workspace?.baseCurrency ?? null) : null,
     restored ? (workspace?.displayCurrency ?? null) : null,
@@ -2061,7 +2095,16 @@ export default function App() {
       todayDate(),
       { currency: conversion.currency, rate: conversion.rate },
     );
-    downloadCsvFile(csv, `budgify-${state.activeMode}-amortization.csv`);
+    const fileName = `budgify-${state.activeMode}-amortization.csv`;
+    runExport(saveCsv(csv, fileName), "export.failed");
+  }
+
+  /** Shows a failed save or print, and clears the message from an earlier try. */
+  function runExport(action: Promise<void>, failure: TranslationKey) {
+    setError((now) => (now === t(failure) ? "" : now));
+    action.catch(() => {
+      if (isCurrent()) setError(t(failure));
+    });
   }
 
   if (loading || auth.status === "loading")
@@ -2206,6 +2249,7 @@ export default function App() {
             {error}
           </div>
         )}
+        {phoneNotice}
         {view === "dashboard" && (
           <Dashboard
             state={state}
@@ -2266,7 +2310,8 @@ export default function App() {
             workspace={activeWorkspace}
             aggregate={aggregate}
             onCsv={downloadCsv}
-            onPrint={() => window.print()}
+            onPrint={() => runExport(printPage(), "print.failed")}
+            onExport={runExport}
             business={reportSources}
             t={t}
           />
@@ -2360,6 +2405,16 @@ export default function App() {
               onSave={savePreferences}
               t={t}
             />
+          }
+          appSections={
+            <>
+              <PaymentRemindersSection
+                reminders={reminders}
+                smallBusiness={activeWorkspace.mode === "business"}
+                t={t}
+              />
+              <ThisPhoneSection t={t} />
+            </>
           }
         />
       );

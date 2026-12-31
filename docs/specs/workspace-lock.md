@@ -6,8 +6,8 @@ This area covers how a session stays locked to one workspace and the indicator t
 
 - A session uses one workspace: the account's saved one, or the one chosen on the workspace screen.
 - The lock holds across reloads and open tabs.
-- It changes only when the person saves a different workspace in **Workspace preferences** on the Settings page, or when a reload finds that it was changed on another device. No other control, keyboard shortcut or address changes it.
-- Signing out, or being signed out because the session expired (the API answers `401`), clears the lock. The saved workspace stays with the account for the next sign-in, and the Personal data stays in the browser.
+- It changes only when the person saves a different workspace in **Workspace preferences** on the Settings page, or when a reload finds that it was changed on another device. No other control, keyboard shortcut or address changes it, and neither does the Android Back button.
+- Signing out, or being signed out because the session expired (the API answers `401`), clears the lock. In the Android app it also removes scheduled reminders. The saved workspace stays with the account for the next sign-in, and the Personal data stays in the browser.
 - A request or token refresh that finishes after a sign-out, a new sign-in or a workspace change never brings back the earlier workspace.
 - Any account can choose either workspace.
 

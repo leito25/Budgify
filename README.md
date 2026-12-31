@@ -83,4 +83,8 @@ On the free plan the service sleeps when idle and Supabase pauses an inactive pr
 
 An unsigned Windows app is available through Electron. With `BUDGIFY_SERVICE_URL` set to the hosted service's HTTPS address, `npm run desktop:start` runs it and `npm run desktop:package` builds the installer. See [docs/wrap-electron.md](docs/wrap-electron.md). It still needs the hosted service.
 
-No mobile app is shipped; [docs/wrap-capacitor.md](docs/wrap-capacitor.md) documents a future path.
+## Android app
+
+An Android test build is available through Capacitor. It bundles the same screens, uses the hosted service and can remind people of coming payments. Its Personal data stays on the phone. `npm run android:build` makes a debug APK; see [docs/wrap-capacitor.md](docs/wrap-capacitor.md) for setup, installing and limits. It is not on the Play Store.
+
+No iOS app is shipped.

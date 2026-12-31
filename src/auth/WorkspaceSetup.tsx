@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DesktopDataNotice } from "../../shared/components/DesktopDataNotice";
+import { PhoneDataNotice } from "../../shared/components/PhoneDataNotice";
 import { StorageBanner } from "../../shared/components/StorageBanner";
 import type { Preferences } from "../../shared/domain/preferences";
 import type {
@@ -117,6 +118,7 @@ export function WorkspaceSetup({
           {t(isDesktopApp() ? "desktop.privacy" : "signin.privacy")}
         </p>
         <DesktopDataNotice t={t} />
+        <PhoneDataNotice t={t} />
         <StorageBanner storageMode={storageMode} t={t} />
         {error && (
           <p role="alert" className="field-error">

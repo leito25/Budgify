@@ -1,5 +1,5 @@
-"""No origin may read the API across origins, the desktop app's included: the app
-forwards its requests from its own process instead."""
+"""The desktop app's origin may not read the API across origins: the app forwards
+its requests from its own process instead. The Android app's origin is in test_cors."""
 
 import pytest
 

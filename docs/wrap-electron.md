@@ -42,6 +42,6 @@ Do not change the `app://budgify` origin, the `appId` or the data folder: saved 
 
 ## How it works
 
-- The main process serves the built screens from `app://budgify` and forwards only `/api` and `/config.json` to the service, so the API accepts no cross-origin requests. Redirects are not followed.
+- The main process serves the built screens from `app://budgify` and forwards only `/api` and `/config.json` to the service, so the API needs no cross-origin access for this app. Redirects are not followed.
 - `nodeIntegration` is off, `contextIsolation` and the sandbox are on, and there is no preload script.
 - `npm run check` does not build or start the app. Check it by hand with the [checklist](./changes/windows-desktop-app/checklist.md).
