@@ -31,6 +31,7 @@ import {
   withBusinessData,
 } from "../shared/api/use-business-data";
 import { loadConfig } from "../shared/auth/config";
+import { DesktopDataNotice } from "../shared/components/DesktopDataNotice";
 import { NameNotice } from "../shared/components/NameNotice";
 import { UserMenu } from "../shared/components/UserMenu";
 import { useResolvedTheme } from "../shared/theme/theme";
@@ -2534,6 +2535,7 @@ export default function App() {
             </div>
           )}
           {renderPage()}
+          {state.activeMode === "personal" && <DesktopDataNotice t={t} />}
         </div>
       </main>
       {renderDialogs()}

@@ -2,7 +2,7 @@
 
 ## Core Architecture
 
-Budgify is a React single-page app served, together with its API, by one **FastAPI** service. Personal data stays in the browser, apart from each person's Money Mastery progress; the shared Small Business workspace and that progress live in **Postgres on Supabase**, reached only through the API. The service runs on **Render's free plan**. An **Android** test build is available through **Capacitor**; iOS and Electron apps are not shipped.
+Budgify is a React single-page app served, together with its API, by one **FastAPI** service. Personal data stays in the browser, apart from each person's Money Mastery progress; the shared Small Business workspace and that progress live in **Postgres on Supabase**, reached only through the API. The service runs on **Render's free plan**. An unsigned Windows app is available through **Electron** (see [wrap-electron.md](./wrap-electron.md)), and an Android test build through **Capacitor**; no iOS app is shipped. A wrapped app still needs the hosted service.
 
 - **Application Shell:** React with TypeScript, built by Vite into `dist/`, which FastAPI serves.
 - **Routing:** Client-side hash routing (in-app view state), so deep links work without server rewrite rules. Search results open a ledger through the hash.
@@ -10,7 +10,8 @@ Budgify is a React single-page app served, together with its API, by one **FastA
 - **Personal settings:** two tables, `profiles` (one row per person: name, address, email, phone, updated time) and `profile_history` (one row per save that changed something, with `{field: {from, to}}` as JSON text). Both are keyed by the person id from the sign-in token; on Postgres, migration `m0002` also turns on Row Level Security with a policy per table that allows `auth.uid()::text = person_id` (history can be read and added to, not changed). The API's own database role bypasses Row Level Security, so every settings query takes the person id and the API is the real protection.
 - **Sign-in:** Supabase Auth with email and password. The browser calls Supabase with `fetch` and holds only the publishable key and its session. The backend checks the token against the project's public keys (PyJWT) on every request and takes the person from it. There is no sign-up page; people are added in Supabase's dashboard.
 - **Database:** Postgres on Supabase in production (through the session pooler, with prepared statements off), SQLite in memory in tests. Search is case-insensitive on both; `api/shared/db.py` gives SQLite a Unicode-aware `lower()`.
-- **Runtime & Build Tooling:** Vite with relative asset paths (`./`), so the same build is bundled into the Android app and can later be wrapped for Electron. Python is managed with `uv`.
+- **Runtime & Build Tooling:** Vite with relative asset paths (`./`), so the same build is bundled into the Windows and Android apps. Python is managed with `uv`.
+- **Windows app:** `desktop/` holds the Electron main process (TypeScript, compiled to `dist-desktop/`). It serves the same `dist/` from `app://budgify` and forwards `/api` and `/config.json` to the hosted service. `electron-builder` makes a per-user NSIS installer. Both are development dependencies.
 - **Internationalization:** Full English/Spanish UI toggle covering every UI string; user-entered content is never translated or rewritten. All fonts are bundled locally.
 - **Currency Model:** Each workspace has a base currency and a separately chosen display currency, converted with a live rate cached locally.
 
@@ -40,14 +41,14 @@ Budgify is a React single-page app served, together with its API, by one **FastA
 - **Money Mastery progress:** One row per person and challenge in `challenge_progress` (wrong attempts, finished, revealed, finished time, and an `is_sample` flag). The score is counted from finished rows. `npm run seed -- --email <email>` adds sample progress for an account that has signed in, and `npm run empty -- --yes` removes sample progress and the other sample records.
 - **Session:** Supabase's session is kept in the browser's `localStorage`, restored when the app reopens and refreshed before it expires. A 401 from the API signs the person out.
 - **Sample Data & Reset:** Personal sample records are seeded in the browser and restored by a confirmed reset. Small Business sample records are written once on the server at first start, with a made-up `.ng` sample person.
-- **Storage Limits:** Browser profiles, the Android app and any future Electron installation use separate local storage. Clearing site data, private browsing or memory-only fallback can lose Personal data; make storage failures visible and do not promise cross-device recovery.
+- **Storage Limits:** Browser profiles, the Windows app and the Android app use separate local storage. Clearing site data, private browsing or memory-only fallback can lose Personal data; make storage failures visible and do not promise cross-device recovery.
 
 ## Android app
 
 - **Capacitor 9**, application ID `com.budgify.app`, with the web build bundled in the APK. Plugins: app (Back button and resume), local notifications (reminders), filesystem and share (CSV), and a small print plugin of our own. See [wrap-capacitor.md](wrap-capacitor.md).
 - **Code:** Android-only behavior is in `shared/native/` and `shared/reminders/`; the reminder schedule is in `shared/domain/reminders.ts`. The API allows cross-origin requests only from `https://localhost`.
 - **Build:** `npm run android:build` needs Node 24, a JDK and the Android SDK. The checks and CI need none of them and stay on Node 22.
-- **Not shipped:** iOS and Electron apps, a signed release, Play Store publishing and server push.
+- **Not shipped:** an iOS app, a signed release, Play Store publishing and server push.
 
 ## Hosting
 

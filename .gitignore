@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-desktop/
+release/
 test-results/
 playwright-report/
 .playwright-mcp/

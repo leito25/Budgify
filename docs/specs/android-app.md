@@ -100,4 +100,4 @@ This area covers the Android app: how it differs from the web app, and payment r
 
 ## Not included
 
-An iOS or Electron app, Play Store publishing, server push, email or SMS notifications, fingerprint or face unlock, moving or syncing Personal data between the browser and the app, and automatic updates.
+An iOS app, Play Store publishing, server push, email or SMS notifications, fingerprint or face unlock, moving or syncing Personal data between the browser and the app, and automatic updates.

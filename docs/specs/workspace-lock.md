@@ -30,7 +30,7 @@ This area covers how a session stays locked to one workspace and the indicator t
 
 ## Reset
 
-- **Reset** is in the footer of Personal sessions only.
+- **Reset** is in the footer of Personal sessions only. In the [Windows app](./windows-desktop-app.md), that footer also says that Personal records entered on the web do not appear in it, and Reset clears the app's data only.
 - It asks for confirmation, clears the local Personal data and local settings, restores the Personal sample records and stays in Personal. The account's saved workspace, currency and language are kept and applied again.
 - If the saved browser data is damaged, the recovery screen still offers Reset, because the app cannot read the Personal data.
 

@@ -2,3 +2,6 @@
 *.tsx text eol=lf
 *.css text eol=lf
 *.html text eol=lf
+desktop/*.json text eol=lf
+desktop/*.mjs text eol=lf
+desktop/*.yml text eol=lf

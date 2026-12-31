@@ -26,6 +26,7 @@ This area covers the choices saved with each account: workspace type, display cu
 - It has Workspace, Currency and Language, and **Continue**. It also asks for the region when the browser has not been set up.
 - It starts with what the browser last remembered, if that memory is this account's or is not recorded as any account's. A browser used before preferences were saved to accounts has memory of the second kind. The currency shown then follows the selected workspace's remembered currency.
 - If the browser's memory is another account's, the screen starts as on a new browser: Personal, US and USD. The language is English, unless the person picked one on the sign-in screen.
+- In the [Windows app](./windows-desktop-app.md), the screen also says that Personal records entered on the web do not appear in it.
 - Nothing is saved until **Continue**. If the save fails, the person stays on the screen, their selections stay, and the app says "Your preferences could not be saved".
 
 ## Changing the choices
@@ -48,7 +49,7 @@ This area covers the choices saved with each account: workspace type, display cu
 
 ## The browser's memory
 
-In the Android app this memory is the app's own, separate from the browser's.
+The [Windows app](./windows-desktop-app.md) and the Android app each keep their own memory, separate from any browser's, which works the same way.
 
 - The browser keeps a copy of the choices last used and which account they belong to. A signed-in session with saved choices always uses the saved ones.
 - The sign-in screen uses the language last used in the browser. After sign-in, the account's saved language replaces it.

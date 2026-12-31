@@ -44,6 +44,10 @@ export const es = {
   "signin.continue": "Continuar",
   "signin.privacy":
     "Los datos personales se quedan en este navegador y no se sincronizan. Pueden perderse si se borra el almacenamiento del navegador. Los datos de la pequeña empresa se comparten con tu equipo.",
+  "desktop.privacy":
+    "Los datos personales se quedan en este computador y no se sincronizan. Pueden perderse si se borran los datos de la aplicación. Los datos de la pequeña empresa se comparten con tu equipo.",
+  "desktop.separateData":
+    "Los registros personales ingresados en la web no aparecen en esta aplicación.",
   "workspace.personal": "Personal",
   "workspace.business": "Pequeña empresa",
   "workspace.region": "Región",
