@@ -13,12 +13,14 @@ import {
   fillLoanForm,
   getContrastPair,
   contrastRatio,
+  deviceStorage,
   signIn,
   signInOnly,
   signOut,
   unique,
   watchBrowserErrors,
 } from "./support";
+import { OWN_LOAN, usedDevice } from "../fixtures/device-records";
 
 test("language preference and session persist across reloads", async ({
   page,
@@ -182,7 +184,7 @@ test("exports base currency when a display conversion is unavailable", async ({
   expect(csv.split("\r\n")[0]).toContain("Payment (USD)");
 });
 
-test("sign-out keeps Personal data until a confirmed reset", async ({
+test("sign-out keeps Personal records until a confirmed reset", async ({
   page,
 }) => {
   const errors = watchBrowserErrors(page);
@@ -212,7 +214,7 @@ test("sign-out keeps Personal data until a confirmed reset", async ({
     await dialog.dismiss();
   });
   await page.getByRole("button", { name: "Reset sample data" }).click();
-  expect(resetWarning).toContain("Small Business data is not affected");
+  expect(resetWarning).toContain("on all your devices");
   await expect(
     page.getByRole("row").filter({ hasText: "Saved personal loan" }),
   ).toBeVisible();
@@ -289,7 +291,7 @@ test("a failed setup write is reported without opening the app", async ({
   expect(errors).toEqual([]);
 });
 
-test("the session and Personal data survive a browser restart", async ({
+test("the session and Personal records survive a browser restart", async ({
   browserName,
   baseURL,
 }) => {
@@ -364,15 +366,9 @@ test("a schema-4 profile is migrated, keeping Personal data and a backup", async
 }) => {
   const errors = watchBrowserErrors(page);
   await signIn(page);
-  await page.getByRole("link", { name: "Loans & Installments" }).click();
-  await page.getByRole("button", { name: "Add loan" }).click();
-  await fillLoanForm(page, "Legacy saved loan");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(
-    page.getByRole("row").filter({ hasText: "Legacy saved loan" }),
-  ).toBeVisible();
+  const device = usedDevice();
 
-  await page.evaluate(async () => {
+  await page.evaluate(async (personal) => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open("budgify");
       request.onsuccess = () => resolve(request.result);
@@ -385,10 +381,11 @@ test("a schema-4 profile is migrated, keeping Personal data and a backup", async
       request.onsuccess = () => {
         const record = JSON.parse(request.result) as {
           schemaVersion: number;
-          data: Record<string, unknown>;
+          data: Record<string, unknown> & { workspaces: { personal: unknown } };
         };
         record.schemaVersion = 4;
         record.data.schemaVersion = 4;
+        record.data.workspaces.personal = personal;
         record.data.userName = "Alex";
         record.data.isSignedIn = true;
         record.data.hasSignedIn = true;
@@ -400,12 +397,13 @@ test("a schema-4 profile is migrated, keeping Personal data and a backup", async
       transaction.onabort = () => reject(transaction.error);
     });
     database.close();
-  });
+  }, device);
 
   await page.reload();
-  await expect(
-    page.getByRole("row").filter({ hasText: "Legacy saved loan" }),
-  ).toBeVisible();
+  const offer = page.getByRole("dialog", {
+    name: "Copy your records to your account",
+  });
+  await expect(offer).toContainText("1 loan and 1 income entry");
   const readBackup = () =>
     page.evaluate(async () => {
       const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -425,9 +423,15 @@ test("a schema-4 profile is migrated, keeping Personal data and a backup", async
       return value;
     });
   expect(await readBackup()).toContain("Alex");
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Reset sample data" }).click();
-  await expect.poll(readBackup).toBeUndefined();
+  expect(await readBackup()).toContain(OWN_LOAN.name);
+  await offer.getByRole("button", { name: "Copy to my account" }).click();
+  await expect(offer).toBeHidden();
+  // What was copied leaves the backup too.
+  expect(await readBackup()).not.toContain(OWN_LOAN.name);
+  await page.getByRole("link", { name: "Loans & Installments" }).click();
+  await expect(
+    page.getByRole("row").filter({ hasText: OWN_LOAN.name }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -493,14 +497,14 @@ test("Small Business blocks a fourth active loan until simulated upgrade", async
   expect(errors).toEqual([]);
 });
 
-test("Personal data stays in the browser and never reaches the API", async ({
+test("Personal records are saved to the account, not to the browser", async ({
   page,
 }) => {
   const writes: string[] = [];
   page.on("request", (request) => {
-    const saved = request.url().includes("/api/preferences");
-    if (request.url().includes("/api/") && request.method() !== "GET" && !saved)
-      writes.push(`${request.method()} ${request.url()}`);
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/personal") && request.method() !== "GET")
+      writes.push(`${request.method()} ${pathname}`);
   });
   const name = `Personal only ${unique()}`;
   await signIn(page);
@@ -512,7 +516,9 @@ test("Personal data stays in the browser and never reaches the API", async ({
   await expect(row).toBeVisible();
   await page.reload();
   await expect(row).toBeVisible();
-  expect(writes).toEqual([]);
+  // The first is the new account's workspace.
+  expect(writes).toEqual(["POST /api/personal", "POST /api/personal/loans"]);
+  expect(await deviceStorage(page)).not.toContain(name);
 });
 
 test("Rate Helper shows workspace-specific reference rates and disclaimer", async ({
@@ -583,6 +589,9 @@ test("main screens have no automated accessibility violations", async ({
   const setupResults = await new AxeBuilder({ page }).analyze();
   expect(setupResults.violations, "workspace choice").toEqual([]);
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your money, in motion." }),
+  ).toBeVisible();
   await chooseTheme(page, "Dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const body = page.locator("body");
@@ -811,7 +820,7 @@ test("saved scenario progress is removed and Personal loans remain", async ({
   const errors = watchBrowserErrors(page);
   await signIn(page);
   // Put the saved state back to schema 5, as the previous version wrote it.
-  await page.evaluate(async () => {
+  await page.evaluate(async (personal) => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open("budgify");
       request.onsuccess = () => resolve(request.result);
@@ -824,10 +833,11 @@ test("saved scenario progress is removed and Personal loans remain", async ({
       request.onsuccess = () => {
         const record = JSON.parse(request.result) as {
           schemaVersion: number;
-          data: Record<string, unknown>;
+          data: Record<string, unknown> & { workspaces: { personal: unknown } };
         };
         record.schemaVersion = 5;
         record.data.schemaVersion = 5;
+        record.data.workspaces.personal = personal;
         record.data.gameProgress = { personal: { month: 3 } };
         store.put(JSON.stringify(record), "budgify-state");
       };
@@ -835,30 +845,12 @@ test("saved scenario progress is removed and Personal loans remain", async ({
       transaction.onerror = () => reject(transaction.error);
     });
     database.close();
-  });
+  }, usedDevice());
 
   await page.reload();
-  await page.getByRole("link", { name: "Loans & Installments" }).click();
-  await expect(
-    page.getByRole("row").filter({ hasText: "Personal microloan" }),
-  ).toBeVisible();
-  const saved = await page.evaluate(async () => {
-    const database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("budgify");
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    const records = await new Promise<unknown[]>((resolve, reject) => {
-      const request = database
-        .transaction("records")
-        .objectStore("records")
-        .getAll();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    database.close();
-    return JSON.stringify(records);
-  });
+  await page.getByRole("button", { name: "Not now" }).click();
+  const saved = await deviceStorage(page);
+  expect(saved).toContain(OWN_LOAN.name);
   expect(saved).not.toContain("gameProgress");
   expect(errors).toEqual([]);
 });
@@ -899,7 +891,9 @@ test("reset restores sample data and mobile layout has no horizontal overflow", 
   await page.setViewportSize({ width: 375, height: 667 });
   await page.getByRole("combobox", { name: "Idioma" }).selectOption("en");
   page.once("dialog", (dialog) => dialog.accept());
+  const reset = page.waitForResponse("**/api/personal/reset");
   await page.getByRole("button", { name: "Reset sample data" }).click();
+  await reset;
   await page.getByRole("link", { name: "Loans & Installments" }).click();
   await expect(
     page.getByRole("row").filter({ hasText: "Grocery installment" }),

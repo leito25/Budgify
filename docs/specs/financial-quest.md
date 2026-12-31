@@ -50,7 +50,7 @@ This area covers the Money Mastery tab, its 10 challenges and 5-level path, the 
 
 ## Storage and checking
 
-- Progress is stored in the database through the app's API, for Personal as well as Small Business. This is the one part of Personal that is not local to the browser. See [sign-in-and-sharing.md](./sign-in-and-sharing.md).
+- Progress is stored in the database through the app's API, for Personal as well as Small Business. See [sign-in-and-sharing.md](./sign-in-and-sharing.md).
 - Progress needs an internet connection, in both workspaces. Without one the challenges cannot be answered, and the app says so rather than showing progress that was not saved. A failed save is reported.
 - For each challenge the database holds the person, the challenge, the number of wrong attempts, whether it is finished, whether the answer was revealed, and when it was finished.
 - The backend checks every submitted answer. The correct answers are held by the backend, and a person gets the correct answer and explanation only after answering correctly or after the second wrong attempt.
@@ -64,7 +64,7 @@ This area covers the Money Mastery tab, its 10 challenges and 5-level path, the 
 - Progress saved before levels existed is used as it is. No database change is needed.
 - A person with no rows starts at 0.
 - `npm run seed -- --email <email>` adds 3 finished sample challenges for an account that has signed in and has no progress, so the path shows Level 1 complete, Level 2 current at challenge 4, and Levels 3 to 5 locked. Like the rest of that command, it refuses an account that already has settings unless `--force` is added, which replaces the settings and their history. `npm run empty` removes the sample progress along with the other sample records. The steps in `docs/Status.md` for clearing sample data in Supabase cover it as well.
-- Reset in the browser, offered only in a Personal session, clears the local Personal data and settings only. It does not change progress stored in the database.
+- Personal **Reset** does not change progress.
 
 ## Look
 

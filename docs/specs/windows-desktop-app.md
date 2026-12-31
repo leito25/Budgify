@@ -12,7 +12,7 @@ This area covers Budgify installed on a Windows computer: what differs from the 
 
 - The installer installs Budgify for the current Windows user, without administrator rights, and adds it to the Start menu with Budgify's icon.
 - The icon is a Midnight "B" on a Sea Green rounded square.
-- Installing a newer build keeps the Personal data, the sign-in session, the theme and the window position.
+- Installing a newer build keeps the sign-in session, the theme, the window position and any records not yet copied.
 - Uninstalling keeps the app's data in `%APPDATA%\Budgify`. To delete it, close Budgify and delete that folder.
 - There are no automatic updates.
 
@@ -29,27 +29,23 @@ This area covers Budgify installed on a Windows computer: what differs from the 
 
 ## The hosted service
 
-- Sign-in, Small Business, personal and business settings, preferences and Money Mastery use the same hosted service and database as the web app. A change made in one appears in the other after a reload.
+- Sign-in, Personal and Small Business records, personal and business settings, preferences and Money Mastery use the same hosted service and database as the web app. A change made in one appears in the other after a reload.
 - The service address is set when the app is run or packaged, and must use HTTPS. Without a valid address the app is not built.
 - The app forwards only `/api` and `/config.json` to the service. The API checks the sign-in on every request and accepts no cross-origin requests from this app; the only allowed origin is the [Android app's](./android-app.md).
 - Supabase sign-in and exchange rates are reached over HTTPS, as on the web.
 - No secret, certificate or database setting is in the app. It holds the Supabase publishable key and the sign-in session.
 - Page code cannot use Node.js or the file system: `nodeIntegration` is off, and `contextIsolation` and the sandbox are on.
 
-## Personal data
+## Personal records
 
-- Personal loans, income and payments stay on the computer and are never sent to the server.
-- The app's data is separate from any browser's. Records are not moved or synced between them.
-- The privacy note on the workspace screen speaks of this computer and the app's data, not of a browser.
-- The app says "Personal records entered on the web do not appear in this app." on the workspace screen and in the footer of every Personal page. In Spanish: "Los registros personales ingresados en la web no aparecen en esta aplicación." The web app does not show it.
-- The line is plain text in the current theme's supporting ink, with no border, and meets the 4.5:1 contrast ratio.
-- Anyone using the same Windows account may access the Personal data, whoever is signed in.
+- Personal records are the account's, the same as on the web. Requests for them go through the app's forwarding to the hosted service. See [personal-workspace.md](./personal-workspace.md).
+- Records that an earlier version saved on the computer stay there until they are copied to the account. Until then, anyone using the same Windows account may copy them.
 
 ## Without a connection
 
 - The window opens without waiting for the service. Sign-in waits for it, which can be slow after the service has been idle.
 - Opened without a connection, the app shows "Budgify could not load its settings. Check your connection and try again." with **Try again**, in Budgify's own screen. It never shows a browser error page.
-- Personal records cannot be opened from a fresh start without a connection. An app already open behaves as an already-open web page does.
+- Personal records, like Small Business, cannot be opened without a connection. An app already open behaves as an already-open web page does.
 
 ## Printing and CSV
 
@@ -60,8 +56,8 @@ This area covers Budgify installed on a Windows computer: what differs from the 
 
 - Unit tests cover the service address, the window size and position rules, and external link handling. API tests cover refused cross-origin requests. Each test takes under one second.
 - `npm run check` does not build or start the desktop app. Running and packaging it have their own commands.
-- There are no automated tests that drive the app and no installer build in CI. A manual checklist is completed on a Windows computer, and its results are recorded, including anything not run.
+- There are no automated tests that drive the app and no installer build in CI. A manual checklist is completed on a Windows computer, and its results are recorded, including anything not run. Personal records on the account have [their own checklist](../changes/personal-in-the-cloud/manual-checklist.md).
 
 ## Not included
 
-macOS or Linux apps, a signed installer, the Microsoft Store, automatic updates, notifications, a tray icon, moving or syncing Personal data, and more offline support than the web app has.
+macOS or Linux apps, a signed installer, the Microsoft Store, automatic updates, notifications, a tray icon, using Personal without a connection, and more offline support than the web app has.

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { TranslationKey } from "../i18n";
 import { useCloser } from "../native/use-closer";
-import type { SearchResult } from "./local-search";
+import type { SearchResult } from "./remote-search";
 
 interface SearchBoxProps {
   search: (text: string) => Promise<SearchResult[]>;

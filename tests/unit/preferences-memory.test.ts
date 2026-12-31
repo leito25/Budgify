@@ -3,10 +3,10 @@ import type { Preferences } from "../../shared/domain/preferences";
 import { rememberPreferences } from "../../shared/storage/preferences-memory";
 import { createInitialState } from "../../shared/storage/seed";
 
-const REMEMBERING = { owner: "ana", today: "2026-11-23" };
+const REMEMBERING = { owner: "ana" };
 
 function fresh() {
-  return { ...createInitialState("2026-11-23"), theme: "dark" as const };
+  return { ...createInitialState(), theme: "dark" as const };
 }
 
 describe("remembering saved choices", () => {

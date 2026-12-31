@@ -21,6 +21,7 @@ import {
   stubFetch,
   TEST_PASSWORD,
 } from "./fake-backend";
+import { usedDevice } from "../fixtures/device-records";
 
 Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
   configurable: true,
@@ -61,7 +62,7 @@ afterEach(() => {
 
 /** Opens the app signed in, with the workspace already chosen. */
 function seedWorkspace(mode: WorkspaceMode, region: Region) {
-  const state = createInitialState("2026-11-23", { [mode]: region });
+  const state = createInitialState({ [mode]: region });
   state.hasChosenWorkspace = true;
   state.activeMode = mode;
   server.preferences = {
@@ -227,9 +228,7 @@ describe("app workflows", { timeout: 5000 }, () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await findRow(/Renamed grocery/);
-      expect(savedState().workspaces.personal.loans[0].principalMinor).toBe(
-        270000,
-      );
+      expect(server.personal!.loans[0].principalMinor).toBe(270000);
     },
   );
 
@@ -245,9 +244,7 @@ describe("app workflows", { timeout: 5000 }, () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() =>
-        expect(savedState().workspaces.personal.loans[0].principalMinor).toBe(
-          minor,
-        ),
+        expect(server.personal!.loans[0].principalMinor).toBe(minor),
       );
     },
   );
@@ -265,9 +262,7 @@ describe("app workflows", { timeout: 5000 }, () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() =>
-        expect(savedState().workspaces.personal.income[0].amountMinor).toBe(
-          minor,
-        ),
+        expect(server.personal!.income[0].amountMinor).toBe(minor),
       );
     },
   );
@@ -298,7 +293,7 @@ describe("app workflows", { timeout: 5000 }, () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await findRow(/Renamed salary/);
-    expect(savedState().workspaces.personal.income[0].amountMinor).toBe(480000);
+    expect(server.personal!.income[0].amountMinor).toBe(480000);
     await navigate("Loans & Installments");
     const loan = getRow(/Grocery installment/);
     fireEvent.click(within(loan).getByRole("button", { name: "Edit" }));
@@ -307,9 +302,7 @@ describe("app workflows", { timeout: 5000 }, () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await findRow(/Renamed grocery/);
-    expect(savedState().workspaces.personal.loans[0].principalMinor).toBe(
-      270000,
-    );
+    expect(server.personal!.loans[0].principalMinor).toBe(270000);
   });
 
   it("keeps the editor currency stable if a rate arrives while editing", async () => {
@@ -345,9 +338,7 @@ describe("app workflows", { timeout: 5000 }, () => {
     expect(screen.getByText("Enter amounts in USD.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(savedState().workspaces.personal.income[0].amountMinor).toBe(
-        12345,
-      ),
+      expect(server.personal!.income[0].amountMinor).toBe(12345),
     );
   });
 
@@ -447,7 +438,7 @@ describe("app workflows", { timeout: 5000 }, () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     const loan = await addLoan("Unit loan");
     expect(loan.textContent).toContain("Unit loan");
-    expect(savedState().workspaces.personal.loans).toHaveLength(3);
+    expect(server.personal!.loans).toHaveLength(3);
   });
 
   it("edits a loan and finds it with the ledger search", async () => {
@@ -584,7 +575,7 @@ describe("app workflows", { timeout: 5000 }, () => {
     expect(localStorage.getItem("budgify-session")).toBeNull();
     await signInAgain();
     await screen.findByRole("heading", { name: "Your money, in motion." });
-    expect(savedState().workspaces.personal.loans).toHaveLength(2);
+    expect(server.personal!.loans).toHaveLength(2);
   });
 
   it("does not carry the selected challenge to the next sign-in", async () => {
@@ -770,7 +761,7 @@ describe("app workflows", { timeout: 5000 }, () => {
     expect(savedState().workspaces.business.displayCurrency).toBe("COP");
   });
 
-  it("searches Personal records locally and opens the ledger with the record highlighted", async () => {
+  it("searches Personal records on the server and opens the ledger with the record highlighted", async () => {
     await signIn();
     fireEvent.change(
       screen.getByRole("combobox", { name: "Search loans and income" }),
@@ -782,7 +773,8 @@ describe("app workflows", { timeout: 5000 }, () => {
       await screen.findByRole("option", { name: /Personal microloan/ }),
     );
     await screen.findByRole("heading", { name: "Loans & Installments" });
-    expect(window.location.hash).toBe("#loans/personal-microloan");
+    expect(window.location.hash).toBe("#loans/sample-microloan");
+    expect(server.requests).toContain("GET /api/personal/search?q=MICRO");
     const row = getRow(/Personal microloan/);
     expect(row.className).toBe("highlighted");
     expect(getRow(/Grocery installment/).className).toBe("");
@@ -1108,8 +1100,8 @@ describe("workspace lock", () => {
   it("sends nothing to Small Business routes from Personal", async () => {
     const backend = await openLocked("personal");
     await navigate("Income & Balance");
-    addIncome("Local only");
-    await findRow(/Local only/);
+    addIncome("Own sale");
+    await findRow(/Own sale/);
     change("Search loans and income", "micro");
     await screen.findByRole("option", { name: /Personal microloan/ });
     expect(
@@ -1134,6 +1126,13 @@ describe("workspace lock", () => {
     const edited = await findRow(/Edited sale/);
     fireEvent.click(within(edited).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(queryRow(/Edited sale/)).toBeNull());
+    expect(backend.requests.join()).not.toContain("/api/personal");
+    expect(savedState().workspaces.personal).toEqual(personal);
+  });
+
+  it("leaves Personal records alone while settling and changing currency", async () => {
+    const backend = await openLocked("business");
+    const personal = savedState().workspaces.personal;
     await navigate("Payment Calendar");
     fireEvent.click(
       screen.getAllByRole("button", { name: "Mark paid in full" })[0],
@@ -1143,6 +1142,7 @@ describe("workspace lock", () => {
     await waitFor(() =>
       expect(savedState().workspaces.business.displayCurrency).toBe("USD"),
     );
+    expect(backend.requests.join()).not.toContain("/api/personal");
     // The account has one currency; the Personal records stay as they were.
     expect(savedState().workspaces.personal).toEqual({
       ...personal,
@@ -1228,9 +1228,9 @@ describe("workspace lock", () => {
     await findRow(/Monthly sales/);
     expect(indicator().textContent).toContain("Small Business");
     expect(screen.queryByLabelText("Source")).toBeNull();
-    expect(
-      savedState().workspaces.personal.income.map((entry) => entry.source),
-    ).not.toContain("Unsaved");
+    expect(server.personal!.income.map((entry) => entry.source)).not.toContain(
+      "Unsaved",
+    );
   });
 
   it("resets a Personal session and stays in Personal", async () => {
@@ -1244,7 +1244,7 @@ describe("workspace lock", () => {
     expect(indicator().textContent).toContain("Personal");
     expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
     expect(savedState()).toMatchObject({ hasChosenWorkspace: true });
-    expect(savedState().workspaces.personal.income).toHaveLength(2);
+    expect(server.personal!.income).toHaveLength(2);
   });
 
   it("offers no Reset in Small Business", async () => {
@@ -1345,7 +1345,7 @@ describe("saved preferences", () => {
   });
 
   it("gives the next account nothing of the previous one's", async () => {
-    const state = createInitialState("2026-11-23");
+    const state = createInitialState();
     state.hasChosenWorkspace = true;
     state.activeMode = "business";
     state.language = "es";
@@ -1435,4 +1435,220 @@ describe("saved preferences", () => {
       expect(savedState().workspaces.personal.displayCurrency).toBe("COP");
     },
   );
+});
+
+describe("Personal records on the account", { timeout: 5000 }, () => {
+  const HOME = "Your money, in motion.";
+  const OFFER = "Copy your records to your account";
+
+  /** A device where an earlier version saved records of the person's own. */
+  function seedEarlierRecords(mode: WorkspaceMode = "personal") {
+    seedWorkspace(mode, "US");
+    const state = savedState();
+    state.workspaces.personal = usedDevice();
+    localStorage.setItem(
+      "budgify-state",
+      JSON.stringify({ schemaVersion: CURRENT_SCHEMA_VERSION, data: state }),
+    );
+    seedSession(mode);
+  }
+
+  async function open() {
+    render(<App />);
+    await screen.findByRole("heading", { name: HOME });
+  }
+
+  const offer = () => screen.queryByRole("heading", { name: OFFER });
+
+  it("shows the server's records and stores none of them", async () => {
+    await signIn();
+    server.personal!.income[0].source = "From another device";
+    cleanup();
+    await open();
+    await navigate("Income & Balance");
+
+    expect(getRow(/From another device/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "Dashboard" }));
+    chooseTheme("Dark");
+    await waitFor(() => expect(savedState().theme).toBe("dark"));
+    expect(savedState().workspaces.personal).toMatchObject({
+      loans: [],
+      payments: [],
+      income: [],
+    });
+  });
+
+  it("shows a message and retry when they cannot be loaded", async () => {
+    server.failPersonalLoad = true;
+    seedWorkspace("personal", "US");
+    render(<App />);
+    await screen.findByText("Your records could not be loaded");
+    expect(screen.queryByRole("heading", { name: HOME })).toBeNull();
+
+    server.failPersonalLoad = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByRole("heading", { name: HOME });
+  });
+
+  it("keeps the form and what was typed when a save fails", async () => {
+    await signIn();
+    await navigate("Income & Balance");
+    server.failWrites = true;
+    fireEvent.click(screen.getByRole("button", { name: "Add income" }));
+    const source = screen.getByLabelText("Source") as HTMLInputElement;
+    fireEvent.change(source, { target: { value: "Lost" } });
+    fireEvent.change(screen.getByLabelText("Amount"), {
+      target: { value: "10" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Your change could not be saved",
+    );
+    expect(source.value).toBe("Lost");
+    expect(queryRow(/Lost/)).toBeNull();
+  });
+
+  it.each(["GET", "POST"])(
+    "shows and stores nothing for a %s answered after sign-out",
+    async (method) => {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const handle = server.handle.bind(server);
+      let held = false;
+      server.handle = async (url, init) => {
+        const answer = await handle(url, init);
+        const match =
+          url.startsWith("/api/personal") &&
+          (init?.method ?? "GET") === method &&
+          url !== "/api/personal/copies";
+        // The first POST creates the workspace; hold a later save.
+        if (match && !(method === "POST" && url === "/api/personal")) {
+          held = true;
+          await gate;
+        }
+        return answer;
+      };
+      seedWorkspace("personal", "US");
+      seedSession("personal");
+      render(<App />);
+      if (method === "POST") {
+        await screen.findByRole("heading", { name: HOME });
+        await navigate("Income & Balance");
+        fireEvent.click(screen.getByRole("button", { name: "Add income" }));
+        fireEvent.change(screen.getByLabelText("Source"), {
+          target: { value: "Late" },
+        });
+        fireEvent.change(screen.getByLabelText("Amount"), {
+          target: { value: "10" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      }
+      await waitFor(() => expect(held).toBe(true));
+      // Another tab signs out.
+      localStorage.removeItem("budgify-session");
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: "budgify-session" }),
+      );
+      await screen.findByLabelText("Email");
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(screen.queryByText(/Grocery installment|Late/)).toBeNull();
+      expect(localStorage.getItem("budgify-state")).not.toMatch(
+        /Grocery installment|Late/,
+      );
+    },
+  );
+
+  it("offers the copy once, and keeps it in Settings after Not now", async () => {
+    seedEarlierRecords();
+    await open();
+    await screen.findByRole("heading", { name: OFFER });
+    expect(screen.queryByText("Sewing machine")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    await waitFor(() => expect(savedState().copyOfferClosed).toBe(true));
+    cleanup();
+    await open();
+
+    expect(offer()).toBeNull();
+    expect(server.requests).not.toContain("POST /api/personal/copies");
+    window.location.hash = "settings";
+    await screen.findByRole("heading", { name: "Records on this browser" });
+    fireEvent.click(screen.getByRole("button", { name: "Copy to my account" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "Records on this browser" }),
+      ).toBeNull(),
+    );
+    expect(server.personal!.loans).toHaveLength(3);
+  });
+
+  it("copies from the offer and shows the records", async () => {
+    seedEarlierRecords();
+    await open();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Copy to my account" }),
+    );
+    await waitFor(() => expect(offer()).toBeNull());
+    await navigate("Loans & Installments");
+
+    await findRow(/Sewing machine/);
+    expect(savedState().workspaces.personal.loans).toEqual([]);
+  });
+
+  it("makes no offer in Small Business", async () => {
+    seedEarlierRecords("business");
+    await open();
+
+    expect(offer()).toBeNull();
+    expect(savedState().workspaces.personal.loans).toHaveLength(3);
+  });
+
+  it("resets through the API and keeps the device's records", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    seedEarlierRecords();
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+    server.personal!.income.pop();
+    const kept = savedState().workspaces.personal;
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset sample data" }));
+
+    await waitFor(() =>
+      expect(server.requests).toContain("POST /api/personal/reset"),
+    );
+    expect(window.confirm).toHaveBeenCalledWith(
+      "Reset replaces your Personal records with the samples on all your devices. Continue?",
+    );
+    expect(savedState().workspaces.personal).toEqual(kept);
+  });
+
+  it("says when a reset fails", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await signIn();
+    server.failWrites = true;
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset sample data" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Your change could not be saved",
+    );
+  });
+
+  it("warns that the recovery reset loses uncopied records", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    localStorage.setItem("budgify-state", "invalid");
+    render(<App />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Reset sample data" }),
+    );
+
+    expect(confirm.mock.calls[0][0]).toContain(
+      "Records not yet copied to your account will be lost.",
+    );
+  });
 });

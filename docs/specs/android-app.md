@@ -13,7 +13,7 @@ This area covers the Android app: how it differs from the web app, and payment r
 
 ## Connection and service
 
-- Sign-in, Small Business, personal and business settings, preferences and Money Mastery use the same hosted service as the web app.
+- Sign-in, Personal and Small Business records, personal and business settings, preferences and Money Mastery use the same hosted service as the web app.
 - The app connects only over HTTPS: to the hosted service, to Supabase for sign-in and to the exchange-rate service. It gets the Supabase address and publishable key from the hosted service.
 - The hosted service's address is set when the app is built. The build fails if it is missing or not HTTPS.
 - The API accepts cross-origin requests only from the app's origin, `https://localhost`, and still checks the sign-in on every request where the web does. Other Capacitor apps can use the same origin, so the origin does not prove which app is calling.
@@ -23,16 +23,15 @@ This area covers the Android app: how it differs from the web app, and payment r
 
 - The app opens its own screens, never a browser error page.
 - The same features need a connection as on the web.
-- Starting the app without a connection shows a Budgify screen with a plain message and **Try again**, because the saved preferences must load first. This applies to Personal too.
-- An app that is already open keeps the Personal workspace working, as an open web page does.
+- Starting the app without a connection shows a Budgify screen with a plain message and **Try again**, because the saved preferences must load first.
+- An app that is already open keeps showing what it loaded, as an open web page does, but cannot save.
 
-## Data on the phone
+## Records
 
-- The app's data is separate from the browser's. Personal records entered on the web do not appear in the app, and records entered in the app do not appear on the web. A new install starts with the Personal sample records.
-- Personal loans, income and payments stay on the phone and are never sent to the server.
+- Personal and Small Business records are the account's, the same as on the web. See [personal-workspace.md](./personal-workspace.md).
+- Records that an earlier version saved on the phone stay there until they are copied to the account. Updating the app keeps them.
 - Android backup and device transfer are off for all app data, including the sign-in session.
-- Uninstalling the app, or clearing its storage in Android, deletes its Personal data. It cannot be recovered.
-- The app says this in two places: on the workspace screen, and under **This phone** on the Settings page. In a Personal session the Dashboard also shows it as a notice until the person closes it.
+- Uninstalling the app, or clearing its storage in Android, deletes records not yet copied. Records saved to the account are kept.
 - Text that says "this browser" on the web says "this phone" in the app.
 
 ## Sharing, printing and Back
@@ -60,21 +59,21 @@ This area covers the Android app: how it differs from the web app, and payment r
 - Android's notification permission is requested only when the person turns the switch on.
 - If permission is refused, or later blocked in Android's settings, the section says that notifications are blocked and how to allow them. The switch shows off, and everything else keeps working.
 - The choice is stored on the phone, separately for each account. It is not saved to the server. Personal **Reset** keeps it.
-- In Small Business the section says that reminders can be out of date until the app is opened.
+- In both workspaces the section says that reminders can be out of date until the app is opened.
 
 ### What is scheduled
 
-- Each unpaid installment in the active workspace gets a reminder at 9:00 local time 3 days before its due date, and another at 9:00 on the due date. Times already past are skipped. There are no reminders after the due date.
+- Each unpaid installment of the account's records in the active workspace gets a reminder at 9:00 local time 3 days before its due date, and another at 9:00 on the due date. Times already past are skipped. There are no reminders after the due date.
 - Only the soonest 400 reminders are scheduled. Later ones are added when reminders next update.
 - Android may deliver a reminder late to save battery.
 - A reminder shows the loan name and due date, never an amount, in the account's language. The loan name stays as entered. Its details are hidden on the lock screen when Android is set to hide private content.
 - Opening a reminder opens the app.
-- Reminders are scheduled on the phone, with no push service. No loan data leaves the phone for them. They remain after the phone restarts.
+- Reminders are scheduled on the phone, with no push service. No loan data is sent anywhere to schedule them. They remain after the phone restarts.
 
 ### Keeping them current
 
 - Reminders update when a loan or payment changes in the app, when the account's language changes, and when the app is started or brought back to the front. Settling an installment or deleting a loan removes its reminders.
-- In Small Business, changes made by others or on the web reach the reminders only when the app is next started or brought back to the front with a connection.
+- Changes made on another device, or by others in Small Business, reach the reminders only when the app is next started or brought back to the front with a connection.
 - If the loans cannot be loaded, the reminders already scheduled stay.
 - A change of time zone takes effect at the next update.
 
@@ -96,8 +95,8 @@ This area covers the Android app: how it differs from the web app, and payment r
 
 - The Android build has its own command. `npm run check` does not need the Android SDK. Build steps for Windows are in [wrap-capacitor.md](../wrap-capacitor.md).
 - Unit tests cover the reminder schedule, Back order, the choice of share and print actions and the service address. API tests cover allowed and refused origins.
-- Behavior on a phone or emulator is checked by hand with a checklist, and the results are recorded, including anything not run. There are no automated device tests and no Android build in CI. The latest results are in [test-results.md](../changes/android-app/test-results.md).
+- Behavior on a phone or emulator is checked by hand with a checklist, and the results are recorded, including anything not run. There are no automated device tests and no Android build in CI. The latest results are in [test-results.md](../changes/android-app/test-results.md), and for Personal records on the account in [this checklist](../changes/personal-in-the-cloud/manual-checklist.md).
 
 ## Not included
 
-An iOS app, Play Store publishing, server push, email or SMS notifications, fingerprint or face unlock, moving or syncing Personal data between the browser and the app, and automatic updates.
+An iOS app, Play Store publishing, server push, email or SMS notifications, fingerprint or face unlock, using Personal without a connection, and automatic updates.

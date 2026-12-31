@@ -479,3 +479,125 @@ class AnswerIn(ApiModel):
 class AnswerOut(ApiModel):
     result: Literal["correct", "wrong", "revealed", "finished"]
     challenge: ChallengeEntry
+
+
+class PersonalLoanOut(ApiModel):
+    id: str
+    name: str
+    description: str
+    principal_minor: int
+    term_months: int
+    rate: float
+    rate_basis: str
+    interest_type: str
+    penalty_rate_annual: float
+    first_due_date: str
+    created_at: str
+
+
+class PersonalPaymentOut(ApiModel):
+    loan_id: str
+    installment_index: int
+    paid_date: str
+    scheduled_amount_minor: int
+    penalty_minor: int
+    total_paid_minor: int
+
+
+class PersonalIncomeOut(ApiModel):
+    id: str
+    source: str
+    description: str
+    amount_minor: int
+    date_received: str
+    frequency: str
+
+
+class PersonalWorkspaceOut(ApiModel):
+    base_currency: CurrencyChoice
+    loans: list[PersonalLoanOut]
+    payments: list[PersonalPaymentOut]
+    income: list[PersonalIncomeOut]
+
+
+class PersonalWorkspaceIn(ApiModel):
+    base_currency: CurrencyChoice
+
+
+def personal_loan_out(row: Row[Any]) -> PersonalLoanOut:
+    return PersonalLoanOut.model_validate(row._mapping, by_name=True)
+
+
+def personal_payment_out(row: Row[Any]) -> PersonalPaymentOut:
+    return PersonalPaymentOut.model_validate(row._mapping, by_name=True)
+
+
+def personal_income_out(row: Row[Any]) -> PersonalIncomeOut:
+    return PersonalIncomeOut.model_validate(row._mapping, by_name=True)
+
+
+# A copy is checked by the app's own rules (shared/domain/validation.ts), which
+# allow more than the edit forms' API does. The limits only bound the request.
+COPY_TERM_MAX = 100_000
+COPY_RATE_MAX = 10**9
+COPY_LOANS_MAX = 1_000
+COPY_INCOME_MAX = 5_000
+COPY_PAYMENTS_MAX = 20_000
+LongText = Annotated[str, StringConstraints(max_length=10_000)]
+CopyName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10_000)
+]
+DeviceId = Annotated[str, StringConstraints(min_length=1, max_length=100)]
+PositiveMinor = Annotated[int, Field(gt=0, le=MAX_MINOR)]
+CopyRate = Annotated[float, Field(ge=0, le=COPY_RATE_MAX, allow_inf_nan=False)]
+
+
+class CopyLoan(ApiModel):
+    id: DeviceId
+    name: CopyName
+    description: LongText = ""
+    principal_minor: PositiveMinor
+    term_months: Annotated[int, Field(gt=0, le=COPY_TERM_MAX)]
+    rate: CopyRate
+    rate_basis: Literal["monthly_nominal", "effective_annual", "apr"]
+    interest_type: Literal["simple", "compound"]
+    penalty_rate_annual: CopyRate
+    first_due_date: date
+    created_at: date
+
+
+class CopyPayment(ApiModel):
+    loan_id: DeviceId
+    installment_index: Annotated[int, Field(ge=0, le=COPY_TERM_MAX)]
+    paid_date: date
+    scheduled_amount_minor: Minor
+    penalty_minor: Minor
+    total_paid_minor: Minor
+
+
+class CopyIncome(ApiModel):
+    source: CopyName
+    description: LongText = ""
+    amount_minor: PositiveMinor
+    date_received: date
+    frequency: Literal["one_time", "recurring"]
+
+
+class CopyIn(ApiModel):
+    copy_id: DeviceId
+    base_currency: CurrencyChoice
+    loans: Annotated[list[CopyLoan], Field(max_length=COPY_LOANS_MAX)]
+    payments: Annotated[list[CopyPayment], Field(max_length=COPY_PAYMENTS_MAX)]
+    income: Annotated[list[CopyIncome], Field(max_length=COPY_INCOME_MAX)]
+
+    @model_validator(mode="after")
+    def _payments_fit_the_loans(self) -> CopyIn:
+        loan_ids = {loan.id for loan in self.loans}
+        settled = {(p.loan_id, p.installment_index) for p in self.payments}
+        if (
+            len(loan_ids) != len(self.loans)
+            or len(settled) != len(self.payments)
+            or any(payment.loan_id not in loan_ids for payment in self.payments)
+        ):
+            raise ValueError("Each payment must settle one copied loan once.")
+        return self

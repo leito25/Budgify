@@ -6,18 +6,15 @@ test("the web app shows nothing that belongs to the Android app", async ({
 }) => {
   const errors = watchBrowserErrors(page);
   await signIn(page);
-  const notice = page.getByText("entered on the web do not appear");
-  await expect(notice).toHaveCount(0);
 
   await page.goto("/#settings");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Payment reminders" }),
   ).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "This phone" })).toHaveCount(
-    0,
-  );
-  await expect(notice).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: /^Records on this/ }),
+  ).toHaveCount(0);
 
   await page.goto("/#reports");
   const downloading = page.waitForEvent("download");

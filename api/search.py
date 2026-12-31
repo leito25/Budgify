@@ -1,7 +1,7 @@
-from sqlalchemy import Connection, func, select
+from sqlalchemy import Connection, CursorResult, Table, func, select
 
 from api.shared.schemas import SearchResult
-from api.shared.tables import income, loans
+from api.shared.tables import income, loans, personal_income, personal_loans
 
 MAX_RESULTS = 20
 # "!" rather than a backslash: its meaning does not depend on how the database
@@ -16,27 +16,34 @@ def like_pattern(text: str) -> str:
     return f"%{escaped}%"
 
 
-def search_workspace(connection: Connection, text: str) -> list[SearchResult]:
+def search_workspace(
+    connection: Connection, text: str, owner: str | None = None
+) -> list[SearchResult]:
+    """Search Small Business, or with an owner, that person's Personal records."""
     query = text.strip()
     if not query:
         return []
     pattern = like_pattern(query)
-    loan_rows = connection.execute(
-        select(loans.c.id, loans.c.name)
-        .where(func.lower(loans.c.name).like(pattern, escape=ESCAPE))
-        .order_by(loans.c.name)
-        .limit(MAX_RESULTS)
-    )
-    income_rows = connection.execute(
-        select(income.c.id, income.c.source)
-        .where(func.lower(income.c.source).like(pattern, escape=ESCAPE))
-        .order_by(income.c.source)
-        .limit(MAX_RESULTS)
-    )
+    loan_table = loans if owner is None else personal_loans
+    income_table = income if owner is None else personal_income
+
+    def matching(table: Table, label: str) -> CursorResult:
+        name = table.c[label]
+        wanted = (
+            select(table.c.id, name.label("name"))
+            .where(func.lower(name).like(pattern, escape=ESCAPE))
+            .order_by(name)
+            .limit(MAX_RESULTS)
+        )
+        if owner is not None:
+            wanted = wanted.where(table.c.person_id == owner)
+        return connection.execute(wanted)
+
     return [
-        *(SearchResult(kind="loan", id=row.id, name=row.name) for row in loan_rows),
-        *(
-            SearchResult(kind="income", id=row.id, name=row.source)
-            for row in income_rows
-        ),
+        SearchResult(kind=kind, id=row.id, name=row.name)
+        for kind, table, label in (
+            ("loan", loan_table, "name"),
+            ("income", income_table, "source"),
+        )
+        for row in matching(table, label)
     ]

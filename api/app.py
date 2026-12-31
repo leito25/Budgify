@@ -5,12 +5,13 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
+from starlette.middleware.base import RequestResponseEndpoint
 
 from api import routes
 from api.migrations import migrate
@@ -44,6 +45,15 @@ def refuse_invalid_request(_request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": problems}, status_code=422)
 
 
+async def keep_personal_out_of_caches(
+    request: Request, call_next: RequestResponseEndpoint
+) -> Response:
+    response = await call_next(request)
+    if request.url.path.startswith("/api/personal"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def create_app(
     settings: Settings,
     verifier: TokenVerifier,
@@ -67,6 +77,7 @@ def create_app(
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
+    app.middleware("http")(keep_personal_out_of_caches)
     app.state.settings = settings
     app.state.verifier = verifier
     app.state.engine = engine

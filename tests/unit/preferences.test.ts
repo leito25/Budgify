@@ -54,7 +54,7 @@ describe("changes", () => {
 
 /** A set-up browser that last used Small Business in Spanish. */
 function memory(owner?: string): AppState {
-  const state = createInitialState("2026-11-23");
+  const state = createInitialState();
   state.hasChosenWorkspace = true;
   state.activeMode = "business";
   state.language = "es";
@@ -89,7 +89,7 @@ describe("the workspace screen's starting values", () => {
   });
 
   it("use the base currency on a browser that is not set up", () => {
-    const state = createInitialState("2026-11-23");
+    const state = createInitialState();
     expect(startingPreferences(state, "ana")).toEqual(AS_NEW);
     expect(rememberedCurrency(state, "ana", "business")).toBeNull();
   });

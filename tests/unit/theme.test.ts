@@ -33,7 +33,7 @@ afterEach(() => vi.unstubAllGlobals());
 // storage.test.ts, where the repository lives.
 describe("theme", () => {
   it("is Light by default", () => {
-    expect(createInitialState("2026-11-23").theme).toBe("light");
+    expect(createInitialState().theme).toBe("light");
     stubDevice(true);
     const { result } = renderHook(() => useResolvedTheme("light"));
     expect(result.current).toBe("light");

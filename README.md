@@ -1,6 +1,6 @@
 # Budgify
 
-Budgify is a debt and cash-flow planner for Personal and Small Business workspaces in Colombia (COP) and the United States (USD). People sign in with an email and password. Personal data stays in the browser; the Small Business workspace is shared by a small team through a FastAPI backend with its data in Postgres on Supabase. All calculated amounts are estimates, not contractual amounts or financial advice.
+Budgify is a debt and cash-flow planner for Personal and Small Business workspaces in Colombia (COP) and the United States (USD). People sign in with an email and password. Personal records are saved to each person's account and only that person sees them; the Small Business workspace is shared by a small team. Both go through a FastAPI backend with its data in Postgres on Supabase. All calculated amounts are estimates, not contractual amounts or financial advice.
 
 The product is described in [docs/spec.md](docs/spec.md) and [docs/specs/sign-in-and-sharing.md](docs/specs/sign-in-and-sharing.md).
 
@@ -36,7 +36,7 @@ For development with hot reload, run `npm run dev:api` and `npm run dev` in two 
 
 `npm run seed` restores the sample settings and history for the sample person, and the Small Business sample records if none remain. `npm run seed -- --email <email>` gives the sample settings to an account that has already signed in. An account that already has settings is refused unless you add `--force`, which replaces them and their history. `npm run empty` deletes loans, payments and income and never touches anyone's settings or history. Both read `DATABASE_URL` from `.env` and are safe to run twice.
 
-Signing in and using Small Business need an internet connection. The Personal workspace keeps working in an already-open page without one. There is no service worker, so an offline first visit or reload is not guaranteed.
+Signing in, and loading or saving records in either workspace, need an internet connection. There is no service worker, so an offline first visit or reload is not guaranteed.
 
 The target browsers are current Chrome, Edge, Firefox and Safari. Automated browser coverage uses Chromium, Firefox, WebKit and a 375-pixel viewport.
 
@@ -59,13 +59,15 @@ Copilot workspace hooks run the quick check at turn completion and block once on
 
 CI scans for secrets first, then runs the quick check, the translation parity check and the build. It needs no secrets and does not run the end-to-end tests; run `npm run check` locally before merging.
 
-## Local Personal data
+## Personal records
 
-The Personal workspace and each workspace's display currency, language and theme are stored in the browser profile's IndexedDB, falling back to localStorage or temporary memory. A failed write is reported instead of silently switching storage. Money Mastery progress is kept on the server, not here. Saved data is at schema 6: upgrading deletes the progress of the removed scenario game. Signing out ends the session and keeps this data. **Reset sample data**, offered only in a Personal session, erases it after confirmation, restores the Personal sample records, stays in Personal and does not touch shared Small Business data. After signing in you choose Personal or Small Business, which stays until you sign out; to change workspace, sign out and sign in again. `npm run reset` opens the app in the system browser; the reset itself is confirmed in the app.
+Personal loans, payments and income are saved to the signed-in account, so they appear on each device where that person signs in. A change made elsewhere shows after a reload. **Reset sample data**, offered only in a Personal session, replaces the account's Personal records with the samples on every device, after confirmation, and does not touch shared Small Business data. After signing in you choose Personal or Small Business; change it in Settings. Money Mastery progress is also kept on the server.
+
+Earlier versions kept Personal records in the browser or app. The app offers to copy them to the account, and they stay on the device until copied. The device also keeps each workspace's display currency, language and theme, and cached exchange rates, in IndexedDB, falling back to localStorage or temporary memory. Saved data is at schema 6. `npm run reset` opens the app in the system browser; the reset itself is confirmed in the app.
 
 ## Privacy and limitations
 
-Anyone using the same browser profile may see the Personal data, whoever is signed in. It is not synced between devices, and private browsing, cleared storage or memory-only mode can cause data loss. Small Business data is visible to everyone who can sign in; there are no roles. Budgify does not connect to banks, offer credit, make payments, or treat static reference rates as legal limits or offers.
+Personal records are visible only to their owner in the app; the people who run the service and its database can access stored data. Records not yet copied from a device are visible to anyone who can open that browser profile and can be lost if its storage is cleared. Small Business data is visible to everyone who can sign in; there are no roles. Budgify does not connect to banks, offer credit, make payments, or treat static reference rates as legal limits or offers.
 
 ## Deployment
 
@@ -85,6 +87,6 @@ An unsigned Windows app is available through Electron. With `BUDGIFY_SERVICE_URL
 
 ## Android app
 
-An Android test build is available through Capacitor. It bundles the same screens, uses the hosted service and can remind people of coming payments. Its Personal data stays on the phone. `npm run android:build` makes a debug APK; see [docs/wrap-capacitor.md](docs/wrap-capacitor.md) for setup, installing and limits. It is not on the Play Store.
+An Android test build is available through Capacitor. It bundles the same screens, uses the hosted service and can remind people of coming payments. It shows the same Personal records as the web. `npm run android:build` makes a debug APK; see [docs/wrap-capacitor.md](docs/wrap-capacitor.md) for setup, installing and limits. It is not on the Play Store.
 
 No iOS app is shipped.

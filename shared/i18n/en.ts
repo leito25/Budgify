@@ -27,6 +27,8 @@ export const en = {
     "Small Business data could not be loaded. Check your connection and try again.",
   "api.saveError": "Your change could not be saved. Nothing was changed.",
   "api.retry": "Try again",
+  "personal.loading": "Loading your records…",
+  "personal.loadError": "Your records could not be loaded",
   "audit.addedBy": "Added by",
   "audit.changedBy": "Changed by",
   "audit.settledBy": "Settled by",
@@ -43,11 +45,7 @@ export const en = {
     "Choose a region for this workspace. It stays fixed once records exist.",
   "signin.continue": "Continue",
   "signin.privacy":
-    "Personal data stays in this browser and is not synced. It can be lost if browser storage is cleared. Small Business data is shared with your team.",
-  "desktop.privacy":
-    "Personal data stays on this computer and is not synced. It can be lost if the app's data is deleted. Small Business data is shared with your team.",
-  "desktop.separateData":
-    "Personal records entered on the web do not appear in this app.",
+    "Personal records are saved to your account. Only you can see them. Small Business data is shared with your team.",
   "workspace.personal": "Personal",
   "workspace.business": "Small Business",
   "workspace.region": "Region",
@@ -99,7 +97,7 @@ export const en = {
   "storage.indexeddb": "Saved on this device",
   "storage.localstorage": "Using browser fallback storage",
   "storage.memory":
-    "Memory-only mode. Changes will be lost when this page closes.",
+    "Memory-only mode. Settings will be lost when this page closes.",
   "storage.writeError":
     "Your change could not be saved. The previous saved data is still available.",
   "storage.recovery":
@@ -198,13 +196,7 @@ export const en = {
   "common.confirm": "Confirm",
   "export.failed": "The file could not be shared. Try again.",
   "print.failed": "The print dialog could not be opened. Try again.",
-  "signin.privacy.phone":
-    "Personal data stays on this phone and is not synced. It can be lost if the app's storage is cleared. Small Business data is shared with your team.",
   "storage.localstorage.phone": "Using fallback storage on this phone",
-  "phone.title": "This phone",
-  "phone.dataNotice":
-    "Personal records entered on the web do not appear in this app. Uninstalling the app deletes its Personal data.",
-  "phone.dismiss": "Close",
   "reminders.switch": "Remind me about payments",
   "reminders.description":
     "A notification at 9:00, 3 days before a payment is due and on the day. Your phone may deliver it later.",
@@ -217,7 +209,7 @@ export const en = {
   "reminders.body": "Payment due {date}",
   "common.reset": "Reset sample data",
   "common.resetConfirm":
-    "This erases your local app data and settings, then restores the Personal sample records. Shared Small Business data is not affected. Continue?",
+    "Reset replaces your Personal records with the samples on all your devices. Continue?",
   "common.empty": "No records yet.",
   "common.required": "This field is required.",
   "common.invalidDate": "Enter a valid date.",
@@ -437,4 +429,30 @@ export const en = {
   "preferences.loading": "Loading your preferences…",
   "preferences.loadError": "Your preferences could not be loaded",
   "preferences.saveError": "Your preferences could not be saved",
+
+  // Records saved on a device
+  "storage.resetConfirm":
+    "This clears Budgify's data on this device only. Records not yet copied to your account will be lost. Continue?",
+  "device.browser": "browser",
+  "device.phone": "phone",
+  "device.computer": "computer",
+  "copy.title": "Copy your records to your account",
+  "copy.summary":
+    "This {device} has {loans} and {income}. Copy them to {email}?",
+  "copy.loan.one": "{count} loan",
+  "copy.loan.other": "{count} loans",
+  "copy.income.one": "{count} income entry",
+  "copy.income.other": "{count} income entries",
+  "copy.stays": "They stay on this {device} until copied.",
+  "copy.converted":
+    "Amounts will be converted from {from} to {to} at the current rate.",
+  "copy.noRate":
+    "A connection is needed to get an exchange rate. The records stay on this {device}.",
+  "copy.confirm": "Copy to my account",
+  "copy.later": "Not now",
+  "copy.copying": "Copying…",
+  "copy.failed":
+    "Your records could not be copied. They are still on this {device}.",
+  "copy.refused": "This record could not be accepted: {name}.",
+  "copy.sectionTitle": "Records on this {device}",
 } as const;

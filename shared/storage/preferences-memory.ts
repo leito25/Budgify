@@ -6,20 +6,18 @@ import { createInitialState } from "./seed";
 
 export interface Remembering {
   owner: string;
-  today: string;
   /** Chosen on the workspace screen; otherwise it follows the currency. */
   region?: Region;
 }
 
-/** A browser that is not set up yet gets sample data in the saved currency. */
+/** A browser that is not set up yet starts in the saved currency. */
 function setUp(
   state: AppState,
   currency: Currency,
-  { today, region = currency === "COP" ? "CO" : "US" }: Remembering,
+  { region = currency === "COP" ? "CO" : "US" }: Remembering,
 ): AppState {
   if (state.hasChosenWorkspace) return state;
   const seeded = createInitialState(
-    today,
     { personal: region, business: region },
     { personal: currency, business: currency },
   );

@@ -16,9 +16,9 @@ This area covers how people sign in, how the Small Business workspace is shared,
 ## Shared Small Business workspace
 
 - All signed-in people work on one Small Business workspace. Its loans, income entries and payments live in a Postgres database on Supabase and are read and written through the app's own API.
-- The Personal workspace's loans, income and payments stay local to the browser, or to the Windows or Android app. They do not use the API and are not shared. The person's settings and their history use the API (see [personal-settings.md](./personal-settings.md)), as do their preferences (see [workspace-preferences.md](./workspace-preferences.md)), and so does each person's Money Mastery challenge progress, which is stored in the database in both workspaces and is never shared (see [financial-quest.md](./financial-quest.md)).
+- The Personal workspace's loans, income and payments also use the API, but are private to their owner (see [personal-workspace.md](./personal-workspace.md)). So are the person's settings and their history (see [personal-settings.md](./personal-settings.md)), preferences (see [workspace-preferences.md](./workspace-preferences.md)) and Money Mastery challenge progress (see [financial-quest.md](./financial-quest.md)).
 - Changes by one person show for the others the next time the page loads or the data is refreshed. There is no live update. If two people edit the same record, the last save wins.
-- Supabase starts with the Small Business sample data. The data in a browser's local storage is not moved to Supabase.
+- Supabase starts with the Small Business sample data. Small Business data saved in a browser is not moved to Supabase. Personal records saved on a device can be copied to the account (see [personal-workspace.md](./personal-workspace.md#records-saved-on-a-device)).
 
 - The business settings are one shared record for the whole team, described in [small-business-settings.md](./small-business-settings.md).
 - The backend records each person the first time they use the API, so the settings page can list the people attached to the business.
@@ -35,7 +35,7 @@ This area covers how people sign in, how the Small Business workspace is shared,
 
 - A search box in the top bar finds loans and income entries in the active workspace. It matches part of a name, ignoring case, so "pan" finds "Panadería Ruiz".
 - Results name the kind of record and open it in its ledger.
-- In Small Business the search runs on the server and behaves the same on SQLite (tests) and Postgres. In Personal it searches the local data.
+- The search runs on the server and behaves the same on SQLite (tests) and Postgres. In Personal it finds only the person's own records.
 - The ledgers keep their own search and sort boxes.
 
 ## User menu

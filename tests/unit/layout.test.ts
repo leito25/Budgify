@@ -32,6 +32,7 @@ describe("frontend layout", () => {
       "auth",
       "business-settings",
       "main.tsx",
+      "personal",
       "quest",
       "reports",
       "settings",

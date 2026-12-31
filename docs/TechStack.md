@@ -2,7 +2,7 @@
 
 ## Core Architecture
 
-Budgify is a React single-page app served, together with its API, by one **FastAPI** service. Personal data stays in the browser, apart from each person's Money Mastery progress; the shared Small Business workspace and that progress live in **Postgres on Supabase**, reached only through the API. The service runs on **Render's free plan**. An unsigned Windows app is available through **Electron** (see [wrap-electron.md](./wrap-electron.md)), and an Android test build through **Capacitor**; no iOS app is shipped. A wrapped app still needs the hosted service.
+Budgify is a React single-page app served, together with its API, by one **FastAPI** service. Each person's Personal records and Money Mastery progress, and the shared Small Business workspace, live in **Postgres on Supabase**, reached only through the API. The service runs on **Render's free plan**. An unsigned Windows app is available through **Electron** (see [wrap-electron.md](./wrap-electron.md)), and an Android test build through **Capacitor**; no iOS app is shipped. A wrapped app still needs the hosted service.
 
 - **Application Shell:** React with TypeScript, built by Vite into `dist/`, which FastAPI serves.
 - **Routing:** Client-side hash routing (in-app view state), so deep links work without server rewrite rules. Search results open a ledger through the hash.
@@ -36,12 +36,13 @@ Budgify is a React single-page app served, together with its API, by one **FastA
 
 ## Persistence, Session & Sample Data
 
-- **Local Persistence (Personal):** Browser-native **`IndexedDB`** with a `localStorage` and memory fallback. It holds the Personal workspace, each workspace's display currency and language, the theme and cached exchange rates. Money Mastery progress is not stored there. Schema 5 removed the name-only profile, and schema 6 removed the scenario game's progress, from migration backups too; each migration keeps a backup of the rest of the earlier data.
+- **Device storage:** Browser-native **`IndexedDB`** with a `localStorage` and memory fallback. It holds each workspace's display currency and language, the theme, cached exchange rates, and any Personal records from earlier versions that are not yet copied to the account. Schema 5 removed the name-only profile, and schema 6 removed the scenario game's progress, from migration backups too; each migration keeps a backup of the rest of the earlier data.
 - **Shared Persistence (Small Business):** Loans, income entries and payments in Postgres, each with who added it, who last changed it and when, and for a payment who settled it. The backend sets these from the signed-in person. Last save wins; there are no live updates.
 - **Money Mastery progress:** One row per person and challenge in `challenge_progress` (wrong attempts, finished, revealed, finished time, and an `is_sample` flag). The score is counted from finished rows. `npm run seed -- --email <email>` adds sample progress for an account that has signed in, and `npm run empty -- --yes` removes sample progress and the other sample records.
+- **Personal records:** Tables `personal_workspaces`, `personal_loans`, `personal_payments`, `personal_income` and `personal_copies` (migration `m0004`), each row keyed by the person id and, on Postgres, protected by Row Level Security. `/api/personal` takes the person from the sign-in only, and its responses are not cached. `POST /api/personal/copies` adds the records a device saved under earlier versions, once per copy id.
 - **Session:** Supabase's session is kept in the browser's `localStorage`, restored when the app reopens and refreshed before it expires. A 401 from the API signs the person out.
-- **Sample Data & Reset:** Personal sample records are seeded in the browser and restored by a confirmed reset. Small Business sample records are written once on the server at first start, with a made-up `.ng` sample person.
-- **Storage Limits:** Browser profiles, the Windows app and the Android app use separate local storage. Clearing site data, private browsing or memory-only fallback can lose Personal data; make storage failures visible and do not promise cross-device recovery.
+- **Sample Data & Reset:** Personal sample records are written on the server when a person first opens Personal, and restored by a confirmed reset. Small Business sample records are written once on the server at first start, with a made-up `.ng` sample person.
+- **Storage Limits:** Browser profiles, the Windows app and the Android app use separate local storage. Clearing site data, private browsing or memory-only fallback can lose settings and records not yet copied; make storage failures visible.
 
 ## Android app
 
@@ -58,5 +59,5 @@ Budgify is a React single-page app served, together with its API, by one **FastA
 
 - **Run:** `npm run serve` builds the frontend and runs the app as Render does, against Supabase. `npm run dev:api` and `npm run dev` give hot reload. `npm run serve:test` runs the test app with a test sign-in and no Supabase.
 - **Tests:** Vitest (jsdom) and pytest (SQLite in memory, network blocked) via `npm run test:unit`, each test under one second; Playwright end-to-end across four projects, each with its own test server and database, with zero console errors and axe checks. CI needs no secrets.
-- **Reset Command:** A browser reset action (confirmed in the app) clears the local Personal data and re-seeds the Personal samples; `npm run reset` opens the app to do it.
+- **Reset Command:** A reset action (confirmed in the app) replaces the account's Personal records with the samples; `npm run reset` opens the app to do it.
 - **Quality:** `npm run check` runs formatting, lint, complexity, types, secret scanning and the tests.

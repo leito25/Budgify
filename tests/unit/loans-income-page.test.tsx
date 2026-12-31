@@ -8,14 +8,18 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { BusinessSettingsStore } from "../../shared/api/business-settings-store";
-import { BusinessStore } from "../../shared/api/business-store";
+import {
+  BUSINESS_PATHS,
+  PersonalStore,
+  RecordsStore,
+} from "../../shared/api/records-store";
 import { ApiClient } from "../../shared/api/client";
 import { aggregateWorkspace } from "../../shared/domain/aggregates";
 import type { WorkspaceMode } from "../../shared/domain/types";
 import { translate, type TranslationKey } from "../../shared/i18n";
 import { createInitialState } from "../../shared/storage/seed";
 import { ReportsPage } from "../../src/reports/ReportsPage";
-import type { BusinessReportSources } from "../../src/reports/use-business-report-data";
+import type { ReportSources } from "../../src/reports/use-report-data";
 import { FakeBackend, stubFetch } from "./fake-backend";
 
 const TODAY = "2026-11-23";
@@ -37,22 +41,25 @@ function makeSources() {
     getToken: () => Promise.resolve("token"),
     onSignedOut: vi.fn(),
   });
-  const sources: BusinessReportSources = {
-    store: new BusinessStore(client),
+  const whenSaved = () => client.whenSaved();
+  const sources: ReportSources = {
+    store: new RecordsStore(client, BUSINESS_PATHS),
     settingsStore: new BusinessSettingsStore(client),
-    whenSaved: () => client.whenSaved(),
+    whenSaved,
   };
-  return { client, sources };
+  const personal: ReportSources = {
+    store: new PersonalStore(client, () => "USD"),
+    settingsStore: null,
+    whenSaved,
+  };
+  return { client, sources, personal };
 }
 
 const t = (key: TranslationKey) => translate("en", key);
 
-function page(mode: WorkspaceMode, business: BusinessReportSources) {
-  const state = createInitialState(TODAY);
+function page(mode: WorkspaceMode, sources: ReportSources) {
+  const state = createInitialState();
   const workspace = state.workspaces[mode];
-  workspace.loans.forEach((loan) => {
-    loan.description = "<img src=x>";
-  });
   return (
     <ReportsPage
       state={state}
@@ -64,7 +71,7 @@ function page(mode: WorkspaceMode, business: BusinessReportSources) {
         workspace.baseCurrency,
         TODAY,
       )}
-      business={business}
+      sources={sources}
       onCsv={vi.fn()}
       onPrint={vi.fn()}
       onExport={vi.fn()}
@@ -73,7 +80,12 @@ function page(mode: WorkspaceMode, business: BusinessReportSources) {
   );
 }
 
-function openReport(mode: WorkspaceMode, sources = makeSources().sources) {
+function sourcesFor(mode: WorkspaceMode) {
+  const made = makeSources();
+  return mode === "personal" ? made.personal : made.sources;
+}
+
+function openReport(mode: WorkspaceMode, sources = sourcesFor(mode)) {
   const view = render(page(mode, sources));
   fireEvent.click(screen.getByRole("button", { name: "Loans & Income" }));
   return view;
@@ -101,18 +113,22 @@ function holdRequests(matches: (method: string, path: string) => boolean) {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe("reports page", () => {
-  it("starts on the loan summary and switches between reports", () => {
-    render(page("personal", makeSources().sources));
+  it("starts on the loan summary and switches between reports", async () => {
+    render(page("personal", sourcesFor("personal")));
     expect(sheet()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Loans & Income" }));
-    expect(sheet()).not.toBeNull();
+    await loaded();
     fireEvent.click(screen.getByRole("button", { name: "Loan summary" }));
     expect(sheet()).toBeNull();
     expect(screen.getByText("Next five payments")).toBeTruthy();
   });
 
-  it("previews figures and sections, with markup as plain text", () => {
+  it("loads Personal records on open, with markup as plain text", async () => {
+    await sourcesFor("personal").store.load();
+    backend.personal!.loans[0].description = "<img src=x>";
+    backend.requests = [];
     openReport("personal");
+    await loaded();
     for (const text of [
       "Total active debt",
       "Monthly obligations",
@@ -129,7 +145,7 @@ describe("reports page", () => {
       expect(sheetText()).toContain(text);
     expect(sheet()?.querySelector("img")).toBeNull();
     expect(sheetText()).not.toContain("Casa Norte");
-    expect(backend.requests).toEqual([]);
+    expect(backend.requests).toEqual(["GET /api/personal"]);
   });
 
   it("shows the saved company name in Small Business", async () => {
@@ -197,10 +213,11 @@ describe("reports page", () => {
 
   it("ignores a load that finishes after a workspace switch", async () => {
     const release = holdRequests((_, path) => path === "/api/workspace");
-    const { sources } = makeSources();
+    const { sources, personal } = makeSources();
     const view = openReport("business", sources);
     await settle();
-    view.rerender(page("personal", sources));
+    view.rerender(page("personal", personal));
+    await loaded();
     release();
     await settle();
     expect(sheetText()).toContain("Grocery installment");

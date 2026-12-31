@@ -118,6 +118,10 @@ q.history-value {
   gap: 10px;
 }
 
+.app-section > button {
+  justify-self: start;
+}
+
 .app-section h2,
 .app-section p {
   margin: 0;

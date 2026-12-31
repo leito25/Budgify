@@ -24,10 +24,7 @@ import {
 } from "../../shared/i18n";
 import type { AppState } from "../../shared/storage/model";
 import { printPage, saveCsv } from "../../shared/native/export";
-import {
-  useBusinessReportData,
-  type BusinessReportSources,
-} from "./use-business-report-data";
+import { useReportData, type ReportSources } from "./use-report-data";
 
 type Translate = (key: TranslationKey) => string;
 
@@ -40,19 +37,17 @@ interface PageProps {
 }
 
 export function LoansIncomeReport({
-  business,
-  ...page
-}: PageProps & { business: BusinessReportSources | null }) {
-  if (page.workspace.mode === "personal")
-    return <ReportView {...page} source={page.workspace} companyName="" />;
-  return business && <BusinessReport {...page} sources={business} />;
-}
-
-function BusinessReport({
   sources,
   ...page
-}: PageProps & { sources: BusinessReportSources }) {
-  const { state: loaded, retry } = useBusinessReportData(sources);
+}: PageProps & { sources: ReportSources | null }) {
+  return sources && <LoadedReport {...page} sources={sources} />;
+}
+
+function LoadedReport({
+  sources,
+  ...page
+}: PageProps & { sources: ReportSources }) {
+  const { state: loaded, retry } = useReportData(sources);
   const { t } = page;
   if (loaded.status === "ready")
     return (
@@ -67,14 +62,24 @@ function BusinessReport({
       <h1>{t("reports.title")}</h1>
       {loaded.status === "error" ? (
         <div className="error-banner" role="alert">
-          <p>{t("api.loadError")}</p>
+          <p>
+            {t(
+              page.workspace.mode === "personal"
+                ? "personal.loadError"
+                : "api.loadError",
+            )}
+          </p>
           <button type="button" className="button secondary" onClick={retry}>
             {t("api.retry")}
           </button>
         </div>
       ) : (
         <p className="storage-banner" role="status">
-          {t("api.loading")}
+          {t(
+            page.workspace.mode === "personal"
+              ? "personal.loading"
+              : "api.loading",
+          )}
         </p>
       )}
     </section>

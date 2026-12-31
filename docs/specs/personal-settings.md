@@ -8,12 +8,12 @@ This area covers the Settings page, where a signed-in person keeps their own det
 - The record belongs to the signed-in account. It is stored in Postgres on Supabase, not in `.env` and not in the browser.
 - The settings email is a contact email. It is separate from the sign-in email, may differ from it or be blank, and changing it does not change the sign-in.
 - The address is one multi-line free-text field.
-- Only these settings and their history are stored per person. Personal loans, income and payments stay in the browser, as described in [spec.md](../spec.md).
+- Personal loans, income and payments are stored separately, as described in [personal-workspace.md](./personal-workspace.md).
 
 ## Settings page
 
 - It opens from the user menu, under the person's initials, with a **Settings** entry. It is reachable from both workspaces, because the settings belong to the account and not to a workspace.
-- The page has a **Workspace preferences** section with its own fields and button, described in [workspace-preferences.md](./workspace-preferences.md). In the Android app it also has **Payment reminders** and **This phone** sections, described in [android-app.md](./android-app.md). The rest of this file covers the person's own details.
+- The page has a **Workspace preferences** section with its own fields and button, described in [workspace-preferences.md](./workspace-preferences.md). In a Personal session on a device with records not yet copied, it has a section for copying them, described in [personal-workspace.md](./personal-workspace.md#the-offer). In the Android app it also has a **Payment reminders** section, described in [android-app.md](./android-app.md). The rest of this file covers the person's own details.
 - The details have four labeled fields (Name, Address, Email, Phone) and one Sea Green **Save** button with Midnight text. The address is a multi-line text box. Phone and email are shown in JetBrains Mono.
 - Panels are rounded with no outline and follow the light or dark theme.
 - Under the fields the page shows **Last updated** with the date and time of the latest save, in the person's local time. Before the first save it says "Not saved yet".
@@ -61,7 +61,7 @@ The browser page and the API apply the same rules to every value. The API never 
 - A new local or seeded database starts with settings and a short history filled in for a fictional person who fits the sample data, with a made-up `.ng` email address, so the page is not empty in demos.
 - `npm run seed` restores those sample settings and their history for the sample person only, and puts the Small Business sample records back if none remain. It does not touch the settings of real accounts unless `--email <address>` names an account that has already signed in. Even then, an account that already has settings is refused unless `--force` is added, which replaces its settings and history.
 - `npm run empty`, and the steps in `docs/Status.md` for clearing sample data in Supabase, remove loans, income entries and payments and leave all settings and history intact.
-- Resetting the Personal workspace in the browser does not affect settings, because they are not stored there.
+- Resetting the Personal workspace does not affect settings.
 
 ## Not included
 

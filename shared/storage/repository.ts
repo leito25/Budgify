@@ -189,6 +189,37 @@ const defaultMigrations: Record<number, Migration> = {
   5: withoutScenarioProgress,
 };
 
+interface SavedRecords {
+  loans?: { id: string }[];
+  payments?: { loanId: string }[];
+  income?: { id: string }[];
+}
+
+/** Saved text without these Personal records, or null if it holds none of them. */
+function withoutRecords(raw: string, ids: Set<string>): string | null {
+  const envelope = JSON.parse(raw) as {
+    data?: { workspaces?: { personal?: SavedRecords } };
+  };
+  const personal = envelope.data?.workspaces?.personal;
+  if (!personal) return null;
+  const { loans = [], payments = [], income = [] } = personal;
+  if (![...loans, ...income].some((record) => ids.has(record.id))) return null;
+  Object.assign(personal, {
+    loans: loans.filter((loan) => !ids.has(loan.id)),
+    payments: payments.filter((payment) => !ids.has(payment.loanId)),
+    income: income.filter((entry) => !ids.has(entry.id)),
+  });
+  return JSON.stringify(envelope);
+}
+
+/** The ids of the Personal loans and income that `after` no longer holds. */
+function removedIds(before: AppState, after: AppState): Set<string> {
+  const ids = ({ workspaces: { personal } }: AppState) =>
+    [...personal.loans, ...personal.income].map((record) => record.id);
+  const kept = new Set(ids(after));
+  return new Set(ids(before).filter((id) => !kept.has(id)));
+}
+
 /** The saved state, or null when the text is not data this version wrote. */
 function decode(raw: string): AppState | null {
   try {
@@ -358,13 +389,58 @@ export class StorageRepository {
   async update(
     updateState: (current: AppState) => AppState,
   ): Promise<AppState> {
+    return this.enqueueWrite(() => this.apply(updateState));
+  }
+
+  private async apply(
+    updateState: (current: AppState) => AppState,
+  ): Promise<AppState> {
+    // Another tab may have saved since, so the change goes on top of its data.
+    const nextState = updateState(await this.readSaved());
+    nextState.schemaVersion = CURRENT_SCHEMA_VERSION;
+    await this.persist(nextState);
+    return nextState;
+  }
+
+  /**
+   * Saves a change that drops Personal records from this device, then drops the
+   * same records from backups and from storage this session no longer writes.
+   */
+  async removePersonalRecords(
+    change: (current: AppState) => AppState,
+  ): Promise<AppState> {
+    // One queued write, so its result is never older than a later one's.
     return this.enqueueWrite(async () => {
-      // Another tab may have saved since, so the change goes on top of its data.
-      const nextState = updateState(await this.readSaved());
-      nextState.schemaVersion = CURRENT_SCHEMA_VERSION;
-      await this.persist(nextState);
-      return nextState;
+      let removed = new Set<string>();
+      const next = await this.apply((current) => {
+        const changed = change(current);
+        removed = removedIds(current, changed);
+        return changed;
+      });
+      if (removed.size > 0) await this.removeFromOldCopies(removed);
+      return next;
     });
+  }
+
+  /** Best effort: the saved records are already right. */
+  private async removeFromOldCopies(ids: Set<string>): Promise<void> {
+    const backups = Array.from(
+      { length: CURRENT_SCHEMA_VERSION },
+      (_, version) => `${this.key}-backup-v${version}`,
+    );
+    for (const backend of this.backends) {
+      const keys =
+        backend === this.activeBackend ? backups : [this.key, ...backups];
+      for (const key of keys) {
+        try {
+          const raw = await backend.get(key);
+          const cleaned = raw === null ? null : withoutRecords(raw, ids);
+          if (cleaned !== null) await backend.set(key, cleaned);
+        } catch (error) {
+          this.warnings.push(`${backend.mode}: ${errorMessage(error)}`);
+        }
+      }
+    }
   }
 
   /** Reads what is saved now, including other tabs' writes. */

@@ -1,0 +1,21 @@
+/* A short question, so the dialog is only as tall as its text. */
+dialog.dialog.copy-offer {
+  height: fit-content;
+  width: min(480px, calc(100vw - 28px));
+}
+
+.copy-offer .dialog-actions {
+  flex-wrap: wrap;
+}
+
+/* A gap, not margins, which the Settings section removes from paragraphs. */
+.copy-details {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.copy-details p {
+  margin: 0;
+}

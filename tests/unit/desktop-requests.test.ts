@@ -129,6 +129,18 @@ describe("forwarding", () => {
     expect(init.credentials).toBe("omit");
   });
 
+  it("forwards the Personal routes with the token", async () => {
+    const { ask, send } = setup();
+
+    await ask("app://budgify/api/personal/search?q=a", {
+      headers: { Authorization: "Bearer token" },
+    });
+
+    const [url, init] = send.mock.calls[0];
+    expect(url).toBe(`${serviceOrigin}/api/personal/search?q=a`);
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer token");
+  });
+
   it("passes back the status, type and body", async () => {
     const { ask } = setup(async () =>
       Response.json(

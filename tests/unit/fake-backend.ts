@@ -52,6 +52,69 @@ function sampleLoan(
 
 const CORRECT_OPTIONS = ["b", "a", "c", "c", "b", "c", "b", "c", "a", "c"];
 
+interface Records {
+  loans: Json[];
+  payments: Json[];
+  income: Json[];
+}
+
+type PersonalRecords = Records & { baseCurrency: string };
+
+/** What the server writes for a new workspace, dated from the test clock. */
+function personalSamples(baseCurrency: string): PersonalRecords {
+  const day = (offset: number) => {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  };
+  const loan = (
+    key: string,
+    name: string,
+    principalMinor: number,
+    termMonths: number,
+    due: number,
+    rate: number,
+    interestType: string,
+  ) => ({
+    id: `sample-${key}`,
+    name,
+    description: "",
+    principalMinor,
+    termMonths,
+    rate,
+    rateBasis: "apr",
+    interestType,
+    penaltyRateAnnual: 0.12,
+    firstDueDate: day(due),
+    createdAt: NOW,
+  });
+  const income = (
+    key: string,
+    source: string,
+    amountMinor: number,
+    frequency: string,
+  ) => ({
+    id: `sample-${key}`,
+    source,
+    description: "",
+    amountMinor,
+    dateReceived: day(0),
+    frequency,
+  });
+  return {
+    baseCurrency,
+    loans: [
+      loan("grocery", "Grocery installment", 270_000, 3, -10, 0.18, "simple"),
+      loan("microloan", "Personal microloan", 550_000, 8, 10, 0.24, "compound"),
+    ],
+    payments: [],
+    income: [
+      income("salary", "Monthly salary", 480_000, "recurring"),
+      income("bonus", "One-time bonus", 75_000, "one_time"),
+    ],
+  };
+}
+
 interface FakeChallenge {
   wrongAttempts: number;
   finished: boolean;
@@ -139,6 +202,15 @@ export class FakeBackend {
   }));
   failWrites = false;
   requests: string[] = [];
+
+  /** Ana's Personal records, null until the app first asks for them. */
+  personal: PersonalRecords | null = null;
+  failPersonalLoad = false;
+  /** Makes copies fail with this status. */
+  refuseCopy: { status: number; detail: unknown } | null = null;
+  /** Takes the next copy, then loses the answer on the way back. */
+  dropNextCopyAnswer = false;
+  copies: Json[] = [];
   private counter = 0;
 
   async handle(url: string, init: RequestInit = {}): Promise<Response | null> {
@@ -158,6 +230,8 @@ export class FakeBackend {
     const body = init.body ? (JSON.parse(init.body as string) as Json) : {};
     if (method !== "GET" && this.failWrites)
       return json(500, { detail: "The database is down." });
+    if (path.pathname.startsWith("/api/personal"))
+      return this.routePersonal(method, path, body);
     return this.route(method, path, body);
   }
 
@@ -193,7 +267,7 @@ export class FakeBackend {
     if (collection === "challenges") return this.challenge(id, body);
     if (collection === "preferences")
       return this.routePreferences(method, body);
-    if (collection === "search") return json(200, this.search(path));
+    if (collection === "search") return json(200, this.search(path, this));
     if (collection === "profile") return this.routeProfile(method, id, body);
     if (collection === "loans" && child === "payments") {
       const saved = {
@@ -206,10 +280,64 @@ export class FakeBackend {
       this.payments.push(saved);
       return json(201, saved);
     }
-    if (collection === "loans") return this.write(this.loans, method, id, body);
-    if (collection === "income")
-      return this.write(this.income, method, id, body);
+    if (collection === "loans" || collection === "income")
+      return this.write(this, collection, method, id, body, audit(ANA));
     return json(404, { detail: "Not found." });
+  }
+
+  private routePersonal(method: string, path: URL, body: Json): Response {
+    const [collection, id, child] = path.pathname.split("/").slice(3);
+    if (collection === undefined) return this.openPersonal(method, body);
+    const records = this.personal;
+    if (collection === "search")
+      return json(200, records ? this.search(path, records) : []);
+    if (!records) return json(409, { detail: "Open Personal first." });
+    if (collection === "reset") {
+      this.personal = personalSamples(records.baseCurrency);
+      return json(200, this.personal);
+    }
+    if (collection === "copies") return this.copy(records, body);
+    if (collection === "loans" && child === "payments") {
+      const saved = { loanId: id, ...body };
+      records.payments.push(saved);
+      return json(201, saved);
+    }
+    return this.write(records, collection, method, id, body, {});
+  }
+
+  private openPersonal(method: string, body: Json): Response {
+    if (method === "GET" && this.failPersonalLoad)
+      return json(500, { detail: "The database is down." });
+    if (method === "POST")
+      this.personal ??= personalSamples(body.baseCurrency as string);
+    return json(200, this.personal);
+  }
+
+  private copy(records: PersonalRecords, body: Json): Response {
+    if (this.refuseCopy)
+      return json(this.refuseCopy.status, { detail: this.refuseCopy.detail });
+    if (!this.copies.some((copy) => copy.copyId === body.copyId)) {
+      if (body.baseCurrency !== records.baseCurrency)
+        return json(409, { detail: "The account uses another currency." });
+      this.copies.push(body);
+      const newIds = new Map<unknown, string>();
+      for (const loan of body.loans as Json[]) {
+        newIds.set(loan.id, `server-${(this.counter += 1)}`);
+        records.loans.push({ ...loan, id: newIds.get(loan.id) });
+      }
+      for (const payment of body.payments as Json[])
+        records.payments.push({
+          ...payment,
+          loanId: newIds.get(payment.loanId),
+        });
+      for (const entry of body.income as Json[])
+        records.income.push({ ...entry, id: `server-${(this.counter += 1)}` });
+    }
+    if (this.dropNextCopyAnswer) {
+      this.dropNextCopyAnswer = false;
+      return json(502);
+    }
+    return json(204);
   }
 
   /** The blank settings an existing database starts with. */
@@ -318,13 +446,16 @@ export class FakeBackend {
   }
 
   private write(
-    list: Json[],
+    records: Records,
+    collection: string,
     method: string,
     id: string | undefined,
     body: Json,
+    stamp: Json,
   ) {
+    const list = collection === "loans" ? records.loans : records.income;
     if (method === "DELETE") {
-      this.payments = this.payments.filter((item) => item.loanId !== id);
+      records.payments = records.payments.filter((item) => item.loanId !== id);
       list.splice(
         list.findIndex((item) => item.id === id),
         1,
@@ -337,17 +468,21 @@ export class FakeBackend {
         id: `server-${this.counter}`,
         ...body,
         createdAt: NOW,
-        ...audit(ANA),
+        ...stamp,
       };
       list.push(created);
       return json(201, created);
     }
     const index = list.findIndex((item) => item.id === id);
-    list[index] = { ...list[index], ...body, changedBy: ANA, changedAt: NOW };
+    list[index] = {
+      ...list[index],
+      ...body,
+      ...("changedBy" in stamp && { changedBy: ANA, changedAt: NOW }),
+    };
     return json(200, list[index]);
   }
 
-  private search(path: URL) {
+  private search(path: URL, records: Records) {
     const text = (path.searchParams.get("q") ?? "").toLowerCase();
     if (!text) return [];
     const hit = (kind: string, id: unknown, name: unknown) => ({
@@ -356,10 +491,10 @@ export class FakeBackend {
       name,
     });
     return [
-      ...this.loans
+      ...records.loans
         .filter((loan) => String(loan.name).toLowerCase().includes(text))
         .map((loan) => hit("loan", loan.id, loan.name)),
-      ...this.income
+      ...records.income
         .filter((entry) => String(entry.source).toLowerCase().includes(text))
         .map((entry) => hit("income", entry.id, entry.source)),
     ];

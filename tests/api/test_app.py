@@ -25,6 +25,18 @@ PROTECTED = [
     ("get", "/api/profile/history"),
     ("get", "/api/challenges"),
     ("post", "/api/challenges/x/answer"),
+    ("get", "/api/personal"),
+    ("post", "/api/personal"),
+    ("post", "/api/personal/loans"),
+    ("put", "/api/personal/loans/x"),
+    ("delete", "/api/personal/loans/x"),
+    ("post", "/api/personal/loans/x/payments"),
+    ("post", "/api/personal/income"),
+    ("put", "/api/personal/income/x"),
+    ("delete", "/api/personal/income/x"),
+    ("get", "/api/personal/search?q=a"),
+    ("post", "/api/personal/reset"),
+    ("post", "/api/personal/copies"),
 ]
 
 

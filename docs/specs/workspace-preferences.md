@@ -26,7 +26,7 @@ This area covers the choices saved with each account: workspace type, display cu
 - It has Workspace, Currency and Language, and **Continue**. It also asks for the region when the browser has not been set up.
 - It starts with what the browser last remembered, if that memory is this account's or is not recorded as any account's. A browser used before preferences were saved to accounts has memory of the second kind. The currency shown then follows the selected workspace's remembered currency.
 - If the browser's memory is another account's, the screen starts as on a new browser: Personal, US and USD. The language is English, unless the person picked one on the sign-in screen.
-- In the [Windows app](./windows-desktop-app.md), the screen also says that Personal records entered on the web do not appear in it.
+- The screen says where Personal records are kept. See [personal-workspace.md](./personal-workspace.md#text-and-design).
 - Nothing is saved until **Continue**. If the save fails, the person stays on the screen, their selections stay, and the app says "Your preferences could not be saved".
 
 ## Changing the choices
@@ -54,8 +54,8 @@ The [Windows app](./windows-desktop-app.md) and the Android app each keep their 
 - The browser keeps a copy of the choices last used and which account they belong to. A signed-in session with saved choices always uses the saved ones.
 - The sign-in screen uses the language last used in the browser. After sign-in, the account's saved language replaces it.
 - One account's choices are never applied to, or offered to, another account.
-- Region stays with the browser. A browser that has not been set up takes it from the saved currency (COP is Colombia, USD is United States). That currency is also the base currency of the new Personal sample data.
-- Personal **Reset** and the recovery reset clear browser data only. The saved choices are kept and applied again straight after.
+- Region stays with the browser. A browser that has not been set up takes it from the saved currency (COP is Colombia, USD is United States). The base currency of the account's Personal records does not follow later changes of region or currency.
+- Personal **Reset** and the recovery reset keep the saved choices, which are applied again straight after.
 
 ## Isolation
 
@@ -73,4 +73,4 @@ The [Windows app](./windows-desktop-app.md) and the Android app each keep their 
 
 ## Not included
 
-A currency per workspace, saving the theme or region to the account, live updates between devices, roles or limits on who can use a workspace, and moving Personal records to the cloud.
+A currency per workspace, saving the theme or region to the account, live updates between devices, and roles or limits on who can use a workspace.
