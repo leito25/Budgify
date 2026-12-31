@@ -1,3 +1,4 @@
+import type { PendingCopy } from "../domain/device-records";
 import type { Workspace, WorkspaceMode } from "../domain/types";
 import type { Language } from "../i18n";
 
@@ -18,5 +19,9 @@ export interface AppState {
   /** A language picked on the sign-in screen since an account's was last copied here. */
   signedOutLanguage?: Language;
   exchangeRateCache: ExchangeRateCache;
+  /** A copy of device records that the server has not confirmed yet. */
+  pendingCopy?: PendingCopy;
+  /** The person chose **Not now**, so sign-in no longer offers the copy. */
+  copyOfferClosed?: boolean;
   workspaces: Record<WorkspaceMode, Workspace>;
 }

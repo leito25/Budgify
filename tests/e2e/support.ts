@@ -1,4 +1,5 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
+import type { Workspace } from "../../shared/domain/types";
 
 export const TEST_EMAIL = "ana@budgify.ng";
 export const TEST_PASSWORD = "test-password";
@@ -220,4 +221,55 @@ export async function changeWorkspace(
   await expect(
     page.getByRole("heading", { name: "Your money, in motion." }),
   ).toBeVisible();
+}
+
+/**
+ * Puts Personal records in this browser as an earlier version saved them, and
+ * reloads. The account must already have opened the app here.
+ */
+export async function seedDeviceRecords(page: Page, personal: Workspace) {
+  await page.evaluate(async (records) => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("budgify");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction("records", "readwrite");
+      const store = transaction.objectStore("records");
+      const request = store.get("budgify-state");
+      request.onsuccess = () => {
+        const record = JSON.parse(request.result) as {
+          data: { workspaces: { personal: unknown } };
+        };
+        record.data.workspaces.personal = records;
+        store.put(JSON.stringify(record), "budgify-state");
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    database.close();
+  }, personal);
+  await page.reload();
+}
+
+/** Everything this browser holds in the app's database, as one string. */
+export async function deviceStorage(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("budgify");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const records = await new Promise<unknown[]>((resolve, reject) => {
+      const request = database
+        .transaction("records")
+        .objectStore("records")
+        .getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return JSON.stringify(records);
+  });
 }

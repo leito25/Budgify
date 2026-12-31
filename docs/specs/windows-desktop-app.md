@@ -56,7 +56,7 @@ This area covers Budgify installed on a Windows computer: what differs from the 
 
 - Unit tests cover the service address, the window size and position rules, and external link handling. API tests cover refused cross-origin requests. Each test takes under one second.
 - `npm run check` does not build or start the desktop app. Running and packaging it have their own commands.
-- There are no automated tests that drive the app and no installer build in CI. A manual checklist is completed on a Windows computer, and its results are recorded, including anything not run.
+- There are no automated tests that drive the app and no installer build in CI. A manual checklist is completed on a Windows computer, and its results are recorded, including anything not run. Personal records on the account have [their own checklist](../changes/personal-in-the-cloud/manual-checklist.md).
 
 ## Not included
 

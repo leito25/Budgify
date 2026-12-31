@@ -120,7 +120,9 @@ test("Reset stays in Personal, and Small Business has none", async ({
 }) => {
   await signIn(page);
   page.once("dialog", (dialog) => dialog.accept());
+  const answered = page.waitForResponse("**/api/personal/reset");
   await reset(page).click();
+  await answered;
   await expect(home(page)).toBeVisible();
   await page.reload();
   await expect(indicator(page)).toContainText("Personal");

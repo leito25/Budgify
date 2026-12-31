@@ -40,7 +40,7 @@ it.each(["personal", "business"] as const)(
   async (mode) => {
     vi.setSystemTime(new Date("2026-11-23T12:00:00.000Z"));
     localStorage.clear();
-    const state = createInitialState("2026-11-23");
+    const state = createInitialState();
     state.hasChosenWorkspace = true;
     state.activeMode = mode;
     localStorage.setItem(

@@ -929,12 +929,6 @@ table {
   font-size: 11px;
 }
 
-.desktop-notice {
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
 .report-actions {
   flex-wrap: wrap;
 }
@@ -1248,22 +1242,6 @@ table {
     flex-direction: column;
     gap: 6px;
   }
-}
-
-.phone-notice {
-  display: grid;
-  justify-items: start;
-  gap: 4px;
-  margin-bottom: 14px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--surface-info);
-  color: var(--ink-info);
-  font-size: 13px;
-}
-
-.phone-notice p {
-  margin: 0;
 }
 
 /*

@@ -386,6 +386,25 @@ describe("reminders", () => {
     expect(scheduled()).toHaveLength(4);
   });
 
+  it("follow the account's records, and stay when a load fails", async () => {
+    const view = await start();
+    const settled = {
+      loanId: "a",
+      installmentIndex: 1,
+      paidDate: "2026-11-23",
+      scheduledAmountMinor: 1000,
+      penaltyMinor: 0,
+      totalPaidMinor: 1000,
+    };
+    // Settled on another device, and seen at the next load.
+    await view.change(signedIn({ records: records({ payments: [settled] }) }));
+    expect(titles()).toEqual(["Loan b", "Loan b"]);
+
+    await view.change(signedIn({ records: null }));
+
+    expect(titles()).toEqual(["Loan b", "Loan b"]);
+  });
+
   it("refresh on return to the front, only when on", async () => {
     const view = await start();
     await resume();

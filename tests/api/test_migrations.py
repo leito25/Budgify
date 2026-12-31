@@ -1,15 +1,18 @@
+from datetime import date
 from unittest.mock import MagicMock
 
 import pytest
-from sqlalchemy import Engine, inspect, select
+from sqlalchemy import Connection, Engine, inspect, select
 
 from api.migrations import (
     MIGRATIONS,
     _applied,
     m0001_create_tables,
     m0003_create_preferences,
+    m0004_create_personal,
     migrate,
 )
+from api.sample_data import ensure_sample_data
 from api.shared.tables import (
     business_settings,
     challenge_progress,
@@ -18,6 +21,13 @@ from api.shared.tables import (
 )
 
 BUSINESS_SETTINGS = "m0002_business_settings"
+PERSONAL_TABLES = [
+    "personal_workspaces",
+    "personal_loans",
+    "personal_payments",
+    "personal_income",
+    "personal_copies",
+]
 
 
 def test_migrations_create_the_tables(engine: Engine):
@@ -77,6 +87,7 @@ def test_m0002_creates_progress_on_a_database_at_m0001(engine: Engine):
         "business_settings",
         "business_settings_changes",
         "preferences",
+        *PERSONAL_TABLES,
     }
     tables = [t for t in metadata.sorted_tables if t.name not in later]
     metadata.create_all(engine, tables=tables)
@@ -91,6 +102,7 @@ def test_m0002_creates_progress_on_a_database_at_m0001(engine: Engine):
         "m0002_create_challenge_progress",
         "m0002_business_settings",
         "m0003_create_preferences",
+        "m0004_create_personal",
     ]
     assert "challenge_progress" in inspect(engine).get_table_names()
     with engine.connect() as connection:
@@ -163,4 +175,50 @@ def test_on_postgres_preferences_get_an_own_row_rule(
             "USING (auth.uid()::text = person_id) "
             "WITH CHECK (auth.uid()::text = person_id)"
         ),
+    ]
+
+
+def test_the_personal_tables_leave_small_business_data_unchanged(engine: Engine):
+    migrate(engine)
+    ensure_sample_data(engine, date(2026, 11, 23), "2026-11-23T12:00:00+00:00")
+    with engine.begin() as connection:
+        for name in reversed(PERSONAL_TABLES):
+            metadata.tables[name].drop(connection)
+        connection.execute(
+            _applied.delete().where(_applied.c.name == "m0004_create_personal")
+        )
+        before = business_rows(connection)
+
+    assert migrate(engine) == ["m0004_create_personal"]
+    assert set(PERSONAL_TABLES) <= set(inspect(engine).get_table_names())
+    with engine.connect() as connection:
+        assert business_rows(connection) == before
+
+
+def business_rows(connection: Connection) -> list:
+    return [
+        connection.execute(select(metadata.tables[name])).all()
+        for name in ["loans", "payments", "income", "business_settings", "people"]
+    ]
+
+
+def test_on_postgres_each_personal_table_gets_an_own_row_rule(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr(metadata, "create_all", MagicMock())
+    connection = MagicMock()
+    connection.dialect.name = "postgresql"
+    m0004_create_personal.upgrade(connection)
+    statements = [str(call.args[0]) for call in connection.execute.call_args_list]
+    assert statements == [
+        statement
+        for table in PERSONAL_TABLES
+        for statement in (
+            f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY",
+            (
+                f"CREATE POLICY {table}_own_row ON {table} FOR ALL "
+                "USING (auth.uid()::text = person_id) "
+                "WITH CHECK (auth.uid()::text = person_id)"
+            ),
+        )
     ]

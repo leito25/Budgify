@@ -36,7 +36,7 @@ The installer is unsigned, so Windows shows an "unknown publisher" warning. In t
 
 ## Data
 
-The installed app keeps Personal data, the sign-in session, the theme and the window position in `%APPDATA%\Budgify`. Upgrading and uninstalling keep it. To delete it, close Budgify and delete that folder.
+Personal records are saved to the account. The installed app keeps the sign-in session, the theme, the window position and any Personal records not yet copied to the account in `%APPDATA%\Budgify`. Upgrading and uninstalling keep it. To delete it, close Budgify and delete that folder.
 
 Do not change the `app://budgify` origin, the `appId` or the data folder: saved data would no longer be found.
 
@@ -44,4 +44,4 @@ Do not change the `app://budgify` origin, the `appId` or the data folder: saved 
 
 - The main process serves the built screens from `app://budgify` and forwards only `/api` and `/config.json` to the service, so the API needs no cross-origin access for this app. Redirects are not followed.
 - `nodeIntegration` is off, `contextIsolation` and the sandbox are on, and there is no preload script.
-- `npm run check` does not build or start the app. Check it by hand with the [checklist](./changes/windows-desktop-app/checklist.md).
+- `npm run check` does not build or start the app. Check it by hand with the [checklist](./changes/windows-desktop-app/checklist.md), and for Personal records on the account with [this one](./changes/personal-in-the-cloud/manual-checklist.md).

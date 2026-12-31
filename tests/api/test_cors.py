@@ -9,7 +9,7 @@ OTHERS = [
     "https://other.example.ng",
     "null",
 ]
-PATHS = ["/api/preferences", "/config.json"]
+PATHS = ["/api/preferences", "/api/personal", "/config.json"]
 ALLOW = "access-control-allow-origin"
 
 

@@ -9,7 +9,11 @@ import {
   type ReactNode,
 } from "react";
 import { ApiClient } from "../shared/api/client";
-import { BusinessStore } from "../shared/api/business-store";
+import {
+  BUSINESS_PATHS,
+  PersonalStore,
+  RecordsStore,
+} from "../shared/api/records-store";
 import { BusinessSettingsStore } from "../shared/api/business-settings-store";
 import { ProfileStore } from "../shared/api/profile-store";
 import { PreferencesStore } from "../shared/api/preferences-store";
@@ -27,17 +31,16 @@ import { useProfile, useProfileHistory } from "../shared/api/use-profile";
 import { ChallengeStore } from "../shared/api/challenge-store";
 import { useChallengeProgress } from "../shared/api/use-challenge-progress";
 import {
-  useBusinessData,
-  withBusinessData,
-} from "../shared/api/use-business-data";
+  useRecordsData,
+  withRecordsData,
+} from "../shared/api/use-records-data";
+import { useDeviceCopy } from "../shared/api/use-device-copy";
 import { loadConfig } from "../shared/auth/config";
-import { DesktopDataNotice } from "../shared/components/DesktopDataNotice";
 import { NameNotice } from "../shared/components/NameNotice";
 import { UserMenu } from "../shared/components/UserMenu";
 import { useResolvedTheme } from "../shared/theme/theme";
 import { SearchBox } from "../shared/search/SearchBox";
-import { searchLocal, type SearchResult } from "../shared/search/local-search";
-import { searchRemote } from "../shared/search/remote-search";
+import type { SearchResult } from "../shared/search/remote-search";
 import { StorageBanner } from "../shared/components/StorageBanner";
 import { SignInScreen } from "./auth/SignInScreen";
 import { WorkspaceSetup } from "./auth/WorkspaceSetup";
@@ -69,18 +72,17 @@ import {
 import {
   inWorkspace,
   removeById,
-  updateActiveWorkspace,
   upsertById,
   withChoices,
 } from "../shared/domain/workspace-updates";
 import { errorText } from "../shared/errors";
 import { useLiveExchangeRate } from "../shared/hooks/use-live-exchange-rate";
 import { clearExports, printPage, saveCsv } from "../shared/native/export";
-import { PhoneDataNotice } from "../shared/components/PhoneDataNotice";
 import { useSystemBars } from "../shared/native/system-bars";
 import { platformKey } from "../shared/native/wording";
 import { PaymentRemindersSection } from "./settings/PaymentRemindersSection";
-import { ThisPhoneSection } from "./settings/ThisPhoneSection";
+import { DeviceRecordsSection } from "./settings/DeviceRecordsSection";
+import { CopyOffer } from "./personal/CopyOffer";
 import { useAppReminders } from "../shared/reminders/use-app-reminders";
 import { useBackButton } from "../shared/native/use-back-button";
 import { makeId } from "../shared/ids";
@@ -120,7 +122,7 @@ import {
 } from "../shared/i18n";
 import type { ValidationIssue } from "../shared/domain/validation";
 import { validateIncome, validateLoan } from "../shared/domain/validation";
-import { createInitialState, resetState } from "../shared/storage/seed";
+import { createInitialState } from "../shared/storage/seed";
 import type { AppState, Theme } from "../shared/storage/model";
 import {
   createBrowserRepository,
@@ -1456,9 +1458,26 @@ export default function App() {
     [manager, signInId, endSession],
   );
   const businessStore = useMemo(
-    () => (apiClient ? new BusinessStore(apiClient) : null),
+    () => (apiClient ? new RecordsStore(apiClient, BUSINESS_PATHS) : null),
     [apiClient],
   );
+  const personalStore = useMemo(
+    () =>
+      apiClient
+        ? new PersonalStore(
+            apiClient,
+            () =>
+              repository?.getState()?.workspaces.personal.baseCurrency ?? "USD",
+          )
+        : null,
+    [apiClient, repository],
+  );
+  const recordsStore =
+    lockedWorkspace === "business"
+      ? businessStore
+      : lockedWorkspace === "personal"
+        ? personalStore
+        : null;
   const businessSettingsStore = useMemo(
     () => (apiClient ? new BusinessSettingsStore(apiClient) : null),
     [apiClient],
@@ -1469,14 +1488,15 @@ export default function App() {
   );
   const reportSources = useMemo(
     () =>
-      businessStore && businessSettingsStore
+      recordsStore && businessSettingsStore
         ? {
-            store: businessStore,
-            settingsStore: businessSettingsStore,
+            store: recordsStore,
+            settingsStore:
+              lockedWorkspace === "business" ? businessSettingsStore : null,
             whenSaved,
           }
         : null,
-    [businessStore, businessSettingsStore, whenSaved],
+    [recordsStore, businessSettingsStore, lockedWorkspace, whenSaved],
   );
   const profileStore = useMemo(
     () => (apiClient ? new ProfileStore(apiClient) : null),
@@ -1505,7 +1525,7 @@ export default function App() {
       const setup = await createBrowserRepository();
       if (!active) return;
       setRepository(setup.repository);
-      const initialState = createInitialState(todayDate());
+      const initialState = createInitialState();
       try {
         const stored = await setup.repository.load(initialState);
         if (active) {
@@ -1632,7 +1652,7 @@ export default function App() {
   /** Copies an account's choices to this browser. False if that failed. */
   async function remember(choices: PreferenceChanges, region?: Region) {
     if (!personId) return false;
-    const remembering = { owner: personId, today: todayDate(), region };
+    const remembering = { owner: personId, region };
     return persist((current) =>
       rememberPreferences(current, choices, remembering),
     );
@@ -1660,12 +1680,9 @@ export default function App() {
     restored,
     localState?.activeMode ?? "personal",
   );
-  const business = useBusinessData(
-    businessStore,
-    restored && lockedWorkspace === "business",
-  );
-  const businessReady =
-    business.state.status === "ready" ? business.state.data : null;
+  const records = useRecordsData(recordsStore, restored);
+  const loadedRecords =
+    records.state.status === "ready" ? records.state.data : null;
   const state = useMemo(() => {
     if (!localState) return null;
     const chosen = inUse
@@ -1674,11 +1691,12 @@ export default function App() {
           language: inUse.language,
         })
       : localState;
-    return withBusinessData(
+    return withRecordsData(
       inWorkspace(chosen, lockedWorkspace),
-      lockedWorkspace === "business" ? businessReady : null,
+      lockedWorkspace ?? "personal",
+      loadedRecords,
     );
-  }, [localState, inUse, lockedWorkspace, businessReady]);
+  }, [localState, inUse, lockedWorkspace, loadedRecords]);
 
   // Other tabs share the sign-in, so this one follows them.
   const shownSession = useRef(session);
@@ -1728,10 +1746,6 @@ export default function App() {
   const nameNotice =
     profile.loaded && !profile.profile?.name ? <NameNotice t={t} /> : null;
   const workspace = state ? state.workspaces[state.activeMode] : null;
-  const phoneNotice =
-    view === "dashboard" && state?.activeMode === "personal" ? (
-      <PhoneDataNotice closable t={t} />
-    ) : null;
   const aggregate = workspace
     ? aggregateWorkspace(
         workspace.loans,
@@ -1748,11 +1762,9 @@ export default function App() {
     },
     [isCurrent],
   );
-  // Records from before the preferences, or still loading, set no reminders.
+  // Records still loading, or that could not be loaded, set no reminders.
   const recordsReady =
-    restored &&
-    state?.activeMode === lockedWorkspace &&
-    (lockedWorkspace === "personal" || businessReady !== null);
+    restored && state?.activeMode === lockedWorkspace && loadedRecords !== null;
   const reminders = useAppReminders({
     authReady: auth.status === "ready",
     session,
@@ -1761,12 +1773,27 @@ export default function App() {
     records: recordsReady ? workspace : null,
     language,
     isCurrent,
-    refreshRecords: business.refresh,
+    refreshRecords: records.refresh,
   });
   const signedOut = auth.status === "ready" && !session;
   useEffect(() => {
     void clearExports();
   }, [signedOut]);
+
+  const deviceCopy = useDeviceCopy({
+    repository,
+    device: localState,
+    accountId: personId,
+    accountCurrency:
+      lockedWorkspace === "personal"
+        ? (loadedRecords?.baseCurrency ?? null)
+        : null,
+    store: personalStore,
+    isCurrent,
+    writeLocal,
+    onSaved: setState,
+    onCopied: records.refresh,
+  });
 
   useLiveExchangeRate(
     restored ? (workspace?.baseCurrency ?? null) : null,
@@ -1781,11 +1808,8 @@ export default function App() {
     setHighlight(undefined);
   }
 
-  /** Small Business searches on the server; Personal searches the local data. */
   function searchRecords(text: string): Promise<SearchResult[]> {
-    if (state?.activeMode === "business" && apiClient)
-      return searchRemote(apiClient, text);
-    return Promise.resolve(workspace ? searchLocal(workspace, text) : []);
+    return recordsStore?.search(text) ?? Promise.resolve([]);
   }
 
   function openResult(result: SearchResult) {
@@ -1838,8 +1862,6 @@ export default function App() {
     });
   }
 
-  const remoteStore = lockedWorkspace === "business" ? businessStore : null;
-
   /** A save sent before a sign-out cannot be recalled, but changes nothing here. */
   async function saveRemote(action: () => Promise<void>): Promise<boolean> {
     try {
@@ -1853,12 +1875,12 @@ export default function App() {
     return true;
   }
 
-  function changeShared(apply: Parameters<typeof business.change>[0]) {
-    if (isCurrent()) business.change(apply);
+  function changeRecords(apply: Parameters<typeof records.change>[0]) {
+    if (isCurrent()) records.change(apply);
   }
 
   async function saveLoan(loan: Loan): Promise<boolean> {
-    if (!workspace || !state) return false;
+    if (!workspace || !state || !recordsStore) return false;
     const existing = workspace.loans.find((item) => item.id === loan.id);
     if (!existing) {
       const limit = canCreateActiveLoan(
@@ -1872,32 +1894,19 @@ export default function App() {
         return false;
       }
     }
-    if (remoteStore) {
-      return saveRemote(async () => {
-        const saved = existing
-          ? await remoteStore.updateLoan({ ...loan, id: existing.id })
-          : await remoteStore.createLoan(loan);
-        changeShared((data) => ({
-          ...data,
-          loans: upsertById(data.loans, saved),
-        }));
-      });
-    }
-    return persist((current) =>
-      updateActiveWorkspace(current, (activeWorkspace) => ({
-        ...activeWorkspace,
-        loans: upsertById(
-          activeWorkspace.loans,
-          existing
-            ? { ...loan, id: existing.id, createdAt: existing.createdAt }
-            : { ...loan, id: makeId() },
-        ),
-      })),
-    );
+    return saveRemote(async () => {
+      const saved = existing
+        ? await recordsStore.updateLoan({ ...loan, id: existing.id })
+        : await recordsStore.createLoan(loan);
+      changeRecords((data) => ({
+        ...data,
+        loans: upsertById(data.loans, saved),
+      }));
+    });
   }
 
   async function deleteLoan(loan: Loan) {
-    if (!workspace) return;
+    if (!workspace || !recordsStore) return;
     const paidCount = workspace.payments.filter(
       (payment) => payment.loanId === loan.id,
     ).length;
@@ -1906,73 +1915,43 @@ export default function App() {
       String(paidCount),
     );
     if (!window.confirm(message)) return;
-    if (remoteStore) {
-      await saveRemote(async () => {
-        await remoteStore.deleteLoan(loan.id);
-        changeShared((data) => ({
-          ...data,
-          loans: removeById(data.loans, loan.id),
-          payments: data.payments.filter(
-            (payment) => payment.loanId !== loan.id,
-          ),
-        }));
-      });
-      return;
-    }
-    await persist((current) =>
-      updateActiveWorkspace(current, (currentWorkspace) => ({
-        ...currentWorkspace,
-        loans: removeById(currentWorkspace.loans, loan.id),
-        payments: currentWorkspace.payments.filter(
-          (payment) => payment.loanId !== loan.id,
-        ),
-      })),
-    );
+    await saveRemote(async () => {
+      await recordsStore.deleteLoan(loan.id);
+      changeRecords((data) => ({
+        ...data,
+        loans: removeById(data.loans, loan.id),
+        payments: data.payments.filter((payment) => payment.loanId !== loan.id),
+      }));
+    });
   }
 
   async function saveIncome(entry: IncomeEntry): Promise<boolean> {
-    if (remoteStore) {
-      const existing = workspace?.income.some((item) => item.id === entry.id);
-      return saveRemote(async () => {
-        const saved = existing
-          ? await remoteStore.updateIncome(entry)
-          : await remoteStore.createIncome(entry);
-        changeShared((data) => ({
-          ...data,
-          income: upsertById(data.income, saved),
-        }));
-      });
-    }
-    return persist((current) =>
-      updateActiveWorkspace(current, (activeWorkspace) => ({
-        ...activeWorkspace,
-        income: upsertById(activeWorkspace.income, entry),
-      })),
-    );
+    if (!recordsStore) return false;
+    const existing = workspace?.income.some((item) => item.id === entry.id);
+    return saveRemote(async () => {
+      const saved = existing
+        ? await recordsStore.updateIncome(entry)
+        : await recordsStore.createIncome(entry);
+      changeRecords((data) => ({
+        ...data,
+        income: upsertById(data.income, saved),
+      }));
+    });
   }
 
   async function deleteIncome(entry: IncomeEntry) {
-    if (!window.confirm(t("income.deleteConfirm"))) return;
-    if (remoteStore) {
-      await saveRemote(async () => {
-        await remoteStore.deleteIncome(entry.id);
-        changeShared((data) => ({
-          ...data,
-          income: removeById(data.income, entry.id),
-        }));
-      });
-      return;
-    }
-    await persist((current) =>
-      updateActiveWorkspace(current, (activeWorkspace) => ({
-        ...activeWorkspace,
-        income: removeById(activeWorkspace.income, entry.id),
-      })),
-    );
+    if (!recordsStore || !window.confirm(t("income.deleteConfirm"))) return;
+    await saveRemote(async () => {
+      await recordsStore.deleteIncome(entry.id);
+      changeRecords((data) => ({
+        ...data,
+        income: removeById(data.income, entry.id),
+      }));
+    });
   }
 
   async function markPaid(loanId: string, installmentIndex: number) {
-    if (!workspace) return;
+    if (!workspace || !recordsStore) return;
     const loan = workspace.loans.find((item) => item.id === loanId);
     if (!loan) return;
     const installment = generateSchedule(loan, workspace.baseCurrency).find(
@@ -1985,72 +1964,29 @@ export default function App() {
       todayDate(),
       loan.penaltyRateAnnual,
     );
-    if (remoteStore) {
-      const settled = workspace.payments.some(
-        (item) =>
-          item.loanId === loan.id && item.installmentIndex === installmentIndex,
-      );
-      if (settled) return;
-      await saveRemote(async () => {
-        const saved = await remoteStore.settle(payment);
-        changeShared((data) => ({
-          ...data,
-          payments: [...data.payments, saved],
-        }));
-      });
-      return;
-    }
-    await persist((current) => {
-      const currentWorkspace = current.workspaces[current.activeMode];
-      if (
-        currentWorkspace.payments.some(
-          (item) =>
-            item.loanId === loan.id &&
-            item.installmentIndex === installmentIndex,
-        )
-      )
-        return current;
-      return {
-        ...current,
-        workspaces: {
-          ...current.workspaces,
-          [current.activeMode]: {
-            ...currentWorkspace,
-            payments: [...currentWorkspace.payments, payment],
-          },
-        },
-      };
+    const settled = workspace.payments.some(
+      (item) =>
+        item.loanId === loan.id && item.installmentIndex === installmentIndex,
+    );
+    if (settled) return;
+    await saveRemote(async () => {
+      const saved = await recordsStore.settle(payment);
+      changeRecords((data) => ({
+        ...data,
+        payments: [...data.payments, saved],
+      }));
     });
   }
 
-  async function resetApp() {
-    if (!state || !repository || !window.confirm(t("common.resetConfirm")))
-      return;
+  async function resetRecords() {
+    if (!personalStore || !window.confirm(t("common.resetConfirm"))) return;
     // The sign-in may have changed while the question was open.
     if (!isCurrent()) return;
-    const fresh = resetState(todayDate(), {
-      personal: state.workspaces.personal.region,
-      business: state.workspaces.business.region,
+    const reset = await saveRemote(async () => {
+      const data = await personalStore.reset();
+      changeRecords(() => data);
     });
-    try {
-      // The account's choices are kept, so they are applied again straight away.
-      const next = await repository.reset(
-        inUse && personId
-          ? rememberPreferences(fresh, inUse, {
-              owner: personId,
-              today: todayDate(),
-            })
-          : fresh,
-      );
-      setState(next);
-      setStorageMode(repository.mode);
-      if (!isCurrent()) return;
-      setError("");
-      void go("dashboard");
-    } catch (caught) {
-      if (isCurrent())
-        setError(`${t("storage.writeError")} ${errorText(caught)}`);
-    }
+    if (reset) void go("dashboard");
   }
 
   function signOut() {
@@ -2121,9 +2057,9 @@ export default function App() {
         <button
           className="button danger"
           onClick={() => {
-            if (repository && window.confirm(t("common.resetConfirm")))
+            if (repository && window.confirm(t("storage.resetConfirm")))
               void repository
-                .reset(createInitialState(todayDate()))
+                .reset(createInitialState())
                 .then((next) => {
                   setState(next);
                   setStorageMode(repository.mode);
@@ -2223,13 +2159,14 @@ export default function App() {
   const activeSession = session;
   function renderContent() {
     if (!state || !aggregate) return null;
-    if (state.activeMode === "business" && business.state.status !== "ready")
+    if (records.state.status !== "ready")
       return (
         <>
           {nameNotice}
-          <BusinessLoadStatus
-            status={business.state.status}
-            onRetry={business.reload}
+          <RecordsLoadStatus
+            mode={state.activeMode}
+            status={records.state.status}
+            onRetry={records.reload}
             t={t}
           />
         </>
@@ -2249,7 +2186,6 @@ export default function App() {
             {error}
           </div>
         )}
-        {phoneNotice}
         {view === "dashboard" && (
           <Dashboard
             state={state}
@@ -2312,13 +2248,13 @@ export default function App() {
             onCsv={downloadCsv}
             onPrint={() => runExport(printPage(), "print.failed")}
             onExport={runExport}
-            business={reportSources}
+            sources={reportSources}
             t={t}
           />
         )}
         <AppFooter
           workspace={state.activeMode}
-          onReset={() => void resetApp()}
+          onReset={() => void resetRecords()}
           t={t}
         />
       </>
@@ -2354,6 +2290,13 @@ export default function App() {
             t={t}
             onSave={saveIncome}
             onClose={() => setIncomeDialog(null)}
+          />
+        )}
+        {deviceCopy.offered && (
+          <CopyOffer
+            deviceCopy={deviceCopy}
+            email={activeSession.user.email}
+            t={t}
           />
         )}
         {upgradePrompt && (
@@ -2413,7 +2356,13 @@ export default function App() {
                 smallBusiness={activeWorkspace.mode === "business"}
                 t={t}
               />
-              <ThisPhoneSection t={t} />
+              {activeWorkspace.mode === "personal" && (
+                <DeviceRecordsSection
+                  deviceCopy={deviceCopy}
+                  email={activeSession.user.email}
+                  t={t}
+                />
+              )}
             </>
           }
         />
@@ -2535,7 +2484,6 @@ export default function App() {
             </div>
           )}
           {renderPage()}
-          {state.activeMode === "personal" && <DesktopDataNotice t={t} />}
         </div>
       </main>
       {renderDialogs()}
@@ -2565,19 +2513,22 @@ function AppFooter({
   );
 }
 
-function BusinessLoadStatus({
+function RecordsLoadStatus({
+  mode,
   status,
   onRetry,
   t,
 }: {
+  mode: WorkspaceMode;
   status: "idle" | "loading" | "error" | "ready";
   onRetry: () => void;
   t: (key: TranslationKey) => string;
 }) {
+  const personal = mode === "personal";
   if (status === "error")
     return (
       <div className="error-banner" role="alert">
-        <p>{t("api.loadError")}</p>
+        <p>{t(personal ? "personal.loadError" : "api.loadError")}</p>
         <button type="button" className="button secondary" onClick={onRetry}>
           {t("api.retry")}
         </button>
@@ -2585,7 +2536,7 @@ function BusinessLoadStatus({
     );
   return (
     <p className="storage-banner" role="status">
-      {t("api.loading")}
+      {t(personal ? "personal.loading" : "api.loading")}
     </p>
   );
 }

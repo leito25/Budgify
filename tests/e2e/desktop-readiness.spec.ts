@@ -1,14 +1,7 @@
 // What the Windows app relies on, checked in the web app it bundles.
 import { expect, test, type Page } from "@playwright/test";
 import { translate, type Language } from "../../shared/i18n";
-import {
-  fillLoanForm,
-  fillSignIn,
-  signIn,
-  signInOnly,
-  topBar,
-  unique,
-} from "./support";
+import { fillLoanForm, fillSignIn, signIn, topBar, unique } from "./support";
 
 /** The smallest window, less its frame. */
 const SMALLEST_PAGE = { width: 360, height: 560 };
@@ -46,27 +39,7 @@ async function expectNoSideScroll(page: Page, screen: string) {
   );
 }
 
-const notice = (page: Page) => page.locator(".desktop-notice");
-
-test("the web app shows no separate-data notice", async ({ page }) => {
-  await signInOnly(page);
-  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
-  await expect(notice(page)).toHaveCount(0);
-  await page.getByLabel("Region").selectOption("US");
-  await page.getByLabel("Workspace").selectOption("personal");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your money, in motion." }),
-  ).toBeVisible();
-  for (const entry of PERSONAL_PAGES) {
-    await openPage(page, entry);
-    await expect(notice(page)).toHaveCount(0);
-  }
-});
-
-test("adding a Personal loan sends no write request to the API", async ({
-  page,
-}) => {
+test("adding a Personal loan writes it to the account", async ({ page }) => {
   await signIn(page);
   const writes: string[] = [];
   page.on("request", (request) => {
@@ -80,7 +53,7 @@ test("adding a Personal loan sends no write request to the API", async ({
   await fillLoanForm(page, name);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("row").filter({ hasText: name })).toBeVisible();
-  expect(writes).toEqual([]);
+  expect(writes).toEqual(["POST /api/personal/loans"]);
 });
 
 for (const [mode, pages] of [

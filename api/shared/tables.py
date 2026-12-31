@@ -5,12 +5,14 @@ from sqlalchemy import (
     Column,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     MetaData,
     String,
     Table,
     Text,
+    UniqueConstraint,
 )
 
 metadata = MetaData()
@@ -162,4 +164,84 @@ challenge_progress = Table(
     Column("revealed", Boolean, nullable=False, default=False),
     Column("finished_at", String),
     Column("is_sample", Boolean, nullable=False, default=False),
+)
+
+
+# Personal records have tables of their own, so they cannot reach a Small Business
+# query. Every row names its owner.
+def _owner(primary_key: bool = False) -> Column:
+    return Column(
+        "person_id",
+        String,
+        ForeignKey("people.id"),
+        nullable=False,
+        index=not primary_key,
+        primary_key=primary_key,
+    )
+
+
+personal_workspaces = Table(
+    "personal_workspaces",
+    metadata,
+    _owner(primary_key=True),
+    Column("base_currency", String, nullable=False),
+    CheckConstraint(
+        "base_currency IN ('COP', 'USD')", name="ck_personal_workspaces_currency"
+    ),
+)
+
+# `position` keeps the order stable when records share a timestamp.
+personal_loans = Table(
+    "personal_loans",
+    metadata,
+    Column("id", String, primary_key=True),
+    _owner(),
+    Column("position", Integer, nullable=False),
+    Column("name", Text, nullable=False),
+    Column("description", Text, nullable=False),
+    Column("principal_minor", BigInteger, nullable=False),
+    Column("term_months", Integer, nullable=False),
+    Column("rate", Float, nullable=False),
+    Column("rate_basis", String, nullable=False),
+    Column("interest_type", String, nullable=False),
+    Column("penalty_rate_annual", Float, nullable=False),
+    Column("first_due_date", String, nullable=False),
+    Column("created_at", String, nullable=False),
+    UniqueConstraint("id", "person_id", name="uq_personal_loans_owner"),
+)
+
+personal_payments = Table(
+    "personal_payments",
+    metadata,
+    Column("loan_id", String, primary_key=True),
+    Column("installment_index", Integer, primary_key=True),
+    _owner(),
+    Column("paid_date", String, nullable=False),
+    Column("scheduled_amount_minor", BigInteger, nullable=False),
+    Column("penalty_minor", BigInteger, nullable=False),
+    Column("total_paid_minor", BigInteger, nullable=False),
+    ForeignKeyConstraint(
+        ["loan_id", "person_id"], ["personal_loans.id", "personal_loans.person_id"]
+    ),
+)
+
+personal_income = Table(
+    "personal_income",
+    metadata,
+    Column("id", String, primary_key=True),
+    _owner(),
+    Column("position", Integer, nullable=False),
+    Column("source", Text, nullable=False),
+    Column("description", Text, nullable=False),
+    Column("amount_minor", BigInteger, nullable=False),
+    Column("date_received", String, nullable=False),
+    Column("frequency", String, nullable=False),
+)
+
+# The device copies already taken, so a retry adds nothing.
+personal_copies = Table(
+    "personal_copies",
+    metadata,
+    _owner(primary_key=True),
+    Column("copy_id", String, primary_key=True),
 )

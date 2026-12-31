@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { DesktopDataNotice } from "../../shared/components/DesktopDataNotice";
-import { PhoneDataNotice } from "../../shared/components/PhoneDataNotice";
 import { StorageBanner } from "../../shared/components/StorageBanner";
 import type { Preferences } from "../../shared/domain/preferences";
 import type {
@@ -9,7 +7,6 @@ import type {
   WorkspaceMode,
 } from "../../shared/domain/types";
 import type { Language, TranslationKey } from "../../shared/i18n";
-import { isDesktopApp } from "../../shared/platform";
 import type { StorageMode } from "../../shared/storage/repository";
 
 export function WorkspaceSetup({
@@ -114,11 +111,7 @@ export function WorkspaceSetup({
             <option value="es">Español</option>
           </select>
         </label>
-        <p className="privacy-note">
-          {t(isDesktopApp() ? "desktop.privacy" : "signin.privacy")}
-        </p>
-        <DesktopDataNotice t={t} />
-        <PhoneDataNotice t={t} />
+        <p className="privacy-note">{t("signin.privacy")}</p>
         <StorageBanner storageMode={storageMode} t={t} />
         {error && (
           <p role="alert" className="field-error">

@@ -1,32 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { WorkspaceMode } from "../domain/types";
 import type { AppState } from "../storage/model";
-import type { BusinessData, BusinessStore } from "./business-store";
+import type { RecordsData, RecordsStore } from "./records-store";
 
-export type BusinessDataState =
+export type RecordsDataState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; data: BusinessData };
+  | { status: "ready"; data: RecordsData };
 
-type Outcome = { status: "error" } | { status: "ready"; data: BusinessData };
+/** An answer, and the store it came from, so another store never shows it. */
+type Outcome = { store: RecordsStore } & (
+  { status: "error" } | { status: "ready"; data: RecordsData }
+);
 
-export interface BusinessDataHandle {
-  state: BusinessDataState;
+export interface RecordsDataHandle {
+  state: RecordsDataState;
   reload: () => void;
   /** Loads again behind the shown records, and keeps them if that fails. */
   refresh: () => void;
   /** Applies a change to the loaded records, after the server has saved it. */
-  change: (apply: (data: BusinessData) => BusinessData) => void;
+  change: (apply: (data: RecordsData) => RecordsData) => void;
 }
 
 /**
- * Loads the shared records fresh each time Small Business is opened.
+ * Loads a workspace's records fresh each time it is opened.
  * Nothing is shown from before the load, and nothing is kept once it is closed.
  */
-export function useBusinessData(
-  store: BusinessStore | null,
+export function useRecordsData(
+  store: RecordsStore | null,
   enabled: boolean,
-): BusinessDataHandle {
+): RecordsDataHandle {
   const [attempt, setAttempt] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   /** Moves on with every load and change, so a slower load can tell it is old. */
@@ -39,8 +43,11 @@ export function useBusinessData(
     counter.current += 1;
     store
       .load()
-      .then((data) => active && setOutcome({ status: "ready", data }))
-      .catch(() => active && setOutcome({ status: "error" }));
+      .then(
+        (data) => active && setOutcome({ store, status: "ready", data }),
+        () => active && setOutcome({ store, status: "error" }),
+      )
+      .catch(() => undefined);
     return () => {
       active = false;
       counter.current += 1;
@@ -57,40 +64,49 @@ export function useBusinessData(
       .then((data) => {
         if (asked !== version.current) return;
         setOutcome((current) =>
-          current?.status === "ready" ? { status: "ready", data } : current,
+          current?.status === "ready"
+            ? { store, status: "ready", data }
+            : current,
         );
       })
       .catch(() => undefined);
   }, [store, enabled]);
-  const change = useCallback((apply: (data: BusinessData) => BusinessData) => {
+  const change = useCallback((apply: (data: RecordsData) => RecordsData) => {
     version.current += 1;
     setOutcome((current) =>
       current?.status === "ready"
-        ? { status: "ready", data: apply(current.data) }
+        ? { ...current, data: apply(current.data) }
         : current,
     );
   }, []);
 
-  const state: BusinessDataState =
+  const state: RecordsDataState =
     !store || !enabled
       ? { status: "idle" }
-      : (outcome ?? { status: "loading" });
+      : outcome?.store === store
+        ? outcome
+        : { status: "loading" };
   return { state, reload, refresh, change };
 }
 
-/** The local app state with the server's Small Business records in place of the empty local ones. */
-export function withBusinessData(
+/**
+ * The local app state with the server's records in place of one workspace's.
+ * It is for display: writes start from the saved state, which holds none of them.
+ */
+export function withRecordsData(
   local: AppState,
-  data: BusinessData | null,
+  mode: WorkspaceMode,
+  data: RecordsData | null,
 ): AppState {
   if (!data) return local;
+  const workspace = local.workspaces[mode];
   return {
     ...local,
     workspaces: {
       ...local.workspaces,
-      business: {
-        ...local.workspaces.business,
-        region: data.region,
+      [mode]: {
+        ...workspace,
+        region: data.region ?? workspace.region,
         baseCurrency: data.baseCurrency,
         loans: data.loans,
         payments: data.payments,

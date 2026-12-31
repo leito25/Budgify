@@ -2,7 +2,7 @@ import { useState, type ComponentProps } from "react";
 import type { TranslationKey } from "../../shared/i18n";
 import { LoanSummary } from "./LoanSummary";
 import { LoansIncomeReport } from "./LoansIncomeReport";
-import type { BusinessReportSources } from "./use-business-report-data";
+import type { ReportSources } from "./use-report-data";
 
 const REPORTS = [
   ["summary", "reports.loanSummary"],
@@ -12,11 +12,11 @@ const REPORTS = [
 type ReportName = (typeof REPORTS)[number][0];
 
 export function ReportsPage({
-  business,
+  sources,
   onExport,
   ...summary
 }: ComponentProps<typeof LoanSummary> & {
-  business: BusinessReportSources | null;
+  sources: ReportSources | null;
   onExport: ComponentProps<typeof LoansIncomeReport>["onExport"];
 }) {
   const [shown, setShown] = useState<ReportName>("summary");
@@ -46,7 +46,7 @@ export function ReportsPage({
         <LoansIncomeReport
           state={state}
           workspace={workspace}
-          business={business}
+          sources={sources}
           t={t}
           onExport={onExport}
         />

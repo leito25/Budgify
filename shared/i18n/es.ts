@@ -26,6 +26,8 @@ export const es = {
   "api.loadError":
     "No se pudieron cargar los datos de la pequeña empresa. Revisa tu conexión e inténtalo de nuevo.",
   "api.saveError": "No se pudo guardar el cambio. No se modificó nada.",
+  "personal.loading": "Cargando tus registros…",
+  "personal.loadError": "No se pudieron cargar tus registros",
   "api.retry": "Intentar de nuevo",
   "audit.addedBy": "Agregado por",
   "audit.changedBy": "Modificado por",
@@ -43,11 +45,7 @@ export const es = {
     "Elige la región de este espacio. Quedará fija cuando existan registros.",
   "signin.continue": "Continuar",
   "signin.privacy":
-    "Los datos personales se quedan en este navegador y no se sincronizan. Pueden perderse si se borra el almacenamiento del navegador. Los datos de la pequeña empresa se comparten con tu equipo.",
-  "desktop.privacy":
-    "Los datos personales se quedan en este computador y no se sincronizan. Pueden perderse si se borran los datos de la aplicación. Los datos de la pequeña empresa se comparten con tu equipo.",
-  "desktop.separateData":
-    "Los registros personales ingresados en la web no aparecen en esta aplicación.",
+    "Los registros personales se guardan en tu cuenta. Solo tú puedes verlos. Los datos de la pequeña empresa se comparten con tu equipo.",
   "workspace.personal": "Personal",
   "workspace.business": "Pequeña empresa",
   "workspace.region": "Región",
@@ -102,7 +100,7 @@ export const es = {
   "storage.indexeddb": "Guardado en este dispositivo",
   "storage.localstorage": "Usando el almacenamiento alternativo del navegador",
   "storage.memory":
-    "Solo en memoria. Los cambios se perderán al cerrar esta página.",
+    "Solo en memoria. Los ajustes se perderán al cerrar esta página.",
   "storage.writeError":
     "No se pudo guardar el cambio. Los últimos datos guardados siguen disponibles.",
   "storage.recovery":
@@ -200,14 +198,8 @@ export const es = {
   "common.confirm": "Confirmar",
   "export.failed": "No se pudo compartir el archivo. Inténtalo de nuevo.",
   "print.failed": "No se pudo abrir la impresión. Inténtalo de nuevo.",
-  "signin.privacy.phone":
-    "Los datos personales se quedan en este teléfono y no se sincronizan. Pueden perderse si se borra el almacenamiento de la aplicación. Los datos de la pequeña empresa se comparten con tu equipo.",
   "storage.localstorage.phone":
     "Usando el almacenamiento alternativo de este teléfono",
-  "phone.title": "Este teléfono",
-  "phone.dataNotice":
-    "Los registros personales ingresados en la web no aparecen en esta aplicación. Al desinstalarla se borran sus datos personales.",
-  "phone.dismiss": "Cerrar",
   "reminders.switch": "Recordarme los pagos",
   "reminders.description":
     "Una notificación a las 9:00, 3 días antes del vencimiento de un pago y el mismo día. Tu teléfono puede entregarla más tarde.",
@@ -220,7 +212,7 @@ export const es = {
   "reminders.body": "Pago con vencimiento el {date}",
   "common.reset": "Restablecer datos de ejemplo",
   "common.resetConfirm":
-    "Esto borrará los datos locales y los ajustes, y restaurará los registros de ejemplo Personales. Los datos compartidos de la pequeña empresa no se modifican. ¿Continuar?",
+    "Restablecer reemplaza tus registros personales por los de ejemplo en todos tus dispositivos. ¿Continuar?",
   "common.empty": "Aún no hay registros.",
   "common.required": "Este campo es obligatorio.",
   "common.invalidDate": "Ingresa una fecha válida.",
@@ -450,4 +442,30 @@ export const es = {
   "preferences.loading": "Cargando tus preferencias…",
   "preferences.loadError": "No se pudieron cargar tus preferencias",
   "preferences.saveError": "No se pudieron guardar tus preferencias",
+
+  // Records saved on a device
+  "storage.resetConfirm":
+    "Esto borra los datos de Budgify solo en este dispositivo. Los registros que aún no has copiado a tu cuenta se perderán. ¿Continuar?",
+  "device.browser": "navegador",
+  "device.phone": "teléfono",
+  "device.computer": "computador",
+  "copy.title": "Copia tus registros a tu cuenta",
+  "copy.summary":
+    "Este {device} tiene {loans} y {income}. ¿Copiarlos a {email}?",
+  "copy.loan.one": "{count} préstamo",
+  "copy.loan.other": "{count} préstamos",
+  "copy.income.one": "{count} ingreso",
+  "copy.income.other": "{count} ingresos",
+  "copy.stays": "Se quedan en este {device} hasta que los copies.",
+  "copy.converted":
+    "Los valores se convertirán de {from} a {to} con la tasa actual.",
+  "copy.noRate":
+    "Se necesita conexión para obtener una tasa de cambio. Los registros se quedan en este {device}.",
+  "copy.confirm": "Copiar a mi cuenta",
+  "copy.later": "Ahora no",
+  "copy.copying": "Copiando…",
+  "copy.failed":
+    "No se pudieron copiar tus registros. Siguen en este {device}.",
+  "copy.refused": "No se pudo aceptar este registro: {name}.",
+  "copy.sectionTitle": "Registros en este {device}",
 } as const;

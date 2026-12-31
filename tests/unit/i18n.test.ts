@@ -50,6 +50,17 @@ describe("translations", () => {
   });
 });
 
+describe("where Personal records are", () => {
+  it("never says they stay only on the device", () => {
+    const claims =
+      /(stays? in this browser|stays? on this (phone|computer)|not synced|do not appear|se quedan? en este (navegador|teléfono|computador)\.|no se sincronizan|no aparecen)/i;
+    const offenders = [...Object.values(en), ...Object.values(es)].filter(
+      (value) => claims.test(value),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("formatPercent", () => {
   it("shows one decimal with the language's decimal mark", () => {
     expect(formatPercent(19.64, "en")).toBe("19.6%");

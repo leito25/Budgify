@@ -5,7 +5,7 @@ import {
   isReminderOn,
   saveReminderChoice,
 } from "../../shared/reminders/setting";
-import { createInitialState, resetState } from "../../shared/storage/seed";
+import { createInitialState } from "../../shared/storage/seed";
 import { createBrowserRepository } from "../../shared/storage/repository";
 
 beforeEach(() => localStorage.clear());
@@ -30,8 +30,8 @@ describe("the reminder choice", () => {
       supabaseUrl: "",
       supabasePublishableKey: "",
     }).signOut();
-    await repository.load(createInitialState("2026-11-23"));
-    await repository.reset(resetState("2026-11-23", {}));
+    await repository.load(createInitialState());
+    await repository.reset(createInitialState());
 
     expect(isReminderOn("ana")).toBe(true);
   });

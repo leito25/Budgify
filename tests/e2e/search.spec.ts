@@ -57,7 +57,7 @@ test("the keyboard opens a result and a miss says so", async ({ page }) => {
   );
 });
 
-test("Personal search runs on the local data", async ({ page }) => {
+test("Personal search finds the account's records", async ({ page }) => {
   await signIn(page);
   await searchBox(page).fill("MICRO");
   await expect(

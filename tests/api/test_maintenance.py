@@ -6,9 +6,11 @@ from sqlalchemy import Engine, select
 from api.maintenance import ProfileExistsError, UnknownAccountError, empty, seed
 from api.migrations import migrate
 from api.sample_data import SAMPLE_PERSON_ID, SAMPLE_PROFILE, ensure_sample_data
+from api.shared import personal_queries
 from api.shared.tables import (
     income,
     loans,
+    metadata,
     payments,
     people,
     preferences,
@@ -152,3 +154,38 @@ def test_neither_touches_preferences(seeded: Engine, command: str):
         empty(seeded)
     with seeded.connect() as connection:
         assert connection.execute(select(preferences)).one()._asdict() == row
+
+
+def personal_rows(engine: Engine) -> list:
+    with engine.connect() as connection:
+        return [
+            connection.execute(select(table)).all()
+            for table in metadata.sorted_tables
+            if table.name.startswith("personal_")
+        ]
+
+
+@pytest.mark.parametrize("command", ["seed", "empty"])
+def test_neither_touches_personal_records(seeded: Engine, command: str):
+    with seeded.begin() as connection:
+        personal_queries.create_workspace(connection, SAMPLE_PERSON_ID, "COP")
+        personal_queries.insert_income(
+            connection,
+            SAMPLE_PERSON_ID,
+            [
+                {
+                    "id": "mine",
+                    "source": "Mine",
+                    "description": "",
+                    "amount_minor": 1,
+                    "date_received": "2026-11-23",
+                    "frequency": "one_time",
+                }
+            ],
+        )
+    before = personal_rows(seeded)
+    if command == "seed":
+        seed(seeded, TODAY, NOW)
+    else:
+        empty(seeded)
+    assert personal_rows(seeded) == before

@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { translate } from "../../shared/i18n";
 import { SearchBox } from "../../shared/search/SearchBox";
-import type { SearchResult } from "../../shared/search/local-search";
+import type { SearchResult } from "../../shared/search/remote-search";
 
 afterEach(cleanup);
 

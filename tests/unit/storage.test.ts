@@ -8,7 +8,12 @@ import {
   type StorageBackend,
 } from "../../shared/storage/repository";
 import { MemoryStorageBackend } from "../../shared/storage/fallback";
-import { createInitialState, resetState } from "../../shared/storage/seed";
+import { createInitialState } from "../../shared/storage/seed";
+import {
+  countedRecords,
+  removeCopied,
+} from "../../shared/domain/device-records";
+import { earlierSamples, usedDevice } from "../fixtures/device-records";
 import type { AppState } from "../../shared/storage/model";
 import { makeLoan, testPerson } from "../fixtures/loans";
 
@@ -39,10 +44,17 @@ class TestBackend implements StorageBackend {
   }
 }
 
+/** State as an earlier version saved it, with its Personal samples. */
+function earlierState(): AppState {
+  const state = createInitialState();
+  state.workspaces.personal = earlierSamples();
+  return state;
+}
+
 describe("storage repository", () => {
   it("loads data with and without the preference fields", async () => {
     const backend = new MemoryStorageBackend();
-    const initial = createInitialState("2026-11-23");
+    const initial = createInitialState();
     const before = await new StorageRepository([backend]).load(initial);
     expect(before.preferencesOwner).toBeUndefined();
     const saved = {
@@ -82,7 +94,7 @@ describe("storage repository", () => {
   it("round-trips separate workspaces and persists only after a successful write", async () => {
     const backend = new TestBackend("indexeddb");
     const repository = new StorageRepository([backend]);
-    const initial = createInitialState("2026-11-23");
+    const initial = earlierState();
     await repository.load(initial);
     await repository.update((state) => {
       state.workspaces.personal.income = [];
@@ -107,7 +119,7 @@ describe("storage repository", () => {
   it("serializes concurrent writes and resets without losing saved changes", async () => {
     const backend = new TestBackend("indexeddb");
     const repository = new StorageRepository([backend]);
-    const initial = createInitialState("2026-11-23");
+    const initial = createInitialState();
     await repository.load(initial);
     let release = () => {};
     const blocked = new Promise<void>((resolve) => {
@@ -142,7 +154,7 @@ describe("storage repository", () => {
   it("reports a failed queued write and allows a later write to use saved data", async () => {
     const backend = new TestBackend("indexeddb");
     const repository = new StorageRepository([backend]);
-    await repository.load(createInitialState("2026-11-23"));
+    await repository.load(createInitialState());
     vi.spyOn(backend, "set").mockRejectedValueOnce(new Error("write failed"));
 
     const failed = repository.update((state) => ({ ...state, theme: "dark" }));
@@ -160,7 +172,7 @@ describe("storage repository", () => {
     const local = new TestBackend("localstorage");
     const memory = new MemoryStorageBackend();
     const repository = new StorageRepository([broken, local, memory]);
-    await repository.load(createInitialState("2026-11-23"));
+    await repository.load(createInitialState());
     expect(repository.mode).toBe("localstorage");
 
     const brokenLocal = new TestBackend("localstorage");
@@ -170,7 +182,7 @@ describe("storage repository", () => {
       brokenLocal,
       memory,
     ]);
-    await memoryRepository.load(createInitialState("2026-11-23"));
+    await memoryRepository.load(createInitialState());
     expect(memoryRepository.mode).toBe("memory");
     expect(repository.warnings.length).toBeGreaterThan(0);
   });
@@ -179,7 +191,7 @@ describe("storage repository", () => {
     const primary = new TestBackend("indexeddb");
     const fallback = new TestBackend("localstorage");
     const repository = new StorageRepository([primary, fallback]);
-    await repository.load(createInitialState("2026-11-23"));
+    await repository.load(createInitialState());
     primary.failWrites = true;
     await expect(
       repository.update((state) => ({ ...state, hasChosenWorkspace: true })),
@@ -190,7 +202,7 @@ describe("storage repository", () => {
 
   it("backs up an old schema before migrating and preserves it when migration fails", async () => {
     const backend = new TestBackend("indexeddb");
-    const oldState = createInitialState("2026-11-23");
+    const oldState = createInitialState();
     const original = JSON.stringify({ schemaVersion: 0, data: oldState });
     await backend.set("budgify-state", original);
     const repository = new StorageRepository([backend]);
@@ -204,7 +216,7 @@ describe("storage repository", () => {
 
   it("migrates a schema-4 profile by dropping it and keeping Personal data", async () => {
     const backend = new TestBackend("indexeddb");
-    const state = createInitialState("2026-11-23");
+    const state = createInitialState();
     const schemaV4 = {
       ...state,
       schemaVersion: 4,
@@ -226,7 +238,7 @@ describe("storage repository", () => {
     await backend.set("budgify-state", original);
 
     const repository = new StorageRepository([backend]);
-    const loaded = await repository.load(createInitialState("2026-11-23"));
+    const loaded = await repository.load(createInitialState());
 
     expect(loaded.schemaVersion).toBe(6);
     expect(loaded).not.toHaveProperty("userName");
@@ -242,15 +254,13 @@ describe("storage repository", () => {
     });
     expect(await backend.get("budgify-state-backup-v4")).toBe(original);
     expect(
-      await new StorageRepository([backend]).load(
-        createInitialState("2026-11-23"),
-      ),
+      await new StorageRepository([backend]).load(createInitialState()),
     ).toEqual(loaded);
   });
 
   it("migrates a legacy profile through every step to schema 6", async () => {
     const backend = new TestBackend("indexeddb");
-    const state = createInitialState("2026-11-23");
+    const state = earlierState();
     const legacy: Record<string, unknown> = {
       ...state,
       schemaVersion: 1,
@@ -274,7 +284,7 @@ describe("storage repository", () => {
 
   /** A schema 5 state with a loan, income, a payment and scenario progress. */
   function schemaV5() {
-    const state = createInitialState("2026-11-23");
+    const state = createInitialState();
     state.hasChosenWorkspace = true;
     state.workspaces.personal.payments = [
       {
@@ -299,7 +309,7 @@ describe("storage repository", () => {
     await backend.set("budgify-state", raw);
 
     const loaded = await new StorageRepository([backend]).load(
-      createInitialState("2026-11-23"),
+      createInitialState(),
     );
 
     expect(loaded).toEqual(state);
@@ -319,9 +329,7 @@ describe("storage repository", () => {
     await backend.set("budgify-state-backup-v3", "not JSON");
     await backend.set("budgify-state", schemaV5().raw);
 
-    await new StorageRepository([backend]).load(
-      createInitialState("2026-11-23"),
-    );
+    await new StorageRepository([backend]).load(createInitialState());
 
     expect(JSON.parse((await backend.get("budgify-state-backup-v4"))!)).toEqual(
       { schemaVersion: 4, data: { userName: "Alex" } },
@@ -342,19 +350,17 @@ describe("storage repository", () => {
     });
 
     const repository = new StorageRepository([backend]);
-    expect(await repository.load(createInitialState("2026-11-23"))).toEqual(
-      state,
-    );
+    expect(await repository.load(createInitialState())).toEqual(state);
     expect(repository.warnings).toContain("indexeddb: write failed");
   });
 
   it("accepts the system theme", async () => {
     const backend = new TestBackend("indexeddb");
     const repository = new StorageRepository([backend]);
-    await repository.load(createInitialState("2026-11-23"));
+    await repository.load(createInitialState());
     await repository.update((state) => ({ ...state, theme: "system" }));
     const restored = await new StorageRepository([backend]).load(
-      createInitialState("2026-11-23"),
+      createInitialState(),
     );
     expect(restored.theme).toBe("system");
   });
@@ -362,7 +368,7 @@ describe("storage repository", () => {
   it("keeps audit fields on loans, payments and income through a save", async () => {
     const backend = new TestBackend("indexeddb");
     const repository = new StorageRepository([backend]);
-    await repository.load(createInitialState("2026-11-23"));
+    await repository.load(createInitialState());
     const audit = {
       addedBy: testPerson,
       addedAt: "2026-11-20T10:00:00Z",
@@ -400,7 +406,7 @@ describe("storage repository", () => {
     });
 
     const loaded = await new StorageRepository([backend]).load(
-      createInitialState("2026-11-23"),
+      createInitialState(),
     );
     const business = loaded.workspaces.business;
     expect(business.loans[0]).toMatchObject(audit);
@@ -414,7 +420,7 @@ describe("storage repository", () => {
 
   it("migrates schema-v3 currency data without rewriting base monetary values", async () => {
     const backend = new TestBackend("indexeddb");
-    const state = createInitialState("2026-11-23");
+    const state = earlierState();
     const schemaV3 = {
       ...state,
       schemaVersion: 3,
@@ -446,7 +452,7 @@ describe("storage repository", () => {
     await backend.set("budgify-state", original);
 
     const repository = new StorageRepository([backend]);
-    const loaded = await repository.load(createInitialState("2026-11-23"));
+    const loaded = await repository.load(createInitialState());
 
     expect(loaded.schemaVersion).toBe(6);
     expect(loaded.exchangeRateCache).toEqual({});
@@ -460,10 +466,10 @@ describe("storage repository", () => {
     expect(await backend.get("budgify-state-backup-v3")).toBe(original);
   });
 
-  it("resets to Personal sample data only, keeping the browser set up", async () => {
+  it("resets to the given state, keeping the browser set up", async () => {
     const backend = new TestBackend("indexeddb");
     const repository = new StorageRepository([backend]);
-    await repository.load(createInitialState("2026-11-23"));
+    await repository.load(earlierState());
     await repository.update((state) => {
       state.hasChosenWorkspace = true;
       state.workspaces.personal.income[0].source = "Saved income";
@@ -471,19 +477,21 @@ describe("storage repository", () => {
     });
 
     const restored = new StorageRepository([backend]);
-    const saved = await restored.load(createInitialState("2026-11-23"));
+    const saved = await restored.load(createInitialState());
     expect(saved.workspaces.personal.income[0].source).toBe("Saved income");
-    const reset = await restored.reset(resetState("2026-11-23"));
+    const reset = await restored.reset({
+      ...createInitialState(),
+      hasChosenWorkspace: true,
+    });
     expect(reset.hasChosenWorkspace).toBe(true);
-    expect(reset.workspaces.personal.income[0].source).toBe("Monthly salary");
-    expect(reset.workspaces.business.loans).toEqual([]);
+    expect(reset.workspaces.personal.income).toEqual([]);
   });
 
   it("removes migration backups containing the old profile on reset", async () => {
     const backend = new TestBackend("indexeddb");
     const fallback = new TestBackend("localstorage");
     const legacy: Record<string, unknown> = {
-      ...createInitialState("2026-11-23"),
+      ...createInitialState(),
       userName: "Alex",
       hasSignedIn: true,
     };
@@ -495,9 +503,12 @@ describe("storage repository", () => {
     await fallback.set("budgify-state", "old profile");
     await fallback.set("budgify-state-backup-v4", "old backup");
     const repository = new StorageRepository([backend, fallback]);
-    await repository.load(createInitialState("2026-11-23"));
+    await repository.load(createInitialState());
     expect(await backend.get("budgify-state-backup-v4")).not.toBeNull();
-    await repository.reset(resetState("2026-11-23"));
+    await repository.reset({
+      ...createInitialState(),
+      hasChosenWorkspace: true,
+    });
     expect(await backend.get("budgify-state-backup-v4")).toBeNull();
     expect(await fallback.get("budgify-state")).toBeNull();
     expect(await fallback.get("budgify-state-backup-v4")).toBeNull();
@@ -507,13 +518,13 @@ describe("storage repository", () => {
     const backend = new TestBackend("indexeddb");
     const repository = new StorageRepository([backend]);
     const initial: AppState = {
-      ...createInitialState("2026-11-23"),
+      ...createInitialState(),
       hasChosenWorkspace: true,
     };
     await repository.load(initial);
     backend.failRemoves = true;
     await expect(
-      repository.reset(resetState("2026-11-23")),
+      repository.reset({ ...createInitialState(), hasChosenWorkspace: true }),
     ).rejects.toBeInstanceOf(StorageWriteError);
     expect(repository.getState()).toEqual(initial);
   });
@@ -522,13 +533,13 @@ describe("storage repository", () => {
     const backend = new TestBackend("indexeddb");
     const repository = new StorageRepository([backend]);
     const initial: AppState = {
-      ...createInitialState("2026-11-23"),
+      ...createInitialState(),
       hasChosenWorkspace: true,
     };
     await repository.load(initial);
     backend.failWrites = true;
     await expect(
-      repository.reset(resetState("2026-11-23")),
+      repository.reset({ ...createInitialState(), hasChosenWorkspace: true }),
     ).rejects.toBeInstanceOf(StorageWriteError);
     expect(repository.getState()).toEqual(initial);
   });
@@ -539,8 +550,8 @@ describe("two tabs on one browser", () => {
     const backend = new TestBackend("indexeddb");
     const first = new StorageRepository([backend]);
     const second = new StorageRepository([backend]);
-    await first.load(createInitialState("2026-11-23"));
-    await second.load(createInitialState("2026-11-23"));
+    await first.load(createInitialState());
+    await second.load(createInitialState());
     return { backend, first, second };
   }
 
@@ -568,5 +579,75 @@ describe("two tabs on one browser", () => {
       first.update((state) => ({ ...state, theme: "dark" })),
     ).rejects.toBeInstanceOf(StorageWriteError);
     expect(await backend.get("budgify-state")).toBe("invalid");
+  });
+});
+
+describe("removing Personal records", () => {
+  const withRecords = (): AppState => {
+    const state = createInitialState();
+    state.workspaces.personal = usedDevice();
+    return state;
+  };
+  const envelope = (state: AppState, version: number) =>
+    JSON.stringify({ schemaVersion: version, data: state });
+  const personalIn = async (backend: StorageBackend, key: string) =>
+    (JSON.parse((await backend.get(key))!) as { data: AppState }).data
+      .workspaces.personal;
+
+  it("loads the copy fields", async () => {
+    const backend = new MemoryStorageBackend();
+    const repository = new StorageRepository([backend]);
+    await repository.load(createInitialState());
+    const sent = countedRecords(usedDevice());
+    await repository.update((state) => ({
+      ...state,
+      copyOfferClosed: true,
+      pendingCopy: {
+        owner: "test-person-ana",
+        sent,
+        payload: { ...sent, copyId: "c1", income: [] },
+      },
+    }));
+
+    const loaded = await new StorageRepository([backend]).load(
+      createInitialState(),
+    );
+
+    expect(loaded.copyOfferClosed).toBe(true);
+    expect(loaded.pendingCopy?.payload.copyId).toBe("c1");
+  });
+
+  it("cleans backups and the other storage, and keeps the rest of them", async () => {
+    const active = new TestBackend("indexeddb");
+    const other = new TestBackend("localstorage");
+    await active.set("budgify-state", envelope(withRecords(), 6));
+    await active.set("budgify-state-backup-v4", envelope(withRecords(), 4));
+    await other.set("budgify-state", envelope(withRecords(), 6));
+    const repository = new StorageRepository([active, other]);
+    await repository.load(createInitialState());
+    const sent = countedRecords(usedDevice());
+
+    await repository.removePersonalRecords((state) => ({
+      ...state,
+      workspaces: {
+        ...state.workspaces,
+        personal: removeCopied(state.workspaces.personal, sent),
+      },
+    }));
+
+    for (const [backend, key] of [
+      [active, "budgify-state"],
+      [active, "budgify-state-backup-v4"],
+      [other, "budgify-state"],
+    ] as const) {
+      expect(await personalIn(backend, key)).toMatchObject({
+        loans: [],
+        payments: [],
+        income: [],
+      });
+    }
+    expect((await personalIn(active, "budgify-state-backup-v4")).region).toBe(
+      "US",
+    );
   });
 });
