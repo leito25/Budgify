@@ -602,10 +602,11 @@ describe("removing Personal records", () => {
     await repository.update((state) => ({
       ...state,
       copyOfferClosed: true,
-      pendingCopy: {
-        owner: "test-person-ana",
-        sent,
-        payload: { ...sent, copyId: "c1", income: [] },
+      pendingCopies: {
+        "test-person-ana": {
+          sent,
+          payload: { ...sent, copyId: "c1", income: [] },
+        },
       },
     }));
 
@@ -614,7 +615,7 @@ describe("removing Personal records", () => {
     );
 
     expect(loaded.copyOfferClosed).toBe(true);
-    expect(loaded.pendingCopy?.payload.copyId).toBe("c1");
+    expect(loaded.pendingCopies?.["test-person-ana"].payload.copyId).toBe("c1");
   });
 
   it("cleans backups and the other storage, and keeps the rest of them", async () => {

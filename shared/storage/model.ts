@@ -20,7 +20,8 @@ export interface AppState {
   signedOutLanguage?: Language;
   exchangeRateCache: ExchangeRateCache;
   /** A copy of device records that the server has not confirmed yet. */
-  pendingCopy?: PendingCopy;
+  /** By account, so one account's attempt never changes another's. */
+  pendingCopies?: Record<string, PendingCopy>;
   /** The person chose **Not now**, so sign-in no longer offers the copy. */
   copyOfferClosed?: boolean;
   workspaces: Record<WorkspaceMode, Workspace>;

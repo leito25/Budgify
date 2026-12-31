@@ -73,9 +73,8 @@ function withPendingCopy(
   owner: string,
   currency: Currency,
 ): AppState {
-  const saved = state.pendingCopy;
-  if (saved?.owner === owner && saved.payload.baseCurrency === currency)
-    return state;
+  // Sent again as it was: the server may already hold it under this id.
+  if (state.pendingCopies?.[owner]) return state;
   const sent = countedRecords(state.workspaces.personal);
   const rate = getCachedExchangeRate(
     state.exchangeRateCache,
@@ -83,22 +82,41 @@ function withPendingCopy(
     currency,
   );
   if (!hasRecords(sent) || rate === null) return state;
-  // The same id even for another account, so whoever retries adds nothing twice.
-  const copyId = saved?.payload.copyId ?? makeId();
-  const payload = buildCopy(sent, { copyId, currency, rate });
-  return { ...state, pendingCopy: { owner, sent, payload } };
+  const payload = buildCopy(sent, { copyId: makeId(), currency, rate });
+  const pendingCopies = { ...state.pendingCopies, [owner]: { sent, payload } };
+  return { ...state, pendingCopies };
 }
 
-function withoutPendingCopy(state: AppState, pending: PendingCopy): AppState {
-  if (state.pendingCopy?.payload.copyId !== pending.payload.copyId)
+function withoutPendingCopy(
+  state: AppState,
+  owner: string,
+  { payload }: PendingCopy,
+): AppState {
+  if (state.pendingCopies?.[owner]?.payload.copyId !== payload.copyId)
     return state;
-  const next = { ...state };
-  delete next.pendingCopy;
-  return next;
+  const pendingCopies = { ...state.pendingCopies };
+  delete pendingCopies[owner];
+  return { ...state, pendingCopies };
 }
 
 function withPersonal(state: AppState, personal: Workspace): AppState {
   return { ...state, workspaces: { ...state.workspaces, personal } };
+}
+
+/** The state once the server has this account's copy. */
+function withCopied(
+  state: AppState,
+  owner: string,
+  pending: PendingCopy,
+): AppState {
+  const personal = removeCopied(state.workspaces.personal, pending.sent);
+  const next = withPersonal(
+    withoutPendingCopy(state, owner, pending),
+    personal,
+  );
+  // With nothing left to copy, no saved attempt is needed.
+  if (!hasRecords(countedRecords(personal))) delete next.pendingCopies;
+  return next;
 }
 
 const recordCount = ({ loans, income }: Workspace) =>
@@ -154,8 +172,8 @@ function useCopyAttempt(sources: DeviceCopySources) {
       isCurrent() ? withPendingCopy(current, owner, currency) : current,
     );
     onSaved(ready);
-    const pending = ready.pendingCopy;
-    if (!isCurrent() || pending?.owner !== owner) return;
+    const pending = ready.pendingCopies?.[owner];
+    if (!isCurrent() || !pending) return;
     try {
       await to.copy(pending.payload);
     } catch (error) {
@@ -164,7 +182,7 @@ function useCopyAttempt(sources: DeviceCopySources) {
       if (!isCurrent()) return;
       onSaved(
         await repository.update((current) =>
-          withoutPendingCopy(current, pending),
+          withoutPendingCopy(current, owner, pending),
         ),
       );
       throw new ApiError(error.message, error.status, {
@@ -174,12 +192,7 @@ function useCopyAttempt(sources: DeviceCopySources) {
     if (!isCurrent()) return;
     onSaved(
       await repository.removePersonalRecords((current) =>
-        isCurrent()
-          ? withPersonal(
-              withoutPendingCopy(current, pending),
-              removeCopied(current.workspaces.personal, pending.sent),
-            )
-          : current,
+        isCurrent() ? withCopied(current, owner, pending) : current,
       ),
     );
     onCopied();
@@ -215,8 +228,8 @@ function canResend(
   accountId: string | null,
   currency: Currency | null,
 ): boolean {
-  const saved = state?.pendingCopy;
-  return saved?.owner === accountId && saved?.payload.baseCurrency === currency;
+  const saved = accountId ? state?.pendingCopies?.[accountId] : undefined;
+  return saved?.payload.baseCurrency === currency;
 }
 
 /** Keeps a rate between the two currencies; false while there is none. */

@@ -6,12 +6,20 @@ import { ApiError } from "../../shared/api/client";
 import type { PersonalStore } from "../../shared/api/records-store";
 import { useDeviceCopy } from "../../shared/api/use-device-copy";
 import type { CopyPayload } from "../../shared/domain/device-records";
-import type { Currency, Workspace } from "../../shared/domain/types";
+import type {
+  Currency,
+  IncomeEntry,
+  Workspace,
+} from "../../shared/domain/types";
 import { MemoryStorageBackend } from "../../shared/storage/fallback";
 import type { AppState } from "../../shared/storage/model";
 import { StorageRepository } from "../../shared/storage/repository";
 import { createInitialState } from "../../shared/storage/seed";
-import { earlierSamples, usedDevice } from "../fixtures/device-records";
+import {
+  earlierSamples,
+  OWN_INCOME,
+  usedDevice,
+} from "../fixtures/device-records";
 
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
@@ -72,7 +80,7 @@ async function start({
     });
   const view = render();
   await act(async () => {});
-  return { view, render, send, session, saved, onCopied };
+  return { view, render, send, session, saved, onCopied, repository };
 }
 
 type Started = Awaited<ReturnType<typeof start>>;
@@ -80,6 +88,18 @@ type Started = Awaited<ReturnType<typeof start>>;
 async function copy({ view }: Pick<Started, "view">) {
   await act(async () => view.result.current.copy());
   await waitFor(() => expect(view.result.current.copying).toBe(false));
+}
+
+/** As a tab still running an earlier version could. */
+async function addIncome({ repository }: Started, entry: IncomeEntry) {
+  await repository.update((state) => {
+    const { personal } = state.workspaces;
+    const income = [...personal.income, entry];
+    return {
+      ...state,
+      workspaces: { ...state.workspaces, personal: { ...personal, income } },
+    };
+  });
 }
 
 const personalOf = async ({ saved }: Pick<Started, "saved">) =>
@@ -123,17 +143,16 @@ describe("the offer", () => {
 
 describe("copying", () => {
   it("saves the pending copy before sending it", async () => {
-    let atSend: AppState["pendingCopy"];
+    let atSend: AppState["pendingCopies"];
     const started: Started = await start({
       copy: async () => {
-        atSend = (await started.saved()).pendingCopy;
+        atSend = (await started.saved()).pendingCopies;
       },
     });
 
     await copy(started);
 
-    expect(atSend).toMatchObject({ owner: "ana" });
-    expect(atSend?.payload).toEqual(started.send.mock.calls[0][0]);
+    expect(atSend?.ana.payload).toEqual(started.send.mock.calls[0][0]);
   });
 
   it("removes the records once the server confirms", async () => {
@@ -146,7 +165,7 @@ describe("copying", () => {
       payments: [],
       income: [],
     });
-    expect((await started.saved()).pendingCopy).toBeUndefined();
+    expect((await started.saved()).pendingCopies?.ana).toBeUndefined();
     expect(started.onCopied).toHaveBeenCalledOnce();
     expect(started.view.result.current.counts).toBeNull();
     expect(started.view.result.current.offered).toBe(false);
@@ -168,16 +187,31 @@ describe("copying", () => {
     expect(started.view.result.current.failure).toBeNull();
   });
 
-  it("keeps the copy's id when another account tries it", async () => {
+  it("resends what an account first sent, after another account tried", async () => {
+    const started = await start();
+    const lost = new ApiError("down", null);
+    started.send.mockRejectedValueOnce(lost).mockRejectedValueOnce(lost);
+    await copy(started);
+    await addIncome(started, { ...OWN_INCOME, id: "later", source: "Tips" });
+    await copy({ view: started.render("sam") });
+
+    await copy({ view: started.render("ana") });
+
+    const [first, other, retry] = started.send.mock.calls.map(([sent]) => sent);
+    expect(other.copyId).not.toBe(first.copyId);
+    expect(retry).toEqual(first);
+    // What was never sent stays on the device.
+    expect((await personalOf(started)).income).toMatchObject([{ id: "later" }]);
+  });
+
+  it("forgets other accounts' copies once nothing is left to copy", async () => {
     const started = await start();
     started.send.mockRejectedValueOnce(new ApiError("down", null));
     await copy(started);
 
-    const other = started.render("sam");
-    await copy({ view: other });
+    await copy({ view: started.render("sam") });
 
-    const [first, second] = started.send.mock.calls;
-    expect(second[0].copyId).toBe(first[0].copyId);
+    expect((await started.saved()).pendingCopies).toBeUndefined();
   });
 
   it("names a refused record and forgets the refused copy", async () => {
@@ -190,7 +224,7 @@ describe("copying", () => {
     expect(started.view.result.current.failure).toEqual({
       record: "Sewing machine",
     });
-    expect((await started.saved()).pendingCopy).toBeUndefined();
+    expect((await started.saved()).pendingCopies?.ana).toBeUndefined();
     expect((await personalOf(started)).loans).toHaveLength(1);
   });
 

@@ -23,7 +23,6 @@ export interface CopyPayload {
 
 /** A copy saved before it is sent, so a retry sends exactly the same. */
 export interface PendingCopy {
-  owner: string;
   /** The device's records as they were, to know what may be removed. */
   sent: DeviceRecords;
   payload: CopyPayload;

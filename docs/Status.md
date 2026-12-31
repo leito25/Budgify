@@ -107,6 +107,7 @@ Money Mastery challenge progress is separate: `npm run empty` also removes sampl
 - Linked the Colombian preset to the SFC's official interest-certification listing. Recheck the dated values when updating them; never treat them as current offers or legal limits.
 - Gave dark-mode select menus, text inputs, the search box and text areas a `#252F31` resting border and a `#5B756B` fill, using shared field tokens. `npm run check:quick` was run; end-to-end tests (including the two updated field contrast assertions) and a browser check were not.
 - Moved Personal records to each person's account ([plan](./changes/personal-in-the-cloud/plan.md)): new tables and `/api/personal` routes, the offer to copy records from earlier versions, wording and docs. `npm run check:quick` and `npm run check:i18n` pass. End-to-end tests were written and type-checked but not run; the [manual checklists](./changes/personal-in-the-cloud/manual-checklist.md), the Supabase Row Level Security check and a review were not done. A signed-in browser check ran on the web build; see [ui-check.md](./changes/personal-in-the-cloud/ui-check.md).
+- Fixed the Important finding in the [review](./changes/personal-in-the-cloud/review.md): each account now keeps its own pending copy, so a retry cannot remove records that were never sent. `npm run check:quick` passes; end-to-end tests were not run.
 
 ## Ideas for later
 
