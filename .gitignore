@@ -8,3 +8,8 @@ coverage/
 
 __pycache__/
 *.pyc
+
+# Android build output and copied web assets (see android/.gitignore)
+android/.gradle/
+android/**/build/
+android/local.properties

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { TranslationKey } from "../i18n";
+import { useCloser } from "../native/use-closer";
 import type { SearchResult } from "./local-search";
 
 interface SearchBoxProps {
@@ -71,6 +72,7 @@ export function SearchBox({ search, onSelect, t }: SearchBoxProps) {
 
   const showPanel = open && outcome.status !== "idle";
   const showList = showPanel && results.length > 0;
+  useCloser(showPanel, () => setOpen(false));
   return (
     <div className="search-box" role="search">
       <input

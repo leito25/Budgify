@@ -21,6 +21,7 @@
     "shared",
     "tests",
     "vite.config.ts",
+    "capacitor.config.ts",
     "playwright.config.ts"
   ]
 }

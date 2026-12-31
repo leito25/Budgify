@@ -194,6 +194,26 @@ export const es = {
   "common.edit": "Editar",
   "common.delete": "Eliminar",
   "common.confirm": "Confirmar",
+  "export.failed": "No se pudo compartir el archivo. Inténtalo de nuevo.",
+  "print.failed": "No se pudo abrir la impresión. Inténtalo de nuevo.",
+  "signin.privacy.phone":
+    "Los datos personales se quedan en este teléfono y no se sincronizan. Pueden perderse si se borra el almacenamiento de la aplicación. Los datos de la pequeña empresa se comparten con tu equipo.",
+  "storage.localstorage.phone":
+    "Usando el almacenamiento alternativo de este teléfono",
+  "phone.title": "Este teléfono",
+  "phone.dataNotice":
+    "Los registros personales ingresados en la web no aparecen en esta aplicación. Al desinstalarla se borran sus datos personales.",
+  "phone.dismiss": "Cerrar",
+  "reminders.switch": "Recordarme los pagos",
+  "reminders.description":
+    "Una notificación a las 9:00, 3 días antes del vencimiento de un pago y el mismo día. Tu teléfono puede entregarla más tarde.",
+  "reminders.business":
+    "Los recordatorios de la pequeña empresa pueden estar desactualizados hasta que abras la aplicación.",
+  "reminders.blocked":
+    "Las notificaciones están bloqueadas. Para permitirlas, abre Ajustes de Android, luego Aplicaciones, Budgify, Notificaciones.",
+  "reminders.failed": "No se pudo guardar el ajuste. Inténtalo de nuevo.",
+  "reminders.title": "Recordatorios de pago",
+  "reminders.body": "Pago con vencimiento el {date}",
   "common.reset": "Restablecer datos de ejemplo",
   "common.resetConfirm":
     "Esto borrará los datos locales y los ajustes, y restaurará los registros de ejemplo Personales. Los datos compartidos de la pequeña empresa no se modifican. ¿Continuar?",

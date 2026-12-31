@@ -7,6 +7,7 @@
     "start": "vite --host 0.0.0.0",
     "dev": "vite --host 0.0.0.0",
     "build": "npm run typecheck && vite build",
+    "android:build": "node scripts/android-build.mjs",
     "typecheck": "tsc --noEmit",
     "check": "node scripts/with-slot.mjs node scripts/check.mjs",
     "check:quick": "node scripts/with-slot.mjs node scripts/check.mjs --quick",
@@ -25,12 +26,19 @@
     "empty": "uv run python -m api.maintenance empty"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@capacitor/cli": "^9.2.1",
     "@eslint/js": "^9.39.1",
     "@playwright/test": "^1.56.0",
     "@testing-library/react": "^16.3.2",

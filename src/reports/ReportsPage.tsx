@@ -13,9 +13,11 @@ type ReportName = (typeof REPORTS)[number][0];
 
 export function ReportsPage({
   business,
+  onExport,
   ...summary
 }: ComponentProps<typeof LoanSummary> & {
   business: BusinessReportSources | null;
+  onExport: ComponentProps<typeof LoansIncomeReport>["onExport"];
 }) {
   const [shown, setShown] = useState<ReportName>("summary");
   const { state, workspace, t } = summary;
@@ -46,6 +48,7 @@ export function ReportsPage({
           workspace={workspace}
           business={business}
           t={t}
+          onExport={onExport}
         />
       )}
     </>

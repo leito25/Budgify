@@ -23,7 +23,7 @@ import {
   type TranslationKey,
 } from "../../shared/i18n";
 import type { AppState } from "../../shared/storage/model";
-import { downloadCsvFile } from "../../shared/ui/download-csv";
+import { printPage, saveCsv } from "../../shared/native/export";
 import {
   useBusinessReportData,
   type BusinessReportSources,
@@ -35,6 +35,8 @@ interface PageProps {
   state: AppState;
   workspace: Workspace;
   t: Translate;
+  /** Runs a save or print, and shows the message if it fails. */
+  onExport: (action: Promise<void>, failure: TranslationKey) => void;
 }
 
 export function LoansIncomeReport({
@@ -85,6 +87,7 @@ function ReportView({
   source,
   companyName,
   t,
+  onExport,
 }: PageProps & { source: ReportSource; companyName: string }) {
   const conversion = editorCurrency(state, {
     ...workspace,
@@ -110,9 +113,12 @@ function ReportView({
             type="button"
             className="button secondary"
             onClick={() =>
-              downloadCsvFile(
-                buildLoansIncomeCsv(report, context),
-                `budgify-${workspace.mode}-loans-income.csv`,
+              onExport(
+                saveCsv(
+                  buildLoansIncomeCsv(report, context),
+                  `budgify-${workspace.mode}-loans-income.csv`,
+                ),
+                "export.failed",
               )
             }
           >
@@ -121,7 +127,7 @@ function ReportView({
           <button
             type="button"
             className="button primary"
-            onClick={() => window.print()}
+            onClick={() => onExport(printPage(), "print.failed")}
           >
             {t("reports.loansIncome.print")}
           </button>

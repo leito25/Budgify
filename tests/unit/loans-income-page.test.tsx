@@ -67,6 +67,7 @@ function page(mode: WorkspaceMode, business: BusinessReportSources) {
       business={business}
       onCsv={vi.fn()}
       onPrint={vi.fn()}
+      onExport={vi.fn()}
       t={t}
     />
   );
